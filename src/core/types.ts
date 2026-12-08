@@ -1,0 +1,17 @@
+/** A point on the Earth's surface from which the sky is observed. */
+export interface Observer {
+  /** Geodetic latitude in degrees, north positive, [-90, 90]. */
+  latitude: number;
+  /** Longitude in degrees, east positive, [-180, 180]. */
+  longitude: number;
+  /** Height above mean sea level in metres. */
+  elevationM: number;
+}
+
+/** Accepted [min, max] range of each observer field: shared by URL parsing and the form. */
+export const OBSERVER_LIMITS = {
+  latitude: [-90, 90],
+  longitude: [-180, 180],
+  /** Dead Sea shore (−430 m) to above Everest (8849 m). */
+  elevationM: [-500, 9000],
+} as const satisfies Record<keyof Observer, readonly [number, number]>;

@@ -1,1 +1,117 @@
-# moon_map
+# Moon Map
+
+Pick a place, a date and a local time to see where the Moon is in the sky: azimuth, altitude,
+distance, phase, illumination, and that day's moonrise, transit and moonset. Everything is
+computed in the browser. There is no backend.
+
+Status: **M1** (core Moon calculations checked against JPL Horizons, minimal UI). Coming next:
+2D map (M2), time slider and sky path (M3), weather with ensemble uncertainty (M4), 3D street
+view (M5), photo planning (M6), deploy/PWA/accessibility (M7).
+
+![Desktop, Sydney](docs/screenshots/M1/desktop-sydney.png)
+
+## Run it
+
+Requirements: Node ≥ 22.18 and pnpm 12 (`corepack enable` or a global pnpm).
+
+```sh
+pnpm install
+pnpm dev            # http://localhost:5173
+```
+
+Production build:
+
+```sh
+pnpm build && pnpm preview   # http://localhost:4173
+```
+
+M1 needs no API keys. `.env.example` lists the variables later milestones will use. Copy it to
+`.env`, which is gitignored.
+
+## Demo (M1)
+
+1. Open the app. It starts at the Royal Observatory Greenwich at the current time.
+2. **Find a place**: type "Paris" and press _Search_. Searches run only on submit, because the
+   public Photon instance is meant for occasional queries. Pick a result. The elevation is then
+   looked up automatically.
+3. **Date and local time**: the time is wall-clock time _at the chosen place_, in its IANA time
+   zone, whatever your computer's zone is. The UTC instant is shown under the inputs. Try
+   2026-03-29 02:30 in Paris. That time does not exist (the DST gap), so the app moves it forward
+   and says so.
+4. **Refraction**: the checkbox switches between the airless geometric position and the
+   apparent position with standard atmospheric refraction. Near the horizon this changes the
+   altitude by about half a degree.
+5. **Rise, transit and set**: events for the local calendar day. At high latitudes you may see
+   "The Moon stays above the horizon all day" or "below the horizon all day". Example:
+   [Tromsø, 12 Jan 2027](http://localhost:5173/?place=Troms%C3%B8%2C+Norway&lat=69.65163&lon=18.95586&elev=16&t=2027-01-12T12:00:00Z&refr=1).
+6. **Share**: the URL always holds the full state: `lat`, `lon`, `elev` (m), `t` (ISO UTC),
+   `refr` (0/1) and `place`. Invalid parameters fall back to defaults and a notice says which ones.
+
+## Scripts
+
+| Command                  | What it does                                                            |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `pnpm dev`               | Vite dev server                                                         |
+| `pnpm build`             | Type-check (`tsc -b`) and production build                              |
+| `pnpm preview`           | Serve the production build                                              |
+| `pnpm typecheck`         | TypeScript project references (core / app / node)                       |
+| `pnpm test`              | Unit tests (Vitest)                                                     |
+| `pnpm test:cov`          | Unit tests with coverage. `src/core` must stay ≥ 95 % (currently 100 %) |
+| `pnpm e2e`               | Playwright smoke tests: builds, serves on :4173, runs Chromium          |
+| `pnpm lint`              | ESLint (strict type-checked + architecture rules) and Prettier check    |
+| `pnpm format`            | Prettier write                                                          |
+| `pnpm fixtures:horizons` | Regenerate the JPL Horizons reference fixtures (network, run by hand)   |
+
+The first `pnpm e2e` needs a Playwright browser: `pnpm exec playwright install chromium`.
+
+## Accuracy
+
+- The Moon's position comes from [Astronomy Engine](https://github.com/cosinekitty/astronomy).
+  It is topocentric: computed for your latitude, longitude and elevation, with aberration, on
+  the true equator and equinox of date.
+- Unit tests compare the app with [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) at 7 sites
+  and 33 instants (Paris, Sydney, Quito 2850 m, Mauna Kea 4205 m, Tromsø 69.6° N, Tokyo 2030,
+  Greenwich J2000). Each instant is checked airless and refracted. Azimuth, altitude, RA, Dec
+  and the phase angle all agree within **1 arcminute** (great-circle). The fixtures and the
+  exact queries that produced them are committed in
+  [src/core/astro/fixtures/](src/core/astro/fixtures/).
+- Rise and set times agree with Horizons within 1 minute (Horizons' own resolution) plus the
+  time the Moon takes to move 1′. Rise and set use the Moon's upper limb with standard
+  refraction. At high elevations Astronomy Engine thins the horizon refraction with the air
+  density, while Horizons assumes sea-level air. The tests account for that difference
+  explicitly (≈ 1 min at Mauna Kea).
+- Refraction toggle: on, every angle shown (azimuth/altitude _and_ RA/Dec) is the refracted
+  one, as in Horizons' refracted output. Rise and set times always use standard refraction,
+  because that is how moonrise is defined.
+- The distance shown is the instantaneous (geometric) distance from you to the Moon. It agrees
+  with Horizons' geometric range within 1 × 10⁻⁴ (worst case in the fixtures: 14 km). Horizons'
+  usual observer-table range ("delta") is a different quantity: it is light-time corrected,
+  and because the Earth moves about 40 km along its orbit during the Moon's 1.3 s light time,
+  it can differ from the geometric distance by up to ±40 km. The UI rounds distance to 100 km.
+- Times are UTC instants internally. Local times use the location's IANA zone, looked up
+  offline with `@photostructure/tz-lookup`. That lookup can be wrong very close to borders, so
+  the zone name is always shown.
+
+## Architecture
+
+```
+src/core/       pure TypeScript: astronomy, time zones, geometry (no DOM, no fetch, no clock)
+src/providers/  geocoding (Photon) and elevation (Open-Meteo): zod-validated, typed errors,
+                TTL cache in memory + IndexedDB
+src/features/   UI per feature: place, timeline, moon
+src/app/        shell, Zustand store, URL ⇄ store sync, composition root (services.ts)
+e2e/            Playwright smoke specs (external APIs routed to fixtures)
+```
+
+The import direction is app → features → providers → core. ESLint enforces it. Project rules
+and conventions are in [CLAUDE.md](CLAUDE.md). The milestone design and plan are in
+[docs/plans/](docs/plans/).
+
+## Data sources and attribution
+
+- Moon and Sun positions: [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT),
+  validated against [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
+- Place search: [Photon](https://photon.komoot.io) by komoot. Data © [OpenStreetMap
+  contributors](https://www.openstreetmap.org/copyright) (ODbL).
+- Elevation: Copernicus DEM GLO-90 via the [Open-Meteo](https://open-meteo.com) Elevation API
+  (CC BY 4.0). The free Open-Meteo API is for non-commercial use.

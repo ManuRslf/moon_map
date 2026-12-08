@@ -1,0 +1,21 @@
+.disk {
+  width: 100%;
+  max-width: 11rem;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.dark {
+  fill: var(--color-moon-dark);
+}
+
+.lit {
+  fill: var(--color-moon);
+}
+
+.rim {
+  fill: none;
+  stroke: var(--color-moon);
+  stroke-opacity: 0.35;
+  stroke-width: 0.8;
+}

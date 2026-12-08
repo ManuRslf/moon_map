@@ -1,0 +1,46 @@
+.fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  composes: groupTitle from '../shared/controls.module.css';
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.field {
+  composes: field from '../shared/controls.module.css';
+}
+
+.field input {
+  font-variant-numeric: tabular-nums;
+}
+
+.now {
+  composes: secondary from '../shared/controls.module.css';
+}
+
+.zone {
+  composes: hint from '../shared/controls.module.css';
+}
+
+.note {
+  margin: 0;
+  color: var(--color-notice);
+  font-size: var(--text-small);
+}
+
+.note:empty {
+  display: none;
+}

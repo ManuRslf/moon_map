@@ -1,0 +1,110 @@
+import { useRef, useState, type SubmitEvent } from 'react';
+import { useAppStore } from '../../app/store';
+import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
+import type { GeocodingProvider, Place } from '../../providers/geocoding/GeocodingProvider';
+import { describeError, isAbort } from '../shared/describeError';
+import { lookUpElevation } from './lookUpElevation';
+import styles from './PlaceSearch.module.css';
+
+type SearchState =
+  | { kind: 'idle' }
+  | { kind: 'searching' }
+  | { kind: 'results'; query: string; places: Place[] }
+  | { kind: 'error'; message: string };
+
+interface Props {
+  geocoder: GeocodingProvider;
+  elevation: ElevationProvider;
+}
+
+function statusText(state: SearchState): string {
+  switch (state.kind) {
+    case 'idle':
+      return '';
+    case 'searching':
+      return 'Searching…';
+    case 'results':
+      return state.places.length
+        ? `${state.places.length} ${state.places.length === 1 ? 'place' : 'places'} found. Pick one.`
+        : `No places found for “${state.query}”. Try another spelling or enter coordinates below.`;
+    case 'error':
+      return state.message;
+  }
+}
+
+/** Free-text place search. Runs on submit only: the public Photon server is for occasional use. */
+export function PlaceSearch({ geocoder, elevation }: Props) {
+  const [query, setQuery] = useState('');
+  const [state, setState] = useState<SearchState>({ kind: 'idle' });
+  const pending = useRef<AbortController | null>(null);
+
+  async function search(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    setState({ kind: 'searching' });
+    try {
+      const places = await geocoder.search(query, controller.signal);
+      setState({ kind: 'results', query: query.trim(), places });
+    } catch (error) {
+      if (isAbort(error)) return;
+      setState({
+        kind: 'error',
+        message: describeError(error, 'place search', 'enter coordinates below'),
+      });
+    }
+  }
+
+  function choose(place: Place) {
+    useAppStore
+      .getState()
+      .setObserver(
+        { latitude: place.latitude, longitude: place.longitude, elevationM: 0 },
+        place.label,
+        { elevationKnown: false },
+      );
+    setState({ kind: 'idle' });
+    setQuery('');
+    void lookUpElevation(elevation);
+  }
+
+  return (
+    <form role="search" className={styles.form} onSubmit={(e) => void search(e)}>
+      <label htmlFor="place-query" className={styles.label}>
+        Find a place
+      </label>
+      <div className={styles.row}>
+        <input
+          id="place-query"
+          name="place"
+          type="search"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="City, landmark or address…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className={styles.input}
+        />
+        <button type="submit" className={styles.button} disabled={state.kind === 'searching'}>
+          Search
+        </button>
+      </div>
+      <p className={styles.status} aria-live="polite">
+        {statusText(state)}
+      </p>
+      {state.kind === 'results' && state.places.length > 0 ? (
+        <ul className={styles.results} aria-label="Matching places">
+          {state.places.map((place) => (
+            <li key={`${place.label}|${place.latitude}|${place.longitude}`}>
+              <button type="button" className={styles.result} onClick={() => choose(place)}>
+                <span className={styles.resultName}>{place.name}</span>
+                <span className={styles.resultDetail}>{place.detail}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </form>
+  );
+}

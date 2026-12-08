@@ -1,0 +1,380 @@
+{
+  "generatedAt": "2026-12-08T22:32:05.494Z",
+  "horizonsApiVersion": "1.2",
+  "description": "Moon rise/transit/set from JPL Horizons RTS mode, geometric horizon with refraction (GEO), 1-minute steps: event times are accurate to about one minute. Horizons lists a transit only while the Moon is above the horizon, and lists lower (below-pole) meridian transits too. Empty events = Moon below the horizon for the whole window (\"No ephemeris meets criteria\").",
+  "queries": [
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%272.3522%2C48.8566%2C0.035%27&START_TIME=%272026-12-23+00%3A00%27&STOP_TIME=%272026-12-25+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27151.2093%2C-33.8688%2C0.02%27&START_TIME=%272027-03-10+00%3A00%27&STOP_TIME=%272027-03-12+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-78.4678%2C-0.1807%2C2.85%27&START_TIME=%272026-06-15+00%3A00%27&STOP_TIME=%272026-06-17+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-155.4681%2C19.8207%2C4.205%27&START_TIME=%272027-08-01+00%3A00%27&STOP_TIME=%272027-08-03+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0.01%27&START_TIME=%272027-01-11+00%3A00%27&STOP_TIME=%272027-01-13+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0.01%27&START_TIME=%272027-01-19+00%3A00%27&STOP_TIME=%272027-01-21+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0.01%27&START_TIME=%272027-01-04+00%3A00%27&STOP_TIME=%272027-01-06+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27139.6503%2C35.6762%2C0.04%27&START_TIME=%272030-06-15+00%3A00%27&STOP_TIME=%272030-06-17+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27",
+    "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&TIME_TYPE=%27UT%27&CSV_FORMAT=%27YES%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-0.0015%2C51.4779%2C0.046%27&START_TIME=%272000-01-01+00%3A00%27&STOP_TIME=%272000-01-03+00%3A00%27&STEP_SIZE=%271m%27&R_T_S_ONLY=%27GEO%27&QUANTITIES=%274%27&APPARENT=%27REFRACTED%27&TIME_DIGITS=%27SECONDS%27"
+  ],
+  "cases": [
+    {
+      "id": "paris",
+      "site": "paris",
+      "latitude": 48.8566,
+      "longitude": 2.3522,
+      "elevationM": 35,
+      "windowStartUtc": "2026-12-23T00:00:00.000Z",
+      "windowEndUtc": "2026-12-25T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "set",
+          "utc": "2026-12-23T07:27:00.000Z",
+          "azimuthDeg": 314.472427,
+          "altitudeDeg": -0.240379
+        },
+        {
+          "kind": "rise",
+          "utc": "2026-12-23T14:57:00.000Z",
+          "azimuthDeg": 45.654807,
+          "altitudeDeg": -0.142597
+        },
+        {
+          "kind": "transit",
+          "utc": "2026-12-23T23:46:00.000Z",
+          "azimuthDeg": 180.230983,
+          "altitudeDeg": 68.158751
+        },
+        {
+          "kind": "set",
+          "utc": "2026-12-24T08:30:00.000Z",
+          "azimuthDeg": 313.224551,
+          "altitudeDeg": -0.273742
+        },
+        {
+          "kind": "rise",
+          "utc": "2026-12-24T16:15:00.000Z",
+          "azimuthDeg": 48.287604,
+          "altitudeDeg": -0.130998
+        }
+      ]
+    },
+    {
+      "id": "sydney",
+      "site": "sydney",
+      "latitude": -33.8688,
+      "longitude": 151.2093,
+      "elevationM": 20,
+      "windowStartUtc": "2027-03-10T00:00:00.000Z",
+      "windowEndUtc": "2027-03-12T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "transit",
+          "utc": "2027-03-10T03:15:00.000Z",
+          "azimuthDeg": 359.780762,
+          "altitudeDeg": 48.011162
+        },
+        {
+          "kind": "set",
+          "utc": "2027-03-10T09:01:00.000Z",
+          "azimuthDeg": 280.678404,
+          "altitudeDeg": -0.374329
+        },
+        {
+          "kind": "rise",
+          "utc": "2027-03-10T22:23:00.000Z",
+          "azimuthDeg": 75.320906,
+          "altitudeDeg": -0.162957
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-03-11T04:00:00.000Z",
+          "azimuthDeg": 359.899728,
+          "altitudeDeg": 42.113933
+        },
+        {
+          "kind": "set",
+          "utc": "2027-03-11T09:30:00.000Z",
+          "azimuthDeg": 287.625868,
+          "altitudeDeg": -0.315658
+        },
+        {
+          "kind": "rise",
+          "utc": "2027-03-11T23:28:00.000Z",
+          "azimuthDeg": 68.499439,
+          "altitudeDeg": -0.074456
+        }
+      ]
+    },
+    {
+      "id": "quito",
+      "site": "quito",
+      "latitude": -0.1807,
+      "longitude": -78.4678,
+      "elevationM": 2850,
+      "windowStartUtc": "2026-06-15T00:00:00.000Z",
+      "windowEndUtc": "2026-06-17T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "rise",
+          "utc": "2026-06-15T11:39:00.000Z",
+          "azimuthDeg": 62.083845,
+          "altitudeDeg": -0.092916
+        },
+        {
+          "kind": "transit",
+          "utc": "2026-06-15T17:54:00.000Z",
+          "azimuthDeg": 359.989949,
+          "altitudeDeg": 61.650084
+        },
+        {
+          "kind": "set",
+          "utc": "2026-06-16T00:10:00.000Z",
+          "azimuthDeg": 297.32848,
+          "altitudeDeg": -0.296823
+        },
+        {
+          "kind": "rise",
+          "utc": "2026-06-16T12:45:00.000Z",
+          "azimuthDeg": 63.817081,
+          "altitudeDeg": -0.221023
+        },
+        {
+          "kind": "transit",
+          "utc": "2026-06-16T19:00:00.000Z",
+          "azimuthDeg": 359.940741,
+          "altitudeDeg": 63.960833
+        }
+      ]
+    },
+    {
+      "id": "mauna-kea",
+      "site": "mauna-kea",
+      "latitude": 19.8207,
+      "longitude": -155.4681,
+      "elevationM": 4205,
+      "windowStartUtc": "2027-08-01T00:00:00.000Z",
+      "windowEndUtc": "2027-08-03T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "set",
+          "utc": "2027-08-01T03:51:00.000Z",
+          "azimuthDeg": 295.244088,
+          "altitudeDeg": -0.309181
+        },
+        {
+          "kind": "rise",
+          "utc": "2027-08-01T15:11:00.000Z",
+          "azimuthDeg": 66.849131,
+          "altitudeDeg": -0.187798
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-08-01T22:00:00.000Z",
+          "azimuthDeg": 353.602495,
+          "altitudeDeg": 89.320458
+        },
+        {
+          "kind": "set",
+          "utc": "2027-08-02T04:44:00.000Z",
+          "azimuthDeg": 290.303588,
+          "altitudeDeg": -0.294833
+        },
+        {
+          "kind": "rise",
+          "utc": "2027-08-02T16:20:00.000Z",
+          "azimuthDeg": 72.616674,
+          "altitudeDeg": -0.065898
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-08-02T22:58:00.000Z",
+          "azimuthDeg": 180.402786,
+          "altitudeDeg": 84.930191
+        }
+      ]
+    },
+    {
+      "id": "tromso-low",
+      "site": "tromso",
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "elevationM": 10,
+      "windowStartUtc": "2027-01-11T00:00:00.000Z",
+      "windowEndUtc": "2027-01-13T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "rise",
+          "utc": "2027-01-11T09:34:00.000Z",
+          "azimuthDeg": 123.447248,
+          "altitudeDeg": -0.146401
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-01-11T13:34:00.000Z",
+          "azimuthDeg": 180.137648,
+          "altitudeDeg": 9.525267
+        },
+        {
+          "kind": "set",
+          "utc": "2027-01-11T17:58:00.000Z",
+          "azimuthDeg": 242.853087,
+          "altitudeDeg": -0.204906
+        },
+        {
+          "kind": "rise",
+          "utc": "2027-01-12T09:09:00.000Z",
+          "azimuthDeg": 106.655903,
+          "altitudeDeg": -0.153899
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-01-12T14:15:00.000Z",
+          "azimuthDeg": 180.110699,
+          "altitudeDeg": 15.146229
+        },
+        {
+          "kind": "set",
+          "utc": "2027-01-12T19:50:00.000Z",
+          "azimuthDeg": 261.008753,
+          "altitudeDeg": -0.236846
+        }
+      ]
+    },
+    {
+      "id": "tromso-up",
+      "site": "tromso",
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "elevationM": 10,
+      "windowStartUtc": "2027-01-19T00:00:00.000Z",
+      "windowEndUtc": "2027-01-21T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "transit",
+          "utc": "2027-01-19T07:39:00.000Z",
+          "azimuthDeg": 0.143304,
+          "altitudeDeg": 6.062913
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-01-19T20:12:00.000Z",
+          "azimuthDeg": 180.279382,
+          "altitudeDeg": 47.357982
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-01-20T08:45:00.000Z",
+          "azimuthDeg": 0.125908,
+          "altitudeDeg": 6.303679
+        },
+        {
+          "kind": "transit",
+          "utc": "2027-01-20T21:18:00.000Z",
+          "azimuthDeg": 180.077579,
+          "altitudeDeg": 46.481322
+        }
+      ]
+    },
+    {
+      "id": "tromso-down",
+      "site": "tromso",
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "elevationM": 10,
+      "windowStartUtc": "2027-01-04T00:00:00.000Z",
+      "windowEndUtc": "2027-01-06T00:00:00.000Z",
+      "events": []
+    },
+    {
+      "id": "tokyo",
+      "site": "tokyo",
+      "latitude": 35.6762,
+      "longitude": 139.6503,
+      "elevationM": 40,
+      "windowStartUtc": "2030-06-15T00:00:00.000Z",
+      "windowEndUtc": "2030-06-17T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "rise",
+          "utc": "2030-06-15T09:30:00.000Z",
+          "azimuthDeg": 118.619024,
+          "altitudeDeg": -0.154194
+        },
+        {
+          "kind": "transit",
+          "utc": "2030-06-15T14:32:00.000Z",
+          "azimuthDeg": 180.141674,
+          "altitudeDeg": 30.809759
+        },
+        {
+          "kind": "set",
+          "utc": "2030-06-15T19:35:00.000Z",
+          "azimuthDeg": 241.840309,
+          "altitudeDeg": -0.346452
+        },
+        {
+          "kind": "rise",
+          "utc": "2030-06-16T10:30:00.000Z",
+          "azimuthDeg": 117.254635,
+          "altitudeDeg": -0.168631
+        },
+        {
+          "kind": "transit",
+          "utc": "2030-06-16T15:36:00.000Z",
+          "azimuthDeg": 180.263212,
+          "altitudeDeg": 32.225437
+        },
+        {
+          "kind": "set",
+          "utc": "2030-06-16T20:44:00.000Z",
+          "azimuthDeg": 244.034133,
+          "altitudeDeg": -0.284429
+        }
+      ]
+    },
+    {
+      "id": "greenwich",
+      "site": "greenwich",
+      "latitude": 51.4779,
+      "longitude": -0.0015,
+      "elevationM": 46,
+      "windowStartUtc": "2000-01-01T00:00:00.000Z",
+      "windowEndUtc": "2000-01-03T00:00:00.000Z",
+      "events": [
+        {
+          "kind": "rise",
+          "utc": "2000-01-01T02:41:00.000Z",
+          "azimuthDeg": 105.501413,
+          "altitudeDeg": -0.117533
+        },
+        {
+          "kind": "transit",
+          "utc": "2000-01-01T08:01:00.000Z",
+          "azimuthDeg": 180.015877,
+          "altitudeDeg": 27.470207
+        },
+        {
+          "kind": "set",
+          "utc": "2000-01-01T13:13:00.000Z",
+          "azimuthDeg": 251.992289,
+          "altitudeDeg": -0.259254
+        },
+        {
+          "kind": "rise",
+          "utc": "2000-01-02T03:46:00.000Z",
+          "azimuthDeg": 111.799747,
+          "altitudeDeg": -0.114029
+        },
+        {
+          "kind": "transit",
+          "utc": "2000-01-02T08:45:00.000Z",
+          "azimuthDeg": 180.011173,
+          "altitudeDeg": 23.830457
+        },
+        {
+          "kind": "set",
+          "utc": "2000-01-02T13:37:00.000Z",
+          "azimuthDeg": 246.093725,
+          "altitudeDeg": -0.198667
+        }
+      ]
+    }
+  ]
+}

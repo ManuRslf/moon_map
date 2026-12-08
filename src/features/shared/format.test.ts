@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatAltitude,
+  formatClock,
+  formatDec,
+  formatDegrees,
+  formatDistanceKm,
+  formatLocalDate,
+  formatPercent,
+  formatRa,
+  formatUtcOffset,
+  phaseLabel,
+} from './format';
+
+describe('format', () => {
+  it('formats angles', () => {
+    expect(formatDegrees(128.551)).toBe('128.6°');
+    expect(formatDegrees(359.96)).toBe('0.0°');
+    expect(formatAltitude(60.596)).toBe('+60.6°');
+    expect(formatAltitude(-3.21)).toBe('−3.2°');
+    expect(formatAltitude(-0.01)).toBe('0.0°');
+  });
+
+  it('formats right ascension and declination', () => {
+    expect(formatRa(6.023174)).toBe('6h 01m 23s');
+    expect(formatRa(23.99999)).toBe('0h 00m 00s');
+    expect(formatDec(27.048103)).toBe('+27° 02′ 53″');
+    expect(formatDec(-5.5)).toBe('−5° 30′ 00″');
+    // Rounds to zero: no minus sign (as formatAltitude).
+    expect(formatDec(-0.0001)).toBe('+0° 00′ 00″');
+  });
+
+  it('rounds distance to 100 km (model accuracy is tens of km)', () => {
+    expect(formatDistanceKm(351_280.9)).toBe('351,300 km');
+    expect(formatDistanceKm(398_739.8)).toBe('398,700 km');
+  });
+
+  it('formats percentages', () => {
+    expect(formatPercent(0.998773)).toBe('99.9%');
+    expect(formatPercent(0.0004)).toBe('0.0%');
+  });
+
+  it('formats clock times in the given zone, not the machine zone', () => {
+    const t = new Date('2026-12-23T14:57:00Z');
+    expect(formatClock(t, 'Europe/Paris')).toBe('15:57');
+    expect(formatClock(t, 'Asia/Tokyo')).toBe('23:57');
+    expect(formatClock(t, 'America/New_York')).toBe('09:57');
+  });
+
+  it('formats a local date in the given zone', () => {
+    expect(formatLocalDate(new Date('2026-12-23T23:30:00Z'), 'Asia/Tokyo')).toBe(
+      'Thursday 24 December 2026',
+    );
+  });
+
+  it('formats UTC offsets', () => {
+    expect(formatUtcOffset(60)).toBe('UTC+1');
+    expect(formatUtcOffset(330)).toBe('UTC+5:30');
+    expect(formatUtcOffset(-180)).toBe('UTC−3');
+    expect(formatUtcOffset(0)).toBe('UTC');
+    // Historical local mean time has seconds (Paris 1900: +0:09:21).
+    expect(formatUtcOffset(9 + 21 / 60)).toBe('UTC+0:09:21');
+    expect(formatUtcOffset(-(4 * 60 + 56 + 2 / 60))).toBe('UTC−4:56:02');
+  });
+
+  it('labels phases in sentence case', () => {
+    expect(phaseLabel('waxing-gibbous')).toBe('Waxing gibbous');
+    expect(phaseLabel('new')).toBe('New moon');
+    expect(phaseLabel('full')).toBe('Full moon');
+    expect(phaseLabel('first-quarter')).toBe('First quarter');
+  });
+});

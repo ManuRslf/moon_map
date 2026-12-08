@@ -1,0 +1,52 @@
+.form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heading {
+  composes: groupTitle from '../shared/controls.module.css';
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.field {
+  composes: field from '../shared/controls.module.css';
+}
+
+.inputWithUnit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inputWithUnit input {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.inputWithUnit span {
+  color: var(--color-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.button {
+  composes: button from '../shared/controls.module.css';
+}
+
+.secondary {
+  composes: secondary from '../shared/controls.module.css';
+}
+
+.status {
+  composes: hint from '../shared/controls.module.css';
+}

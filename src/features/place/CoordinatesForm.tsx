@@ -1,0 +1,124 @@
+import { useState, type SubmitEvent } from 'react';
+import { useAppStore } from '../../app/store';
+import { roundObserver } from '../../app/urlState';
+import { OBSERVER_LIMITS, type Observer } from '../../core/types';
+import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
+import { lookUpElevation } from './lookUpElevation';
+import styles from './CoordinatesForm.module.css';
+
+interface Props {
+  elevation: ElevationProvider;
+}
+
+interface FieldsProps extends Props {
+  observer: Observer;
+}
+
+type Range = readonly [number, number];
+
+function parse(value: string, [min, max]: Range): number | null {
+  const trimmed = value.trim();
+  const n = Number(trimmed);
+  return trimmed !== '' && Number.isFinite(n) && n >= min && n <= max ? n : null;
+}
+
+const span = ([min, max]: Range) => `${String(min).replace('-', '−')} to ${max}`;
+const LIMITS_MESSAGE =
+  `Use latitude ${span(OBSERVER_LIMITS.latitude)}, longitude ${span(OBSERVER_LIMITS.longitude)} ` +
+  `(east positive) and elevation ${span(OBSERVER_LIMITS.elevationM)} m.`;
+
+/** What the user typed per field; null = untouched, so the field shows the stored value. */
+type Draft = Record<keyof Observer, string | null>;
+const UNTOUCHED: Draft = { latitude: null, longitude: null, elevationM: null };
+
+/**
+ * Remounted (via key) when the coordinates change. Untouched fields follow the store, so an
+ * elevation lookup landing while the user types doesn't wipe what they typed.
+ */
+function CoordinateFields({ observer, elevation }: FieldsProps) {
+  const [draft, setDraft] = useState<Draft>(UNTOUCHED);
+  const [error, setError] = useState('');
+  const elevationStatus = useAppStore((s) => s.elevationStatus);
+  const shown = (key: keyof Draft) => draft[key] ?? String(observer[key]);
+
+  function apply(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const latitude = parse(shown('latitude'), OBSERVER_LIMITS.latitude);
+    const longitude = parse(shown('longitude'), OBSERVER_LIMITS.longitude);
+    const elevationM = parse(shown('elevationM'), OBSERVER_LIMITS.elevationM);
+    if (latitude === null || longitude === null || elevationM === null) {
+      setError(LIMITS_MESSAGE);
+      return;
+    }
+    setError('');
+    // The store keeps URL precision: compare at that precision so an untouched form is a no-op.
+    const next = roundObserver({ latitude, longitude, elevationM });
+    const moved = next.latitude !== observer.latitude || next.longitude !== observer.longitude;
+    const elevationTyped = draft.elevationM !== null;
+    const { setObserver, placeName, elevationKnown } = useAppStore.getState();
+    if (!moved && !elevationTyped && elevationKnown) return;
+    // A new spot without a typed elevation: sea level until the lookup answers.
+    const known = elevationTyped || (!moved && elevationKnown);
+    setObserver(known ? next : { ...next, elevationM: 0 }, moved ? null : placeName, {
+      elevationKnown: known,
+    });
+    setDraft(UNTOUCHED);
+    if (!known) void lookUpElevation(elevation);
+  }
+
+  const field = (key: keyof Draft, label: string, unit: string) => (
+    <div className={styles.field}>
+      <label htmlFor={`coord-${key}`}>{label}</label>
+      <div className={styles.inputWithUnit}>
+        <input
+          id={`coord-${key}`}
+          name={key}
+          inputMode="decimal"
+          autoComplete="off"
+          value={shown(key)}
+          onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+        />
+        <span aria-hidden="true">{unit}</span>
+      </div>
+    </div>
+  );
+
+  return (
+    <form className={styles.form} onSubmit={apply} aria-labelledby="coords-heading">
+      <h3 id="coords-heading" className={styles.heading}>
+        Coordinates
+      </h3>
+      <div className={styles.grid}>
+        {field('latitude', 'Latitude', '°')}
+        {field('longitude', 'Longitude', '°')}
+        {field('elevationM', 'Elevation', 'm')}
+      </div>
+      <div className={styles.actions}>
+        <button type="submit" className={styles.button}>
+          Use these coordinates
+        </button>
+        <button
+          type="button"
+          className={styles.secondary}
+          onClick={() => void lookUpElevation(elevation)}
+        >
+          Look up elevation
+        </button>
+      </div>
+      <p className={styles.status} aria-live="polite">
+        {error ||
+          (elevationStatus.state === 'loading'
+            ? 'Looking up the ground elevation…'
+            : elevationStatus.state === 'error'
+              ? elevationStatus.message
+              : 'Elevation is height above sea level. Looked up from the Copernicus DEM via Open-Meteo.')}
+      </p>
+    </form>
+  );
+}
+
+export function CoordinatesForm({ elevation }: Props) {
+  const observer = useAppStore((s) => s.observer);
+  const key = `${observer.latitude},${observer.longitude}`;
+  return <CoordinateFields key={key} observer={observer} elevation={elevation} />;
+}
