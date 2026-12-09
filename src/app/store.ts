@@ -14,6 +14,10 @@ export type ElevationStatus =
 /** Who moved the observer: the map itself, or anything else (search, form, link). */
 export type ObserverSource = 'map' | 'other';
 
+/** Display units for distance and elevation. A personal preference: not part of the link. */
+export type Units = 'metric' | 'imperial';
+const UNITS_KEY = 'moon-map:units';
+
 export interface AppStore extends UrlState {
   /** Messages about things the app corrected (e.g. bad URL params). */
   notices: string[];
@@ -23,6 +27,9 @@ export interface AppStore extends UrlState {
    * on each one, even when it picks the same place again, and never after its own clicks.
    */
   externalMoves: number;
+  units: Units;
+  /** Map pixels covered from the left by the settings panel: the map pads its camera by it. */
+  mapInsetLeft: number;
   /**
    * Move the observer (rounded to URL precision); clears any elevation lookup status. Pass
    * `elevationKnown: false` when `observer.elevationM` is a placeholder awaiting a lookup, and
@@ -38,6 +45,8 @@ export interface AppStore extends UrlState {
   setInstant: (instant: Date) => void;
   setInstantToNow: () => void;
   setRefraction: (refraction: boolean) => void;
+  setUnits: (units: Units) => void;
+  setMapInsetLeft: (px: number) => void;
   dismissNotices: () => void;
 }
 
@@ -58,11 +67,21 @@ function initialStateFromUrl(search: string): { state: UrlState; notices: string
 
 const initial = initialStateFromUrl(window.location.search);
 
+function storedUnits(): Units {
+  try {
+    return localStorage.getItem(UNITS_KEY) === 'imperial' ? 'imperial' : 'metric';
+  } catch {
+    return 'metric'; // storage blocked (privacy mode): fall back silently
+  }
+}
+
 export const useAppStore = create<AppStore>()((set) => ({
   ...initial.state,
   notices: initial.notices,
   elevationStatus: { state: 'idle' },
   externalMoves: 0,
+  units: storedUnits(),
+  mapInsetLeft: 0,
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
     set((s) => ({
       observer: roundObserver(observer),
@@ -81,5 +100,14 @@ export const useAppStore = create<AppStore>()((set) => ({
   setInstant: (instant) => set({ instant }),
   setInstantToNow: () => set({ instant: nowToTheMinute() }),
   setRefraction: (refraction) => set({ refraction }),
+  setUnits: (units) => {
+    try {
+      localStorage.setItem(UNITS_KEY, units);
+    } catch {
+      // not persisted: the choice still applies for this visit
+    }
+    set({ units });
+  },
+  setMapInsetLeft: (mapInsetLeft) => set({ mapInsetLeft }),
   dismissNotices: () => set({ notices: [] }),
 }));

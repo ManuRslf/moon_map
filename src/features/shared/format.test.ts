@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatAltitude,
+  formatAngularSize,
   formatClock,
   formatDec,
   formatDegrees,
+  formatDistance,
   formatDistanceKm,
+  formatElevation,
   formatLocalDate,
   formatPercent,
   formatRa,
@@ -13,6 +16,19 @@ import {
 } from './format';
 
 describe('format', () => {
+  it('formats distances and elevations in the chosen units', () => {
+    expect(formatDistance(384_412, 'metric')).toBe('384,400\u00a0km');
+    expect(formatDistance(384_412, 'imperial')).toBe('238,900\u00a0mi');
+    expect(formatElevation(35, 'metric')).toBe('35\u00a0m');
+    expect(formatElevation(35, 'imperial')).toBe('115\u00a0ft');
+    expect(formatElevation(-0.4, 'metric')).toBe('0\u00a0m');
+    expect(formatElevation(-430, 'metric')).toBe('−430\u00a0m');
+  });
+
+  it('formats an apparent size in degrees and arcminutes', () => {
+    expect(formatAngularSize(0.51794)).toBe('0.518°, 31.1′');
+  });
+
   it('formats angles', () => {
     expect(formatDegrees(128.551)).toBe('128.6°');
     expect(formatDegrees(359.96)).toBe('0.0°');
@@ -31,8 +47,8 @@ describe('format', () => {
   });
 
   it('rounds distance to 100 km (model accuracy is tens of km)', () => {
-    expect(formatDistanceKm(351_280.9)).toBe('351,300 km');
-    expect(formatDistanceKm(398_739.8)).toBe('398,700 km');
+    expect(formatDistanceKm(351_280.9)).toBe('351,300\u00a0km');
+    expect(formatDistanceKm(398_739.8)).toBe('398,700\u00a0km');
   });
 
   it('formats percentages', () => {

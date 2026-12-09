@@ -6,7 +6,8 @@ forecast with its uncertainty. Static frontend; no backend yet.
 
 **Resuming work? Read `.ai/progress.md` first** — it is the running progress log and hand-off
 memory between sessions. Update it after every task (status table, decisions, next step).
-Original brief: `instructions.md`. Milestone design + plan: `docs/plans/`.
+Original brief: `docs/brief.md`; current task brief: `instructions.md`. Milestone design + plan:
+`docs/plans/`.
 
 ## Commands
 

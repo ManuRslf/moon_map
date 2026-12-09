@@ -1,6 +1,6 @@
 .form {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .heading {
@@ -9,8 +9,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
 }
 
 .field {
@@ -20,23 +20,23 @@
 .inputWithUnit {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-half);
 }
 
 .inputWithUnit input {
   width: 100%;
   min-width: 0;
-  font-variant-numeric: tabular-nums;
+  padding-inline: var(--space-1);
 }
 
 .inputWithUnit span {
-  color: var(--color-muted);
+  color: var(--regolith);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .button {

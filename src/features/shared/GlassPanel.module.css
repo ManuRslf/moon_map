@@ -1,0 +1,36 @@
+/* Solid first: browsers without backdrop-filter, and anyone asking for less transparency, get
+   an opaque panel with the same contrast. */
+.glass {
+  border: var(--glass-border);
+  background: var(--glass-fill-solid);
+  box-shadow: var(--glass-shadow);
+}
+
+.card {
+  border-radius: var(--radius-card);
+}
+
+.overlay {
+  border-radius: var(--radius-surface);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  .overlay {
+    background: var(--glass-fill-overlay);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .overlay {
+    background: var(--glass-fill-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -1,0 +1,100 @@
+/* Solid, not glass: the page scrolls beneath it, so a blur would be redone every frame. */
+.bar {
+  position: fixed;
+  z-index: 10;
+  right: var(--gutter);
+  bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
+  left: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-half) var(--space-half) var(--space-half) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--solid);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+}
+
+.summary {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.place,
+.time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place {
+  font-weight: 600;
+}
+
+.time {
+  color: var(--regolith);
+  font-size: var(--text-sm);
+}
+
+.sheet {
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overscroll-behavior: contain;
+  transition: transform 200ms ease-out;
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+/* Slides up when opened (one user-triggered transition); instant with reduced motion. */
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 85dvh;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* While the sheet is open the bar would show through its glass as a ghost: hide it. */
+:global(html:has(dialog[open])) .bar {
+  visibility: hidden;
+}

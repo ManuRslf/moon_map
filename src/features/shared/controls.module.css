@@ -1,16 +1,21 @@
+/* Shared form controls on glass. Every target is at least 44 px. */
 .button {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: 6px;
-  background: var(--color-accent);
-  color: var(--color-bg);
+  min-height: var(--target);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--earthshine);
+  border-radius: var(--radius-control);
+  background: var(--earthshine);
+  color: var(--night);
   font-weight: 600;
   cursor: pointer;
-  touch-action: manipulation;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
 }
 
 .button:hover {
-  background: var(--color-accent-strong);
+  border-color: var(--earthshine-strong);
+  background: var(--earthshine-strong);
 }
 
 .button:disabled {
@@ -20,31 +25,148 @@
 
 .secondary {
   composes: button;
+  border-color: var(--line-strong);
   background: transparent;
-  color: var(--color-accent);
+  color: var(--moonlight);
 }
 
 .secondary:hover {
-  background: var(--color-panel-raised);
+  border-color: var(--earthshine);
+  background: rgb(143 184 222 / 0.12);
 }
 
-/* Title of a control group: "Find a place", "Coordinates", "Date and local time". */
+/* Square icon-only button (aria-label on the element). */
+.iconButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--moonlight);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.iconButton:hover {
+  border-color: var(--line-strong);
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* Title of a settings group: "Place", "Date and local time", "View"… */
 .groupTitle {
   margin: 0;
-  font-size: var(--text-base);
+  padding: 0;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
-/* A labelled input stacked over its label. */
+/* A label stacked over its input. */
 .field {
   display: grid;
-  gap: var(--space-1);
-  font-size: var(--text-small);
+  gap: var(--space-half);
+  color: var(--regolith);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.field input {
+  font-size: var(--text-md);
+  font-weight: 400;
 }
 
 /* Secondary explanatory text. */
 .hint {
   margin: 0;
-  color: var(--color-muted);
-  font-size: var(--text-small);
+  color: var(--regolith);
+  font-size: var(--text-sm);
+}
+
+.hint:empty {
+  display: none;
+}
+
+/* A fieldset holding one group of choices. */
+.group {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Segmented choice: radio inputs stay real (keyboard arrows, labels) but draw as segments. */
+.segments {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--field);
+}
+
+.segment {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: calc(var(--target) - 8px);
+  padding: 0 var(--space-1);
+  border-radius: 7px;
+  color: var(--regolith);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segment input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segment:hover:not(:has(:checked, :disabled)) {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--moonlight);
+}
+
+.segment:has(:checked) {
+  background: var(--moonlight);
+  color: var(--night);
+}
+
+.segment:has(:focus-visible) {
+  outline: 2px solid var(--earthshine-strong);
+  outline-offset: 2px;
+}
+
+.segment:has(:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Checkbox or switch with its label as one 44 px hit target. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--target);
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--earthshine);
+}
+
+.check:has(:disabled) {
+  color: var(--regolith);
+  cursor: not-allowed;
 }

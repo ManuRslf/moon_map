@@ -1,67 +1,80 @@
 .shell {
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  align-content: start;
+  gap: var(--gutter);
   min-height: 100dvh;
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  gap: var(--space-4);
-}
-
-.header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.brand {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: var(--text-large);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-}
-
-.tagline {
-  composes: hint from '../features/shared/controls.module.css';
+  padding: var(--gutter) max(var(--gutter), env(safe-area-inset-right))
+    calc(var(--gutter) + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
 }
 
 .main {
   display: grid;
-  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-5);
-}
-
-.controls {
-  display: grid;
-  gap: var(--space-5);
-  padding: var(--space-4);
-  border-radius: 10px;
-  background: var(--color-panel);
-}
-
-.view {
-  display: grid;
-  gap: var(--space-5);
+  gap: var(--gutter);
   min-width: 0;
 }
 
-.results {
-  min-width: 0;
+/* Top 60 % of the viewport: the map, with the settings floating over its left side. */
+.mapRegion {
+  position: relative;
+  height: calc(60dvh - var(--gutter));
+  min-height: 20rem;
+}
+
+/* Bottom 40 %: the cards. They may grow (the page scrolls) but never clip their text. */
+.cards {
+  display: grid;
+  grid-template-areas:
+    'position phase distance weather'
+    'position events events timeline';
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--gutter);
+  min-height: calc(40dvh - 2 * var(--gutter));
+  scroll-margin-top: var(--gutter);
+}
+
+.position {
+  grid-area: position;
+}
+
+.phase {
+  grid-area: phase;
+}
+
+.distance {
+  grid-area: distance;
+}
+
+.weather {
+  grid-area: weather;
+}
+
+.events {
+  grid-area: events;
+}
+
+.timeline {
+  grid-area: timeline;
 }
 
 .notices {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-2);
+  right: calc(var(--target) + 2 * var(--space-2));
+  left: calc(var(--map-inset, 0px) + var(--space-2));
   display: flex;
-  align-items: start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-control);
+  background: var(--solid);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+}
+
+.notice {
   margin: 0;
-  padding: var(--space-3);
-  border-left: 3px solid var(--color-notice);
-  background: var(--color-panel);
-  color: var(--color-notice);
 }
 
 .dismiss {
@@ -69,13 +82,15 @@
   flex: none;
 }
 
-.notice {
+.credit {
   margin: 0;
+  color: var(--regolith);
+  font-size: var(--text-xs);
 }
 
 .footer {
-  color: var(--color-muted);
-  font-size: var(--text-small);
+  color: var(--regolith);
+  font-size: var(--text-xs);
 }
 
 .footer p {
@@ -83,12 +98,51 @@
   margin: 0;
 }
 
-@media (max-width: 52rem) {
-  .main {
-    grid-template-columns: minmax(0, 1fr);
+/* Small desktop: three columns, so values keep their size. */
+@media (max-width: 1279px) {
+  .cards {
+    grid-template-areas:
+      'position phase distance'
+      'position events events'
+      'weather timeline timeline';
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Tablet: two columns of cards. */
+@media (max-width: 1023px) {
+  .cards {
+    grid-template-areas:
+      'position phase'
+      'position distance'
+      'events events'
+      'weather timeline';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Phone: one scrolling column in reading order; room at the bottom for the settings bar. */
+@media (max-width: 767px) {
+  .shell {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 
-  .view {
-    order: -1;
+  .mapRegion {
+    height: auto;
+  }
+
+  .cards {
+    grid-template-areas: none;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .cards > * {
+    grid-area: auto;
+  }
+
+  .notices {
+    right: var(--space-1);
+    left: var(--space-1);
   }
 }

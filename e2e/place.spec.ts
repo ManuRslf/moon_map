@@ -1,4 +1,4 @@
-import { ELEVATION_M, expect, test } from './support';
+import { ELEVATION_M, expect, placeHeading, test } from './support';
 
 const elevationField = { name: 'Elevation', exact: true } as const;
 
@@ -8,14 +8,14 @@ test('searching a place updates observer, elevation and URL', async ({ page }) =
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('2 places found. Pick one.')).toBeVisible();
   await page.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Paris, Île-de-France, France');
+  await expect(placeHeading(page)).toHaveText('Paris, Île-de-France, France');
   await expect(page.getByRole('textbox', elevationField)).toHaveValue(String(ELEVATION_M));
   await expect(page).toHaveURL(/lat=48\.85350/);
   await expect(page).toHaveURL(/lon=2\.34839/);
   await expect(page).toHaveURL(new RegExp(`elev=${ELEVATION_M}`));
   // Submitting the untouched coordinates is a no-op: the place keeps its name.
   await page.getByRole('button', { name: 'Use these coordinates' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Paris, Île-de-France, France');
+  await expect(placeHeading(page)).toHaveText('Paris, Île-de-France, France');
 });
 
 test('shows a clear message when place search fails', async ({ page, allowConsoleError }) => {

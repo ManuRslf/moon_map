@@ -1,9 +1,6 @@
 .map {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--color-panel);
+  position: absolute;
+  inset: 0;
 }
 
 .canvas {
@@ -16,11 +13,11 @@
   display: block;
   width: 1.25rem;
   height: 1.25rem;
-  border: 3px solid var(--color-moon);
+  border: 3px solid var(--moonlight);
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--earthshine);
   box-shadow:
-    0 0 0 2px #0b0f1e,
+    0 0 0 2px var(--night),
     0 2px 6px rgb(0 0 0 / 0.6);
   cursor: grab;
 }
@@ -36,37 +33,54 @@
 
 .phase {
   width: 2.75rem;
-  filter: drop-shadow(0 0 6px rgb(11 15 30 / 0.9));
+  filter: drop-shadow(0 0 6px rgb(15 20 35 / 0.9));
 }
 
 .label {
   display: block;
-  padding: 0.125rem 0.5rem;
+  padding: 2px var(--space-1);
   border: 1px solid currentcolor;
-  border-radius: 999px;
-  background: rgb(11 15 30 / 0.85);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-pill);
+  background: rgb(15 20 35 / 0.88);
+  font-size: var(--text-sm);
+  font-weight: 500;
   white-space: nowrap;
 }
 
+/* Messages over the map start right of the settings panel (--map-inset, set by the shell). */
 .failed {
   composes: message from './MapPanel.module.css';
   position: absolute;
   inset: 0;
-  background: var(--color-panel);
+  padding-left: calc(var(--map-inset, 0px) + var(--space-3));
+  background: var(--night);
   text-wrap: balance;
 }
 
 .notice {
   position: absolute;
-  top: var(--space-2);
-  left: var(--space-2);
+  z-index: 1;
+  bottom: var(--space-2);
+  left: calc(var(--map-inset, 0px) + var(--space-2));
   margin: 0;
-  padding: var(--space-1) var(--space-2);
-  border-left: 3px solid var(--color-notice);
-  border-radius: 4px;
-  background: rgb(11 15 30 / 0.9);
-  color: var(--color-notice);
-  font-size: var(--text-small);
+  padding: var(--space-1) 12px;
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-control);
+  background: var(--solid);
+  font-size: var(--text-sm);
+}
+
+/* MapLibre's attribution, in the app's dark palette. */
+.map :global(.maplibregl-ctrl-attrib) {
+  background: rgb(15 20 35 / 0.85);
+  color: var(--regolith);
+  font-size: var(--text-xs);
+}
+
+.map :global(.maplibregl-ctrl-attrib a) {
+  color: var(--moonlight);
+}
+
+.map :global(.maplibregl-ctrl-attrib-button) {
+  filter: invert(1);
 }

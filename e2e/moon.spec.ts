@@ -1,9 +1,9 @@
-import { expect, PARIS, test } from './support';
+import { expect, PARIS, placeHeading, test } from './support';
 
 test('shows the Moon position matching JPL Horizons for a shared Paris link', async ({ page }) => {
   // Horizons (airless): azimuth 128.551°, elevation 60.596°.
   await page.goto(`/?${PARIS}&t=2026-12-23T22:00:00Z&refr=0`);
-  await expect(page.getByRole('heading', { level: 2, name: 'Paris' })).toBeVisible();
+  await expect(placeHeading(page)).toHaveText('Paris');
   await expect(page.getByTestId('azimuth')).toContainText('128.6°');
   await expect(page.getByTestId('altitude')).toHaveText('+60.6°');
   await expect(page.getByTestId('horizon-state')).toContainText('above the horizon');

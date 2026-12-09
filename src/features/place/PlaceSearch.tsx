@@ -81,7 +81,7 @@ export function PlaceSearch({ geocoder, elevation }: Props) {
           type="search"
           autoComplete="off"
           spellCheck={false}
-          placeholder="City, landmark or address…"
+          placeholder="City or address…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className={styles.input}
@@ -92,6 +92,10 @@ export function PlaceSearch({ geocoder, elevation }: Props) {
       </div>
       <p className={styles.status} aria-live="polite">
         {statusText(state)}
+      </p>
+      <p className={styles.credit}>
+        Search by <a href="https://photon.komoot.io/">Photon</a>, data ©{' '}
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors
       </p>
       {state.kind === 'results' && state.places.length > 0 ? (
         <ul className={styles.results} aria-label="Matching places">

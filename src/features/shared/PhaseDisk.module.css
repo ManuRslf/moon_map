@@ -6,16 +6,16 @@
 }
 
 .dark {
-  fill: var(--color-moon-dark);
+  fill: var(--moon-dark);
 }
 
 .lit {
-  fill: var(--color-moon);
+  fill: var(--moonlight);
 }
 
 .rim {
   fill: none;
-  stroke: var(--color-moon);
+  stroke: var(--moonlight);
   stroke-opacity: 0.35;
   stroke-width: 0.8;
 }

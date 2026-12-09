@@ -1,13 +1,23 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { MapPanel } from '../features/map2d/MapPanel';
+import { DistanceCard } from '../features/moon/DistanceCard';
+import { EventsCard } from '../features/moon/EventsCard';
+import { PhaseCard } from '../features/moon/PhaseCard';
+import { PositionCard } from '../features/moon/PositionCard';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
-import { lookUpElevation } from '../features/shared/lookUpElevation';
 import { PlaceSearch } from '../features/place/PlaceSearch';
-import { MoonResults } from '../features/moon/MoonResults';
+import { ViewOptions } from '../features/settings/ViewOptions';
+import { lookUpElevation } from '../features/shared/lookUpElevation';
 import { DateTimePicker } from '../features/timeline/DateTimePicker';
+import { TimelineCard } from '../features/timeline/TimelineCard';
+import { WeatherCard } from '../features/weather/WeatherCard';
 import styles from './App.module.css';
+import { MoonBackdrop } from './MoonBackdrop';
 import { services } from './services';
+import { SettingsPanel } from './SettingsPanel';
+import { SettingsSheet } from './SettingsSheet';
 import { useAppStore } from './store';
+import { useIsTabletUp } from './useIsTabletUp';
 import { useUrlSync } from './useUrlSync';
 
 function Notices() {
@@ -33,8 +43,29 @@ function Notices() {
   );
 }
 
+/** The map area; exposes the settings panel's width as --map-inset to everything over the map. */
+function MapRegion({ children }: { children: ReactNode }) {
+  const inset = useAppStore((s) => s.mapInsetLeft);
+  return (
+    <div className={styles.mapRegion} style={{ '--map-inset': `${inset}px` } as CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
+const settings = (
+  <>
+    <PlaceSearch geocoder={services.geocoder} elevation={services.elevation} />
+    <CoordinatesForm elevation={services.elevation} />
+    <DateTimePicker />
+    <ViewOptions />
+    <p className={styles.credit}>Moon image: NASA’s Scientific Visualization Studio.</p>
+  </>
+);
+
 export function App() {
   useUrlSync();
+  const tabletUp = useIsTabletUp();
 
   useEffect(() => {
     // A shared link with coordinates but no elevation: look it up once on load.
@@ -43,26 +74,30 @@ export function App() {
 
   return (
     <div className={styles.shell}>
+      <MoonBackdrop />
       <a href="#results" className="skip-link">
         Skip to results
       </a>
-      <header className={styles.header}>
-        <h1 className={styles.brand}>Moon Map</h1>
-        <p className={styles.tagline}>Where the Moon is, for any place and moment.</p>
-      </header>
-      <Notices />
+      <h1 className="visually-hidden">Moon Map: where the Moon is, for any place and moment</h1>
       <main className={styles.main}>
-        <section className={styles.controls} aria-label="Place and time">
-          <PlaceSearch geocoder={services.geocoder} elevation={services.elevation} />
-          <CoordinatesForm elevation={services.elevation} />
-          <DateTimePicker />
-        </section>
-        <div className={styles.view}>
+        <MapRegion>
+          <Notices />
+          {tabletUp ? <SettingsPanel>{settings}</SettingsPanel> : null}
           <MapPanel elevation={services.elevation} />
-          <section id="results" className={styles.results} tabIndex={-1}>
-            <MoonResults />
-          </section>
-        </div>
+        </MapRegion>
+        <section
+          id="results"
+          className={styles.cards}
+          tabIndex={-1}
+          aria-label="The Moon from here"
+        >
+          <PositionCard className={styles.position} />
+          <PhaseCard className={styles.phase} />
+          <EventsCard className={styles.events} />
+          <DistanceCard className={styles.distance} />
+          <WeatherCard className={styles.weather} />
+          <TimelineCard className={styles.timeline} />
+        </section>
       </main>
       <footer className={styles.footer}>
         <p>
@@ -73,9 +108,11 @@ export function App() {
           <a href="https://openfreemap.org/">OpenFreeMap</a>,{' '}
           <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, rendered with{' '}
           <a href="https://maplibre.org/">MapLibre</a>. Elevation: Copernicus DEM GLO-90 via{' '}
-          <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
+          <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Moon image:{' '}
+          <a href="https://svs.gsfc.nasa.gov/5587">NASA’s Scientific Visualization Studio</a>.
         </p>
       </footer>
+      {tabletUp ? null : <SettingsSheet>{settings}</SettingsSheet>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 const photonParis = readFileSync(
   new URL('../src/providers/geocoding/fixtures/photon-paris.json', import.meta.url),
@@ -77,3 +77,45 @@ export const test = base.extend<Fixtures>({
 });
 
 export { expect };
+
+/** The position card's heading: the place name, or the coordinates when there is none. */
+export function placeHeading(page: Page): Locator {
+  return page.locator('#moon-heading');
+}
+
+export function mapRegion(page: Page): Locator {
+  return page.getByRole('region', { name: 'Moon directions map' });
+}
+
+export async function boxOf(
+  locator: Locator,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('element has no box');
+  return box;
+}
+
+/** Centre of an element's box, in page pixels. */
+export async function centreOf(locator: Locator): Promise<{ x: number; y: number }> {
+  const box = await boxOf(locator);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * Pixel distance between the observer marker and the centre of the map's visible part: right of
+ * the settings panel floating over the map's left side.
+ */
+export async function markerOffsetFromCentre(page: Page): Promise<number> {
+  const map = mapRegion(page);
+  const [marker, canvas, panel] = await Promise.all([
+    centreOf(map.getByRole('img', { name: 'Observer' })),
+    boxOf(map.locator('canvas')),
+    boxOf(page.getByRole('complementary', { name: 'Settings' })),
+  ]);
+  const visibleLeft = panel.x + panel.width;
+  const centre = {
+    x: (visibleLeft + canvas.x + canvas.width) / 2,
+    y: canvas.y + canvas.height / 2,
+  };
+  return Math.hypot(marker.x - centre.x, marker.y - centre.y);
+}

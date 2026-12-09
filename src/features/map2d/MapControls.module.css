@@ -1,0 +1,51 @@
+/* Top right of the map, clear of the settings panel on the left. Solid: no blur over the map. */
+.controls {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--solid);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+}
+
+.group button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.north {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--solid);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.status {
+  max-width: 16rem;
+  margin: 0;
+  padding: var(--space-1) 12px;
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-control);
+  background: var(--solid);
+  font-size: var(--text-sm);
+}
+
+.status:empty {
+  display: none;
+}

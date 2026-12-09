@@ -1,9 +1,10 @@
 import { useState, type SubmitEvent } from 'react';
-import { useAppStore } from '../../app/store';
+import { useAppStore, type Units } from '../../app/store';
 import { roundObserver } from '../../app/urlState';
 import { OBSERVER_LIMITS, type Observer } from '../../core/types';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import { lookUpElevation } from '../shared/lookUpElevation';
+import { elevationUnit, feetToMetres, metresToFeet } from '../shared/units';
 import styles from './CoordinatesForm.module.css';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 interface FieldsProps extends Props {
   observer: Observer;
+  units: Units;
 }
 
 type Range = readonly [number, number];
@@ -23,33 +25,51 @@ function parse(value: string, [min, max]: Range): number | null {
 }
 
 const span = ([min, max]: Range) => `${String(min).replace('-', '−')} to ${max}`;
-const LIMITS_MESSAGE =
+
+/** Elevation limits in the unit the field shows (whole feet inside the metre limits). */
+function elevationLimits(units: Units): Range {
+  const [min, max] = OBSERVER_LIMITS.elevationM;
+  return units === 'metric'
+    ? [min, max]
+    : [Math.ceil(metresToFeet(min)), Math.floor(metresToFeet(max))];
+}
+
+const limitsMessage = (units: Units) =>
   `Use latitude ${span(OBSERVER_LIMITS.latitude)}, longitude ${span(OBSERVER_LIMITS.longitude)} ` +
-  `(east positive) and elevation ${span(OBSERVER_LIMITS.elevationM)} m.`;
+  `(east positive) and elevation ${span(elevationLimits(units))} ${elevationUnit(units)}.`;
 
 /** What the user typed per field; null = untouched, so the field shows the stored value. */
 type Draft = Record<keyof Observer, string | null>;
 const UNTOUCHED: Draft = { latitude: null, longitude: null, elevationM: null };
 
 /**
- * Remounted (via key) when the coordinates change. Untouched fields follow the store, so an
- * elevation lookup landing while the user types doesn't wipe what they typed.
+ * Remounted (via key) when the coordinates or units change. Untouched fields follow the store, so
+ * an elevation lookup landing while the user types doesn't wipe what they typed. The elevation
+ * field shows and accepts the chosen unit; the store always keeps metres.
  */
-function CoordinateFields({ observer, elevation }: FieldsProps) {
+function CoordinateFields({ observer, elevation, units }: FieldsProps) {
   const [draft, setDraft] = useState<Draft>(UNTOUCHED);
   const [error, setError] = useState('');
   const elevationStatus = useAppStore((s) => s.elevationStatus);
-  const shown = (key: keyof Draft) => draft[key] ?? String(observer[key]);
+  const stored = (key: keyof Draft) =>
+    key === 'elevationM' && units === 'imperial'
+      ? String(Math.round(metresToFeet(observer.elevationM)))
+      : String(observer[key]);
+  const shown = (key: keyof Draft) => draft[key] ?? stored(key);
 
   function apply(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const latitude = parse(shown('latitude'), OBSERVER_LIMITS.latitude);
     const longitude = parse(shown('longitude'), OBSERVER_LIMITS.longitude);
-    const elevationM = parse(shown('elevationM'), OBSERVER_LIMITS.elevationM);
-    if (latitude === null || longitude === null || elevationM === null) {
-      setError(LIMITS_MESSAGE);
+    const typedElevation = parse(shown('elevationM'), elevationLimits(units));
+    if (latitude === null || longitude === null || typedElevation === null) {
+      setError(limitsMessage(units));
+      const firstInvalid =
+        latitude === null ? 'latitude' : longitude === null ? 'longitude' : 'elevationM';
+      document.getElementById(`coord-${firstInvalid}`)?.focus();
       return;
     }
+    const elevationM = units === 'metric' ? typedElevation : feetToMetres(typedElevation);
     setError('');
     // The store keeps URL precision: compare at that precision so an untouched form is a no-op.
     const next = roundObserver({ latitude, longitude, elevationM });
@@ -91,7 +111,7 @@ function CoordinateFields({ observer, elevation }: FieldsProps) {
       <div className={styles.grid}>
         {field('latitude', 'Latitude', '°')}
         {field('longitude', 'Longitude', '°')}
-        {field('elevationM', 'Elevation', 'm')}
+        {field('elevationM', 'Elevation', elevationUnit(units))}
       </div>
       <div className={styles.actions}>
         <button type="submit" className={styles.button}>
@@ -111,7 +131,7 @@ function CoordinateFields({ observer, elevation }: FieldsProps) {
             ? 'Looking up the ground elevation…'
             : elevationStatus.state === 'error'
               ? elevationStatus.message
-              : 'Elevation is height above sea level. Looked up from the Copernicus DEM via Open-Meteo.')}
+              : `Elevation is height above sea level${units === 'imperial' ? ', kept to the nearest metre (about 3 ft)' : ''}. Looked up from the Copernicus DEM via Open-Meteo.`)}
       </p>
     </form>
   );
@@ -119,6 +139,7 @@ function CoordinateFields({ observer, elevation }: FieldsProps) {
 
 export function CoordinatesForm({ elevation }: Props) {
   const observer = useAppStore((s) => s.observer);
-  const key = `${observer.latitude},${observer.longitude}`;
-  return <CoordinateFields key={key} observer={observer} elevation={elevation} />;
+  const units = useAppStore((s) => s.units);
+  const key = `${observer.latitude},${observer.longitude},${units}`;
+  return <CoordinateFields key={key} observer={observer} elevation={elevation} units={units} />;
 }

@@ -26,7 +26,9 @@ function Swatch({ kind, aboveHorizon }: Pick<Direction, 'kind' | 'aboveHorizon'>
 function describe({ kind, aboveHorizon, azimuthDeg, label }: Direction): string {
   const bearing = formatBearing(azimuthDeg);
   if (kind !== 'moon') return `${label}, ${bearing}`;
-  return `Moon now, ${bearing}, ${aboveHorizon ? 'above' : 'below'} the horizon (solid line above, dashed below)`;
+  return aboveHorizon
+    ? `Moon now, ${bearing}, above the horizon`
+    : `Moon now, ${bearing}, below the horizon (dashed line)`;
 }
 
 /** What the map's lines mean, with the same directions as text for anyone not using the map. */

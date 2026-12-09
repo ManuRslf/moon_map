@@ -1,0 +1,45 @@
+.backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+/* Placeholder: a 32 px version, blurred once (static, never animated). */
+.backdrop::before {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/moon/moon-wide-lqip.webp') center / cover no-repeat;
+  content: '';
+  filter: blur(24px);
+  transform: scale(1.1);
+}
+
+@media (orientation: portrait) {
+  .backdrop::before {
+    background-image: url('../assets/moon/moon-tall-lqip.webp');
+  }
+}
+
+/* The dark overlay that keeps every foreground text at ≥ 4.5:1. */
+.backdrop::after {
+  position: absolute;
+  inset: 0;
+  background: var(--photo-overlay);
+  content: '';
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+}
+
+.loaded {
+  opacity: 1;
+}

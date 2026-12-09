@@ -81,7 +81,14 @@ export function DateTimePicker() {
       <div className={styles.row}>
         <label className={styles.field}>
           <span>Date</span>
-          <input type="date" name="date" value={dateValue} onChange={onDate} required />
+          <input
+            id="date-input"
+            type="date"
+            name="date"
+            value={dateValue}
+            onChange={onDate}
+            required
+          />
         </label>
         <label className={styles.field}>
           <span>Time</span>

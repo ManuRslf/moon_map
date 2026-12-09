@@ -5,7 +5,7 @@ decisions made along the way, open issues, next step. Update it after every task
 
 ## Where things are
 
-- Spec: `instructions.md` (user's original brief). Project rules: `CLAUDE.md`.
+- Spec: `docs/brief.md` (user's original brief); `instructions.md` = current task (glass redesign). Project rules: `CLAUDE.md`.
 - Milestone docs: `docs/plans/M1-design.md` (approved design), `docs/plans/M1-plan.md` (tasks).
 - Remote: https://github.com/ManuRslf/moon_map.git (private), branch `main`, tracking `origin/main`.
   Remote started with one commit (README "# moon_map").
@@ -186,10 +186,48 @@ decisions made along the way, open issues, next step. Update it after every task
   - Final: typecheck ✓, ESLint ✓, Prettier ✓ except the user's edited `instructions.md` (left
     untouched, not committed), unit 370 ✓ (core cov 100 %), build ✓, e2e 16 ✓.
 
+## Glass redesign log (brief: `instructions.md`)
+
+- 2026-12-09: proposal `docs/plans/redesign-proposal.md` approved with "ok" = every
+  recommendation: NASA SVS 5587 frame; placeholders for unbuilt features (disabled controls with
+  a reason, empty-state cards); one core exception `moonApparentDiameterDeg` (TDD); units =
+  metric/imperial in localStorage, not URL; zoom + locate + static north mark (no compass:
+  north-up); "2–3 blurred layers" read as depths; reduced motion = no animated blur/position;
+  sentence case kept; original brief restored to `docs/brief.md` (CLAUDE.md pointer updated);
+  panel state not in URL. `@types/geojson` question had no recommendation: NOT added (still open).
+- Built:
+  - tokens in `styles/global.css`; `features/shared/GlassPanel` (`@supports` +
+    reduced-transparency fallbacks), `Card` (per-card error boundary keyed on inputs), `icons`;
+  - `app/MoonBackdrop` (picture + srcset, AVIF/WebP, LQIP placeholder, overlay);
+  - `app/SettingsPanel` (aside, `<Activity>`, rail, focus handling, ResizeObserver → store
+    `mapInsetLeft`) and `app/SettingsSheet` (`<dialog>` + fixed solid bar);
+  - `features/settings/ViewOptions`;
+  - Moon cards: `PositionCard` + `SkyDial`, `PhaseCard`, `EventsCard`, `DistanceCard`;
+    `WeatherCard` / `TimelineCard` show empty states;
+  - map2d: `MapControls`, camera padding from the inset, labels placed in the padded (visible)
+    bounds, legend top-left beside the panel.
+- Background: frame 664 (28 Jan 2026 15:00 UT, 77 % waxing) cropped with ImageMagick (script was
+  in the scratchpad; parameters are recorded in `ASSETS.md`).
+- Checks:
+  - Contrast: script on real screenshots, 975 text boxes, lowest 5.6:1. Fixed along the way: the
+    sky dial letters (regolith → moonlight).
+  - Frame-time smoke check: 15–20 fps headless (software GL, not meaningful); the user must
+    check on a laptop.
+- /code-review (medium) fixed:
+  - padding easeTo vs recentre flyTo interrupting each other (padding waits for moveend; the
+    flight carries the padding; e2e added);
+  - the sheet closing on a drag that ends outside it;
+  - negative elevations ("below sea level", U+2212 minus sign);
+  - a feet rounding hint.
+
+  Skipped: the settings remount when crossing 768 px (listed in the audit).
+
+- Audit: `docs/plans/redesign-audit.md`. Screenshots: `docs/screenshots/redesign/`.
+- Final: typecheck ✓, ESLint ✓, Prettier ✓ (except the user's `instructions.md`), unit 381 ✓,
+  e2e 21 ✓, build ✓. One commit, not pushed (push not part of this brief: ask the user).
+
 ## Next step
 
-M2 (2D map): scope approved 2026-12-09 (layout, OpenFreeMap `dark`, no reverse geocoding,
-geographiclib-geodesic). Design + plan written: `docs/plans/M2-design.md`, `docs/plans/M2-plan.md`
-— approved. M2 done and committed. NEXT: glass UI redesign (new `instructions.md`) — proposal written in `docs/plans/redesign-proposal.md`, awaiting user approval before any code.
-Note: superpowers/frontend-design plugins are enabled but not loaded in this session (need a new
-session); process followed manually as in M1.
+Glass redesign committed locally, awaiting the user's review of the screenshots and an fps check
+on a real laptop. Push only when the user says so. Then M3 (time slider + sky path): the
+timeline card and the sky dial are the slots for it.

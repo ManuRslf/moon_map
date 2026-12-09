@@ -1,34 +1,72 @@
 :root {
   color-scheme: dark;
 
-  --color-bg: #141a2e;
-  --color-panel: #1d2440;
-  --color-panel-raised: #262e50;
-  --color-text: #ece6d3;
-  --color-muted: #9aa3bf;
-  --color-rule: #343d63;
-  --color-accent: #8fb8de;
-  --color-accent-strong: #b3d0ea;
-  --color-notice: #e2c06b;
-  --color-moon: #ece6d3;
-  --color-moon-dark: #2a3150;
+  /* Colour: each one means something, on the map and in the cards alike. */
+  --night: #0f1423; /* glass base, page fallback */
+  --moonlight: #ece6d3; /* primary text; the Moon now */
+  --regolith: #b4bacb; /* secondary text, labels, units */
+  --earthshine: #8fb8de; /* moonrise, links */
+  --earthshine-strong: #b3d0ea; /* focus ring, hover */
+  --dusk: #e0a5b4; /* moonset */
+  --amber: #e2c06b; /* notices, errors */
+  --moon-dark: #2a3150; /* unlit part of the phase disk */
+  --line: rgb(255 255 255 / 0.14);
+  --line-strong: rgb(255 255 255 / 0.24);
+  --field: rgb(5 7 13 / 0.45); /* inputs on glass */
+  --solid: #171d30; /* small solid surfaces: legend, map controls, mobile bar */
 
-  --font-serif:
-    'Palatino Linotype', Palatino, 'URW Palladio L', P052, 'Book Antiqua', Georgia, serif;
-  --font-sans:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  /* Glass (GlassPanel). Text contrast is checked against the brightest backdrop pixel. */
+  --glass-fill: rgb(15 20 35 / 0.55); /* cards, over the darkened photo */
+  --glass-fill-overlay: rgb(15 20 35 / 0.6); /* settings panel and sheet, over the map */
+  --glass-fill-solid: #171d30; /* no backdrop-filter, or reduced transparency */
+  --glass-blur: blur(20px) saturate(140%);
+  --glass-border: 1px solid var(--line);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --photo-overlay: rgb(5 7 13 / 0.5);
 
-  --text-small: 0.875rem;
-  --text-base: 1rem;
-  --text-large: 1.25rem;
-  --text-xl: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
-  --text-hero: clamp(2.5rem, 1.6rem + 3.5vw, 4rem);
+  /* Radii by hierarchy. */
+  --radius-surface: 20px; /* map, settings panel, sheet */
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
 
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1.25rem;
-  --space-5: 2rem;
+  /* Spacing: 8 px grid; the half step is for icon–text gaps only. */
+  --space-half: 4px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --gutter: 16px;
+  --panel-width: 340px;
+  --rail-width: 56px;
+  --target: 44px;
+
+  /* Type: Inter only, one scale. */
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.25rem; /* 20 */
+  --text-xl: 1.75rem; /* 28 */
+  --text-2xl: 2.5rem; /* 40 */
+}
+
+@media (max-width: 767px) {
+  :root {
+    --gutter: 8px;
+  }
+
+  /* Keyboard focus never lands under the fixed settings bar. */
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root {
+    --panel-width: 320px;
+  }
 }
 
 *,
@@ -38,12 +76,20 @@
 }
 
 html {
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: #000;
+  color: var(--moonlight);
   font-family: var(--font-sans);
   font-size: 100%;
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
 }
 
 body {
@@ -51,31 +97,49 @@ body {
   min-height: 100dvh;
 }
 
-input,
-button {
-  font: inherit;
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
-input:not([type='checkbox']) {
-  padding: var(--space-2);
-  border: 1px solid var(--color-rule);
-  border-radius: 6px;
-  background: var(--color-bg);
-  color: var(--color-text);
+input,
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+input:not([type='checkbox'], [type='radio']) {
+  min-height: var(--target);
+  padding: var(--space-1) 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  color: var(--moonlight);
 }
 
 input::placeholder {
-  color: var(--color-muted);
-  opacity: 0.8;
+  color: var(--regolith);
+  opacity: 1;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent-strong);
+  outline: 2px solid var(--earthshine-strong);
   outline-offset: 2px;
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--earthshine);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--earthshine-strong);
 }
 
 .visually-hidden {
@@ -89,11 +153,13 @@ a {
 
 .skip-link {
   position: absolute;
-  top: var(--space-2);
-  left: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-accent);
-  color: var(--color-bg);
+  z-index: 100;
+  top: var(--space-1);
+  left: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--earthshine);
+  color: var(--night);
   transform: translateY(-200%);
 }
 
@@ -102,7 +168,9 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }

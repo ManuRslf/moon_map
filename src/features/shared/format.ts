@@ -1,7 +1,9 @@
+import type { Units } from '../../app/store';
 import type { MoonEventKind } from '../../core/astro/moonEvents';
 import type { PhaseName } from '../../core/astro/phase';
 import { normalizeAngle } from '../../core/geo/angles';
 import { compassPoint } from '../../core/geo/compass';
+import { kmToMiles, metresToFeet } from './units';
 
 const MINUS = '−';
 
@@ -55,10 +57,29 @@ export function formatDec(deg: number): string {
 }
 
 const kmFormat = new Intl.NumberFormat('en-GB');
+/** No-break space: a number never wraps away from its unit. */
+const NBSP = '\u00a0';
 
 /** Rounded to 100 km: astronomy-engine's lunar distance is within ~15 km of JPL Horizons. */
 export function formatDistanceKm(km: number): string {
-  return `${kmFormat.format(Math.round(km / 100) * 100)} km`;
+  return `${kmFormat.format(Math.round(km / 100) * 100)}${NBSP}km`;
+}
+
+/** Distance in the chosen units, rounded to 100 (km or mi). */
+export function formatDistance(km: number, units: Units): string {
+  if (units === 'metric') return formatDistanceKm(km);
+  return `${kmFormat.format(Math.round(kmToMiles(km) / 100) * 100)}${NBSP}mi`;
+}
+
+/** "35 m" / "115 ft" / "−430 m" — an elevation in whole units of the chosen system. */
+export function formatElevation(m: number, units: Units): string {
+  const value = Math.round(units === 'metric' ? m : metresToFeet(m));
+  return `${value < 0 ? MINUS : ''}${Math.abs(value)}${NBSP}${units === 'metric' ? 'm' : 'ft'}`;
+}
+
+/** "0.518°, 31.1′" — an apparent size in degrees and arcminutes. */
+export function formatAngularSize(deg: number): string {
+  return `${deg.toFixed(3)}°, ${(deg * 60).toFixed(1)}′`;
 }
 
 export function formatPercent(fraction: number): string {

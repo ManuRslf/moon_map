@@ -1,26 +1,20 @@
-import type { Locator, Page } from '@playwright/test';
-import { ELEVATION_M, ELEVATION_URL, expect, MAP_STYLE_URL, PARIS, test } from './support';
+import type { Page } from '@playwright/test';
+import {
+  boxOf,
+  centreOf,
+  ELEVATION_M,
+  ELEVATION_URL,
+  expect,
+  MAP_STYLE_URL,
+  mapRegion,
+  markerOffsetFromCentre,
+  PARIS,
+  placeHeading,
+  test,
+} from './support';
 
 /** Paris, 23 Dec 2026 21:00 CET: Moon up in the east; Moonset 08:26, Moonrise 15:56. */
 const PARIS_EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
-
-function mapRegion(page: Page): Locator {
-  return page.getByRole('region', { name: 'Moon directions map' });
-}
-
-async function boxOf(
-  locator: Locator,
-): Promise<{ x: number; y: number; width: number; height: number }> {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('element has no box');
-  return box;
-}
-
-/** Centre of an element's box, in page pixels. */
-async function centreOf(locator: Locator): Promise<{ x: number; y: number }> {
-  const box = await boxOf(locator);
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
 
 /** Counts elevation lookups from now on. */
 function countElevationLookups(page: Page): () => number {
@@ -29,16 +23,6 @@ function countElevationLookups(page: Page): () => number {
     if (request.url().startsWith(ELEVATION_URL)) count += 1;
   });
   return () => count;
-}
-
-/** Pixel distance between the observer marker and the centre of the map canvas. */
-async function markerOffsetFromCentre(page: Page): Promise<number> {
-  const map = mapRegion(page);
-  const [marker, canvas] = await Promise.all([
-    centreOf(map.getByRole('img', { name: 'Observer' })),
-    centreOf(map.locator('canvas')),
-  ]);
-  return Math.hypot(marker.x - canvas.x, marker.y - canvas.y);
 }
 
 test('shows the observer, the Moon with its phase and the day’s rise/set directions', async ({
@@ -68,7 +52,7 @@ test('clicking the map moves the observer there and looks up its elevation', asy
   await canvas.click({ position: target });
 
   // North-east of Paris; the place name is gone, so the heading shows the coordinates.
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(/^48\.8\d{3}°, 2\.3\d{3}°$/);
+  await expect(placeHeading(page)).toHaveText(/^48\.8\d{3}°, 2\.3\d{3}°$/);
   await expect(page).toHaveURL(/lat=48\.8(?!5660)\d{4}/);
   await expect(page).toHaveURL(/lon=2\.3(?!5220)\d{4}/);
   await expect(page).not.toHaveURL(/place=/);
@@ -104,21 +88,22 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await expect(map.getByRole('img', { name: 'Observer' })).toBeVisible();
   const canvas = map.locator('canvas');
   const box = await boxOf(canvas);
-  await canvas.click({ position: { x: box.width / 2 - 200, y: box.height / 2 + 120 } });
+  // Upper right of the view: clear of the settings panel (left) and the legend (bottom left).
+  await canvas.click({ position: { x: box.width / 2 + 220, y: box.height / 2 - 130 } });
   await expect(page).not.toHaveURL(/place=/);
   expect(await markerOffsetFromCentre(page)).toBeGreaterThan(100);
 
   await page.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Paris, Île-de-France, France');
+  await expect(placeHeading(page)).toHaveText('Paris, Île-de-France, France');
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 
   // Pan away by dragging the map, then pick the same place again: it recentres once more.
   const panFrom = await centreOf(canvas);
-  await page.mouse.move(panFrom.x + 100, panFrom.y + 100);
+  await page.mouse.move(panFrom.x + 200, panFrom.y - 120);
   await page.mouse.down();
-  await page.mouse.move(panFrom.x + 300, panFrom.y + 200, { steps: 8 });
+  await page.mouse.move(panFrom.x + 350, panFrom.y - 20, { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => markerOffsetFromCentre(page)).toBeGreaterThan(100);
   await page.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
@@ -186,6 +171,6 @@ test('a map that cannot load says so, and the results still work', async ({
   await expect(
     mapRegion(page).getByText("The map couldn't be loaded. Everything else works."),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Paris');
+  await expect(placeHeading(page)).toHaveText('Paris');
   await expect(page.getByTestId('azimuth')).toContainText('E');
 });

@@ -51,7 +51,7 @@ M1 needs no API keys. `.env.example` lists the variables later milestones will u
 
 1. Open
    [Paris, 23 Dec 2026, 21:00](http://localhost:5173/?lat=48.8566&lon=2.3522&elev=35&t=2026-12-23T20:00:00Z&place=Paris).
-   The map sits above the results:
+   The map fills the top of the page:
    - The observer is the ring in the middle.
    - The **solid** line is the direction of the Moon now. It turns **dashed** when the Moon is
      below the horizon (try 12:00 the same day).
@@ -66,13 +66,46 @@ M1 needs no API keys. `.env.example` lists the variables later milestones will u
    topocentric azimuth. They always reach past the edge of the view (at most 5000 km). They stay
    continuous across the 180° meridian (try Suva, Fiji, zoomed out) and stop at the Mercator
    edge near the poles.
-4. **Legend**: it repeats every direction as text, e.g. "Moonrise 15:56, 45.5° NE", so the map's
-   content is also available without the map.
+4. **Legend** (top left of the map): it repeats every direction as text, e.g. "Moonrise 15:56,
+   45.5° NE", so the map's content is also available without the map.
 5. **Failures**: without WebGL 2, or if the map style can't load, a short message replaces the
    map and everything else keeps working. A tile that fails shows a small notice.
 
 The map (MapLibre GL, about 310 kB gzipped plus its worker) loads on demand. The initial bundle
 is 177 kB gzipped (M1: 175 kB).
+
+## Demo (glass interface)
+
+The whole app sits on a NASA render of the Moon, cropped so its lit edge rises behind the cards.
+Screenshots at 1440×900, 1024×768 and 390×844, settings open and collapsed:
+[docs/screenshots/redesign/](docs/screenshots/redesign/). Design and decisions:
+[docs/plans/redesign-proposal.md](docs/plans/redesign-proposal.md); audit:
+[docs/plans/redesign-audit.md](docs/plans/redesign-audit.md).
+
+1. **Desktop (≥ 1024 px)**: the map takes the top 60 % of the screen. Settings float over its left
+   side in a glass panel: place search, coordinates, date and local time, view, layers,
+   refraction, units. The panel button on its top right collapses it to an icon rail; the rail's
+   buttons reopen it at search or at the date. The map keeps the observer centred in the part the
+   panel leaves free. The cards below show position (with a sky dial: zenith in the middle,
+   horizon as the rim), phase, rise/transit/set, distance and apparent size, weather and timeline.
+2. **Tablet (768–1023 px)**: the same panel starts collapsed; cards in two columns.
+3. **Phone (< 768 px)**: a bar at the bottom keeps the place and time in view; **Settings** opens
+   them in a bottom sheet (Esc, ✕ or a tap outside closes it). Cards in one column.
+4. **Map controls** (top right): zoom, **use my location** (asks for permission only when
+   pressed; the position stays in the browser) and a north mark (the map is always north-up).
+5. **Units**: "km, m" or "mi, ft". Remembered on this device, not put in the link.
+6. **Not built yet**, shown honestly: 3D view, buildings and clouds layers (disabled, with the
+   reason), weather and timeline cards (empty state).
+7. **Readability**: text contrast was measured on real screenshots against the brightest
+   backdrop pixel behind each text: all ≥ 4.5:1 (lowest 5.6:1). Without `backdrop-filter`, or with
+   `prefers-reduced-transparency`, panels are solid. Reduced motion: no slide or fade.
+
+Panning speed with the glass panel open could not be measured meaningfully in headless Chromium
+(software WebGL: about 15–20 fps with or without the panel). Check it on a real laptop: DevTools
+→ Rendering → Frame rendering stats, then drag the map with the panel open.
+
+Initial bundle: 181 kB JS gzipped, 5 kB CSS. Inter (variable, latin): 73 kB; only the subsets a
+page needs are downloaded. Background: 25 kB (AVIF, 1920 px) to 48 kB (WebP, 2560 px).
 
 ## Scripts
 
@@ -125,8 +158,10 @@ The first `pnpm e2e` needs a Playwright browser: `pnpm exec playwright install c
 src/core/       pure TypeScript: astronomy, time zones, geometry (no DOM, no fetch, no clock)
 src/providers/  geocoding (Photon) and elevation (Open-Meteo): zod-validated, typed errors,
                 TTL cache in memory + IndexedDB
-src/features/   UI per feature: place, timeline, moon, map2d (MapLibre, lazy-loaded)
-src/app/        shell, Zustand store, URL ⇄ store sync, composition root (services.ts)
+src/features/   UI per feature: place, timeline, moon, map2d (MapLibre, lazy-loaded), settings,
+                weather; shared/ holds GlassPanel, Card, formatters, icons
+src/app/        shell and layout (settings panel / bottom sheet, Moon background), Zustand
+                store, URL ⇄ store sync, composition root (services.ts)
 e2e/            Playwright smoke specs (external APIs routed to fixtures)
 ```
 
@@ -146,3 +181,6 @@ and conventions are in [CLAUDE.md](CLAUDE.md). The milestone design and plan are
   [GeographicLib](https://geographiclib.sourceforge.io) by C. F. F. Karney (MIT).
 - Elevation: Copernicus DEM GLO-90 via the [Open-Meteo](https://open-meteo.com) Elevation API
   (CC BY 4.0). The free Open-Meteo API is for non-commercial use.
+- Background: a frame of "Moon Phase and Libration, 2026" by
+  [NASA's Scientific Visualization Studio](https://svs.gsfc.nasa.gov/5587) (public domain). Font:
+  [Inter](https://rsms.me/inter/) (SIL OFL 1.1). Details in [ASSETS.md](ASSETS.md).
