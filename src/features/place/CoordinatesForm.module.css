@@ -29,10 +29,13 @@
   color: var(--regolith);
 }
 
+/* In the grid's last cell, level with the elevation input. */
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
   gap: var(--space-1);
+  padding-block-end: calc((var(--target) - var(--control)) / 2);
 }
 
 .status {

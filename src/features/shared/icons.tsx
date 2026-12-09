@@ -1,105 +1,49 @@
-import type { ReactNode } from 'react';
+import { ArrowsInLineHorizontalIcon } from '@phosphor-icons/react/dist/csr/ArrowsInLineHorizontal';
+import { ArrowsOutLineHorizontalIcon } from '@phosphor-icons/react/dist/csr/ArrowsOutLineHorizontal';
+import { CalendarCheckIcon } from '@phosphor-icons/react/dist/csr/CalendarCheck';
+import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown';
+import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft';
+import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight';
+import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check';
+import { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock';
+import { ClockCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ClockCounterClockwise';
+import { GearSixIcon } from '@phosphor-icons/react/dist/csr/GearSix';
+import { InfoIcon } from '@phosphor-icons/react/dist/csr/Info';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/csr/MagnifyingGlass';
+import { MapPinIcon } from '@phosphor-icons/react/dist/csr/MapPin';
+import { MinusIcon } from '@phosphor-icons/react/dist/csr/Minus';
+import { MountainsIcon } from '@phosphor-icons/react/dist/csr/Mountains';
+import { NavigationArrowIcon } from '@phosphor-icons/react/dist/csr/NavigationArrow';
+import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
+import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
+import { SidebarSimpleIcon } from '@phosphor-icons/react/dist/csr/SidebarSimple';
+import { XIcon } from '@phosphor-icons/react/dist/csr/X';
+import type { IconProps } from '@phosphor-icons/react/dist/lib/types';
 
-/** 24 px stroke icons. Always decorative: the button carrying one has the accessible name. */
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
-}
+/*
+ * The app's icons: Phosphor Icons (MIT, phosphoricons.com), duotone, one import per icon so only
+ * these are bundled. Always decorative: the control carrying one has the accessible name.
+ */
+const PROPS: IconProps = { size: 20, weight: 'duotone', 'aria-hidden': true, focusable: false };
 
-export const IconPanelOpen = () => (
-  <Icon>
-    <rect x="3" y="4" width="18" height="16" rx="3" />
-    <path d="M9 4v16M13 10l2 2-2 2" />
-  </Icon>
-);
-
-export const IconPanelClose = () => (
-  <Icon>
-    <rect x="3" y="4" width="18" height="16" rx="3" />
-    <path d="M9 4v16M16 10l-2 2 2 2" />
-  </Icon>
-);
-
-export const IconSearch = () => (
-  <Icon>
-    <circle cx="11" cy="11" r="6" />
-    <path d="m20 20-4.5-4.5" />
-  </Icon>
-);
-
-export const IconClock = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="8" />
-    <path d="M12 8v4l3 2" />
-  </Icon>
-);
-
-export const IconClose = () => (
-  <Icon>
-    <path d="M6 6l12 12M18 6 6 18" />
-  </Icon>
-);
-
-export const IconPlus = () => (
-  <Icon>
-    <path d="M12 5v14M5 12h14" />
-  </Icon>
-);
-
-export const IconMinus = () => (
-  <Icon>
-    <path d="M5 12h14" />
-  </Icon>
-);
-
-export const IconLocate = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-  </Icon>
-);
-
-export const IconChevronDown = () => (
-  <Icon>
-    <path d="M6 9l6 6 6-6" />
-  </Icon>
-);
-
-export const IconChevronLeft = () => (
-  <Icon>
-    <path d="M15 6l-6 6 6 6" />
-  </Icon>
-);
-
-export const IconChevronRight = () => (
-  <Icon>
-    <path d="M9 6l6 6-6 6" />
-  </Icon>
-);
-
-/** Widen: arrows pointing out to both sides. */
-export const IconExpand = () => (
-  <Icon>
-    <path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" />
-  </Icon>
-);
-
-/** Narrow: arrows pointing in from both sides. */
-export const IconCollapse = () => (
-  <Icon>
-    <path d="M3 12h7M14 12h7M7 8l4 4-4 4M17 8l-4 4 4 4" />
-  </Icon>
-);
+export const IconPanelOpen = () => <SidebarSimpleIcon {...PROPS} />;
+export const IconPanelClose = () => <SidebarSimpleIcon {...PROPS} />;
+export const IconSearch = () => <MagnifyingGlassIcon {...PROPS} />;
+export const IconClock = () => <ClockIcon {...PROPS} />;
+export const IconNow = () => <ClockCounterClockwiseIcon {...PROPS} />;
+export const IconClose = () => <XIcon {...PROPS} />;
+export const IconPlus = () => <PlusIcon {...PROPS} />;
+export const IconMinus = () => <MinusIcon {...PROPS} />;
+export const IconLocate = () => <NavigationArrowIcon {...PROPS} />;
+export const IconChevronDown = () => <CaretDownIcon {...PROPS} />;
+export const IconChevronLeft = () => <CaretLeftIcon {...PROPS} />;
+export const IconChevronRight = () => <CaretRightIcon {...PROPS} />;
+export const IconExpand = () => <ArrowsOutLineHorizontalIcon {...PROPS} />;
+export const IconCollapse = () => <ArrowsInLineHorizontalIcon {...PROPS} />;
+export const IconSettings = () => <GearSixIcon {...PROPS} />;
+export const IconEdit = () => <PencilSimpleIcon {...PROPS} />;
+export const IconApply = () => <CheckIcon {...PROPS} />;
+export const IconElevation = () => <MountainsIcon {...PROPS} />;
+export const IconInfo = () => <InfoIcon {...PROPS} />;
+export const IconTry = () => <CalendarCheckIcon {...PROPS} />;
+export const IconPlace = () => <MapPinIcon {...PROPS} />;

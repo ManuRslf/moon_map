@@ -7,7 +7,7 @@
   left: calc(var(--map-inset, 0px) + var(--space-2));
   display: grid;
   gap: var(--space-half);
-  max-width: calc(100% - var(--map-inset, 0px) - var(--target) - 4 * var(--space-2));
+  max-width: calc(100% - var(--map-inset, 0px) - var(--control) - 4 * var(--space-2));
   margin: 0;
   padding: var(--space-1) 12px;
   border: 1px solid var(--line);

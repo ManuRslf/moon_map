@@ -1,8 +1,8 @@
-/* Top right of the map, clear of the settings panel on the left. Glass buttons, like the rest. */
+/* Top right of the map, under the settings gear (--map-top-inset, set by the shell). */
 .controls {
   position: absolute;
   z-index: 1;
-  top: var(--space-2);
+  top: calc(var(--space-2) + var(--map-top-inset, 0px));
   right: var(--space-2);
   display: flex;
   flex-direction: column;
@@ -23,29 +23,16 @@
 .north {
   display: grid;
   place-items: center;
-  width: var(--target);
-  height: var(--target);
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--glass-control);
+  width: var(--control);
+  height: var(--control);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Straight over the map, the glass blurs what is behind it. */
-.button,
+/* No box over the map either: a dark halo keeps the icons readable over any tiles. */
+.button svg,
 .north {
-  -webkit-backdrop-filter: var(--glass-control-blur);
-  backdrop-filter: var(--glass-control-blur);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .button,
-  .north {
-    background: var(--solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  filter: drop-shadow(0 0 2px rgb(5 7 13 / 0.9)) drop-shadow(0 1px 4px rgb(5 7 13 / 0.6));
 }
 
 .status {

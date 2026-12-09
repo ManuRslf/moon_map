@@ -32,12 +32,16 @@
   background: rgb(255 255 255 / 0.05);
 }
 
+/* Wraps rather than widen the page: it can hold a long place name ("Moon over …"). */
 .title {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
+/* Collapsed, the one-line summary keeps some room beside a long title. */
 .summary {
-  flex: 1;
+  flex: 1 0 8rem;
   min-width: 0;
   overflow: hidden;
   color: var(--regolith);

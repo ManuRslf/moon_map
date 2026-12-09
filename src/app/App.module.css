@@ -13,48 +13,31 @@
   min-width: 0;
 }
 
-/* Top 60 % of the viewport: the map, with the settings floating over its left side. */
+/*
+ * Top 60 % of the viewport: the map, with Place and time floating over its left side and the
+ * settings gear at its top right, above the map's own controls (--map-top-inset moves them down).
+ */
 .mapRegion {
+  --map-top-inset: calc(var(--control) + var(--space-1));
+
   position: relative;
   height: calc(60dvh - var(--gutter));
   min-height: 20rem;
 }
 
-/*
- * Below the map: the verdict across the top, the Moon panel, and a side column for Location and
- * Time (collapsed by default, so their headers stack neatly). Panels grow; the page scrolls.
- */
+/* Below the map: the verdict line, then the Moon panel. The page scrolls. */
 .panels {
   display: grid;
-  grid-template-areas:
-    'verdict verdict'
-    'moon side';
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gutter);
   scroll-margin-top: var(--gutter);
-}
-
-.verdict {
-  grid-area: verdict;
-}
-
-.moon {
-  grid-area: moon;
-}
-
-.side {
-  grid-area: side;
-  display: grid;
-  gap: var(--gutter);
-  min-width: 0;
 }
 
 .notices {
   position: absolute;
   z-index: 3;
   top: var(--space-2);
-  right: calc(var(--target) + 2 * var(--space-2));
+  right: calc(var(--control) + 2 * var(--space-2));
   left: calc(var(--map-inset, 0px) + var(--space-2));
   display: flex;
   align-items: center;
@@ -71,24 +54,23 @@
   margin: 0;
 }
 
-/* The settings content, hosted by the panel or the sheet. */
-.settings {
+/* Place and time's content, hosted by the panel or the sheet. */
+.placeTime {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
 /* The search and its Manual location drawer belong together. */
-.place,
-.drawers {
+.place {
   display: grid;
   gap: var(--space-1);
 }
 
 /*
- * The timeline's content, hosted by the settings or the expanded timeline panel. The column is the
- * container's width, never the chart's: otherwise a chart drawn wide (expanded) would hold the
- * column wide after moving back into the narrow settings, and be measured and drawn wide again.
+ * The timeline's content, hosted by Place and time or the expanded timeline panel. The column is
+ * the container's width, never the chart's: otherwise a chart drawn wide (expanded) would hold the
+ * column wide after moving back into the narrow panel, and be measured and drawn wide again.
  */
 .timeline {
   display: grid;
@@ -97,7 +79,7 @@
   min-width: 0;
 }
 
-/* Phone: one scrolling column in reading order; room at the bottom for the settings bar. */
+/* Phone: one scrolling column in reading order; room at the bottom for the Place and time bar. */
 @media (max-width: 767px) {
   .shell {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
@@ -107,16 +89,8 @@
     height: auto;
   }
 
-  .panels {
-    grid-template-areas:
-      'verdict'
-      'moon'
-      'side';
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  /* Still clear of the settings gear on the right (see .notices above). */
   .notices {
-    right: var(--space-1);
     left: var(--space-1);
   }
 }

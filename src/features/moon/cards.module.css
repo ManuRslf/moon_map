@@ -45,6 +45,12 @@
   padding-bottom: var(--space-1);
 }
 
+/* The Moon's, the place's and the moment's rows: as many columns as fit. */
+.details {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  column-gap: var(--space-3);
+}
+
 .value {
   margin: 0;
   font-size: var(--text-xl);

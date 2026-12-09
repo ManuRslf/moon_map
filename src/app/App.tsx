@@ -3,25 +3,23 @@ import { createPortal } from 'react-dom';
 import { MapPanel } from '../features/map2d/MapPanel';
 import { MoonPanel } from '../features/moon/MoonPanel';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
-import { LocationPanel } from '../features/place/LocationPanel';
+import { LocationDetails } from '../features/place/LocationDetails';
 import { PlaceSearch } from '../features/place/PlaceSearch';
-import { About } from '../features/settings/About';
-import { PanelToggles } from '../features/settings/PanelToggles';
-import { ViewOptions } from '../features/settings/ViewOptions';
 import { ComputeBoundary } from '../features/shared/ComputeBoundary';
 import { IconClose } from '../features/shared/icons';
 import { lookUpElevation } from '../features/shared/lookUpElevation';
 import { IconButton } from '../features/shared/Tip';
 import { DateTimePicker } from '../features/timeline/DateTimePicker';
 import { Timeline } from '../features/timeline/Timeline';
-import { TimePanel } from '../features/timeline/TimePanel';
-import { VerdictPanel } from '../features/verdict/VerdictPanel';
+import { TimeDetails } from '../features/timeline/TimeDetails';
+import { Verdict } from '../features/verdict/Verdict';
 import styles from './App.module.css';
 import { MoonBackdrop } from './MoonBackdrop';
 import { MoonLight } from './MoonLight';
+import { PlaceTimePanel } from './PlaceTimePanel';
+import { PlaceTimeSheet } from './PlaceTimeSheet';
 import { services } from './services';
-import { SettingsPanel } from './SettingsPanel';
-import { SettingsSheet } from './SettingsSheet';
+import { SettingsMenu } from './SettingsMenu';
 import { useAppStore } from './store';
 import { TimelineDock, TimelineSection } from './TimelinePlacement';
 import { useIsTabletUp } from './useIsTabletUp';
@@ -47,7 +45,7 @@ function Notices() {
   );
 }
 
-/** The map area; exposes the settings panel's width as --map-inset to everything over the map. */
+/** The map area; exposes the Place and time panel's width as --map-inset to everything over it. */
 function MapRegion({ children }: { children: ReactNode }) {
   const inset = useAppStore((s) => s.mapInsetLeft);
   return (
@@ -66,8 +64,16 @@ function createHost(className: string | undefined) {
   };
 }
 
-/** Everything the settings panel (or the phone sheet) holds, in order of use. */
-function Settings({ timelineHost }: { timelineHost: HTMLElement }) {
+/** The place's and the moment's rows in the Moon panel's "More details". */
+const DETAILS = (
+  <>
+    <LocationDetails />
+    <TimeDetails />
+  </>
+);
+
+/** Everything the Place and time panel (or the phone sheet) holds, in order of use. */
+function PlaceAndTime({ timelineHost }: { timelineHost: HTMLElement }) {
   return (
     <>
       <div className={styles.place}>
@@ -76,12 +82,18 @@ function Settings({ timelineHost }: { timelineHost: HTMLElement }) {
       </div>
       <DateTimePicker />
       <TimelineSection host={timelineHost} />
-      <PanelToggles />
-      <div className={styles.drawers}>
-        <ViewOptions />
-        <About />
-      </div>
     </>
+  );
+}
+
+/** The verdict line (unless hidden in the settings), then the Moon panel. */
+function Results() {
+  const showVerdict = useAppStore((s) => s.showVerdict);
+  return (
+    <section id="results" className={styles.panels} tabIndex={-1} aria-label="The Moon from here">
+      {showVerdict ? <Verdict /> : null}
+      <MoonPanel details={DETAILS} />
+    </section>
   );
 }
 
@@ -89,9 +101,9 @@ export function App() {
   useUrlSync();
   const tabletUp = useIsTabletUp();
   const timelineExpanded = useTimelineExpanded();
-  // The settings and the timeline each render once, into a node that moves between the places
-  // that show them (panel or sheet; settings or the expanded panel): see useHostSlot.
-  const [settingsHost] = useState(createHost(styles.settings));
+  // Place and time and the timeline each render once, into a node that moves between the places
+  // that show them (panel or sheet; Place and time or the expanded panel): see useHostSlot.
+  const [placeTimeHost] = useState(createHost(styles.placeTime));
   const [timelineHost] = useState(createHost(styles.timeline));
 
   useEffect(() => {
@@ -101,7 +113,7 @@ export function App() {
 
   return (
     <div className={styles.shell}>
-      {createPortal(<Settings timelineHost={timelineHost} />, settingsHost)}
+      {createPortal(<PlaceAndTime timelineHost={timelineHost} />, placeTimeHost)}
       {createPortal(
         <ComputeBoundary>
           <Timeline />
@@ -119,25 +131,14 @@ export function App() {
       <main className={styles.main}>
         <MapRegion>
           <Notices />
-          {tabletUp ? <SettingsPanel host={settingsHost} /> : null}
+          {tabletUp ? <PlaceTimePanel host={placeTimeHost} /> : null}
           <MapPanel elevation={services.elevation} />
+          <SettingsMenu />
         </MapRegion>
         {timelineExpanded ? <TimelineDock host={timelineHost} /> : null}
-        <section
-          id="results"
-          className={styles.panels}
-          tabIndex={-1}
-          aria-label="The Moon from here"
-        >
-          <VerdictPanel className={styles.verdict} />
-          <MoonPanel className={styles.moon} />
-          <div className={styles.side}>
-            <LocationPanel />
-            <TimePanel />
-          </div>
-        </section>
+        <Results />
       </main>
-      {tabletUp ? null : <SettingsSheet host={settingsHost} />}
+      {tabletUp ? null : <PlaceTimeSheet host={placeTimeHost} />}
     </div>
   );
 }

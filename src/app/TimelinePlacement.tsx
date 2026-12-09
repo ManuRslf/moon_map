@@ -15,7 +15,7 @@ function Slot({ host }: { host: HTMLElement }) {
 }
 
 /**
- * The timeline's section in the settings: its heading, the Expand control (tablets and up) and,
+ * The timeline's section in Place and time: its heading, the Expand control (tablets and up) and,
  * unless expanded, the timeline itself (`host`, see useHostSlot).
  */
 export function TimelineSection({ host }: { host: HTMLElement }) {
@@ -30,7 +30,7 @@ export function TimelineSection({ host }: { host: HTMLElement }) {
           Timeline
         </h3>
         {tabletUp ? (
-          <Tip text={expanded ? 'Back into the settings' : 'Wider, below the map'}>
+          <Tip text={expanded ? 'Back into Place and time' : 'Wider, below the map'}>
             <button
               id={TOGGLE_ID}
               type="button"
@@ -56,19 +56,19 @@ export function TimelineDock({ host }: { host: HTMLElement }) {
         <h2 id="timeline-dock-heading" className={controls.groupTitle}>
           Timeline
         </h2>
-        <Tip text="Back into the settings">
+        <Tip text="Back into Place and time">
           <button
             type="button"
             className={controls.iconButton}
             aria-label="Collapse timeline"
             onClick={() => {
               useAppStore.getState().setTimelineExpanded(false);
-              // The dock goes away: continue from the toggle in the settings or, while they are
-              // collapsed to the rail, from the button that reopens them.
+              // The dock goes away: continue from the toggle in Place and time or, while that
+              // panel is collapsed to the rail, from the button that reopens it.
               const toggle = document.getElementById(TOGGLE_ID);
               (toggle?.checkVisibility()
                 ? toggle
-                : document.getElementById('settings-expand')
+                : document.getElementById('place-time-expand')
               )?.focus();
             }}
           >

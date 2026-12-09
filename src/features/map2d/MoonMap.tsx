@@ -195,6 +195,7 @@ export function MoonMap({ elevation }: Props) {
   return (
     <div className={styles.map}>
       <div ref={container} className={styles.canvas} />
+      <div className={styles.moonlight} aria-hidden="true" />
       {state.status === 'ready' ? (
         <>
           {lines.map((line) =>

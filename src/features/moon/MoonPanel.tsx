@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useAppStore } from '../../app/store';
 import { moonApparentDiameterDeg } from '../../core/astro/apparentSize';
 import type { MoonEvent } from '../../core/astro/moonEvents';
@@ -8,6 +9,7 @@ import {
   formatAngularSize,
   formatBearing,
   formatClock,
+  formatCoordinates,
   formatDec,
   formatDegrees,
   formatDistance,
@@ -159,12 +161,13 @@ function Distance() {
   );
 }
 
-function MoreDetails() {
+/** The Moon's coordinates, then the place's and the moment's rows (`rows`, from the app). */
+function MoreDetails({ rows }: { rows: ReactNode }) {
   const { position, illumination } = useMoonSky();
   return (
     <details className={styles.more}>
       <summary>More details</summary>
-      <dl className={panelStyles.pairs}>
+      <dl className={`${panelStyles.pairs} ${styles.details}`}>
         <div>
           <dt>
             <Term tip={TERMS.raDec}>Right ascension, declination</Term>
@@ -179,6 +182,7 @@ function MoreDetails() {
           </dt>
           <dd>{formatDegrees(illumination.phaseAngleDeg)}</dd>
         </div>
+        {rows}
       </dl>
     </details>
   );
@@ -193,17 +197,38 @@ function MoonSummary() {
   );
 }
 
-/** Where the Moon is, how lit, when it rises and sets, how far: the app's main answer. */
-export function MoonPanel({ className }: { className?: string | undefined }) {
+/** "Moon over Paris": the one place the page names where it is. */
+function MoonTitle() {
+  const placeName = useAppStore((s) => s.placeName);
+  const { latitude, longitude } = useAppStore((s) => s.observer);
   return (
-    <Panel id="moon" summary={<MoonSummary />} className={className}>
+    <>
+      Moon over{' '}
+      <span data-testid="place-name">{placeName ?? formatCoordinates(latitude, longitude)}</span>
+    </>
+  );
+}
+
+/**
+ * Where the Moon is, how lit, when it rises and sets, how far: the app's main answer. `details`
+ * are more rows for "More details" (the place and the moment, composed by the app).
+ */
+export function MoonPanel({
+  className,
+  details,
+}: {
+  className?: string | undefined;
+  details: ReactNode;
+}) {
+  return (
+    <Panel id="moon" title={<MoonTitle />} summary={<MoonSummary />} className={className}>
       <div className={styles.grid}>
         <Position />
         <Phase />
         <Distance />
         <Events />
       </div>
-      <MoreDetails />
+      <MoreDetails rows={details} />
     </Panel>
   );
 }

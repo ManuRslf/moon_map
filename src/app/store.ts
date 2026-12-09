@@ -18,12 +18,16 @@ export type ObserverSource = 'map' | 'other';
 export type Units = 'metric' | 'imperial';
 const UNITS_KEY = 'moon-map:units';
 
-/** The result panels. Which are open is a view preference too, kept like the units. */
-export const PANEL_IDS = ['verdict', 'moon', 'location', 'time'] as const;
+/** The collapsible result panels. Which are open is a view preference too, kept like the units. */
+export const PANEL_IDS = ['moon'] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 export type PanelState = Record<PanelId, boolean>;
 const PANELS_KEY = 'moon-map:panels';
-const DEFAULT_PANELS: PanelState = { verdict: true, moon: true, location: false, time: false };
+const DEFAULT_PANELS: PanelState = { moon: true };
+
+/** On/off view preferences, kept like the units; both default to on. */
+const VERDICT_KEY = 'moon-map:verdict';
+const MOONLIGHT_KEY = 'moon-map:moonlight';
 
 export interface AppStore extends UrlState {
   /** Messages about things the app corrected (e.g. bad URL params). */
@@ -37,9 +41,13 @@ export interface AppStore extends UrlState {
   units: Units;
   /** Which result panels are open (the others show only their header). */
   panels: PanelState;
-  /** The timeline sits in the settings, or (tablets and up) in its own wide panel. */
+  /** The viewing verdict line above the Moon panel is shown. */
+  showVerdict: boolean;
+  /** The moonlight effect (map glow, lit panel edges) is on. */
+  moonlight: boolean;
+  /** The timeline sits in Place and time, or (tablets and up) in its own wide panel. */
   timelineExpanded: boolean;
-  /** Map pixels covered from the left by the settings panel: the map pads its camera by it. */
+  /** Map pixels covered from the left by the Place and time panel: the map pads its camera by it. */
   mapInsetLeft: number;
   /**
    * Move the observer (rounded to URL precision); clears any elevation lookup status. Pass
@@ -58,6 +66,8 @@ export interface AppStore extends UrlState {
   setRefraction: (refraction: boolean) => void;
   setUnits: (units: Units) => void;
   setPanelOpen: (id: PanelId, open: boolean) => void;
+  setShowVerdict: (show: boolean) => void;
+  setMoonlight: (on: boolean) => void;
   setTimelineExpanded: (expanded: boolean) => void;
   setMapInsetLeft: (px: number) => void;
   dismissNotices: () => void;
@@ -98,6 +108,8 @@ function writeStored(key: string, value: string) {
 }
 
 const parseUnits = (raw: string | null): Units => (raw === 'imperial' ? 'imperial' : 'metric');
+const parseOn = (raw: string | null): boolean => raw !== 'off';
+const storeOn = (key: string, on: boolean) => writeStored(key, on ? 'on' : 'off');
 
 function parsePanels(raw: string | null): PanelState {
   const panels = { ...DEFAULT_PANELS };
@@ -122,6 +134,8 @@ export const useAppStore = create<AppStore>()((set) => ({
   externalMoves: 0,
   units: readStored(UNITS_KEY, parseUnits),
   panels: readStored(PANELS_KEY, parsePanels),
+  showVerdict: readStored(VERDICT_KEY, parseOn),
+  moonlight: readStored(MOONLIGHT_KEY, parseOn),
   timelineExpanded: false,
   mapInsetLeft: 0,
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
@@ -152,6 +166,14 @@ export const useAppStore = create<AppStore>()((set) => ({
       writeStored(PANELS_KEY, JSON.stringify(panels));
       return { panels };
     }),
+  setShowVerdict: (showVerdict) => {
+    storeOn(VERDICT_KEY, showVerdict);
+    set({ showVerdict });
+  },
+  setMoonlight: (moonlight) => {
+    storeOn(MOONLIGHT_KEY, moonlight);
+    set({ moonlight });
+  },
   setTimelineExpanded: (timelineExpanded) => set({ timelineExpanded }),
   setMapInsetLeft: (mapInsetLeft) => set({ mapInsetLeft }),
   dismissNotices: () => set({ notices: [] }),

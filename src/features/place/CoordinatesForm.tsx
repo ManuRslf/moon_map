@@ -4,9 +4,10 @@ import { roundObserver } from '../../app/urlState';
 import { OBSERVER_LIMITS, type Observer } from '../../core/types';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import controls from '../shared/controls.module.css';
+import { IconApply, IconElevation, IconPlace } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { TERMS } from '../shared/terms';
-import { Term, Tip } from '../shared/Tip';
+import { IconButton, Term, Tip } from '../shared/Tip';
 import { elevationUnit, feetToMetres, metresToFeet } from '../shared/units';
 import styles from './CoordinatesForm.module.css';
 
@@ -120,21 +121,26 @@ function CoordinateFields({ observer, elevation, units }: FieldsProps) {
         {field('latitude', 'Latitude', '°')}
         {field('longitude', 'Longitude', '°')}
         {field('elevationM', 'Elevation', elevationUnit(units), TERMS.elevation)}
-      </div>
-      <div className={styles.actions}>
-        <button type="submit" className={controls.primary}>
-          Apply
-        </button>
-        <Tip text="Look up the ground elevation for these coordinates">
-          <button
-            type="button"
-            className={controls.button}
-            aria-label="Look up elevation"
-            onClick={() => void lookUpElevation(elevation)}
+        {/* Beside the elevation: its lookup, then the form's action. */}
+        <div className={styles.actions}>
+          <Tip text="Look up the ground elevation for these coordinates">
+            <button
+              type="button"
+              className={controls.iconButton}
+              aria-label="Look up elevation"
+              onClick={() => void lookUpElevation(elevation)}
+            >
+              <IconElevation />
+            </button>
+          </Tip>
+          <IconButton
+            label="Apply"
+            type="submit"
+            className={`${controls.iconButton} ${controls.primary}`}
           >
-            Look up
-          </button>
-        </Tip>
+            <IconApply />
+          </IconButton>
+        </div>
       </div>
       <p className={styles.status} aria-live="polite">
         {error ||
@@ -155,7 +161,10 @@ export function CoordinatesForm({ elevation }: Props) {
   const key = `${observer.latitude},${observer.longitude},${units}`;
   return (
     <details className={controls.drawer}>
-      <summary>Manual location</summary>
+      <summary>
+        <IconPlace />
+        Manual location
+      </summary>
       <div className={controls.drawerBody}>
         <CoordinateFields key={key} observer={observer} elevation={elevation} units={units} />
       </div>

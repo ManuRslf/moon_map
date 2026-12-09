@@ -1,4 +1,5 @@
 import controls from '../shared/controls.module.css';
+import { IconInfo } from '../shared/icons';
 import styles from './ViewOptions.module.css';
 
 /**
@@ -8,7 +9,10 @@ import styles from './ViewOptions.module.css';
 export function About() {
   return (
     <details className={controls.drawer}>
-      <summary>About</summary>
+      <summary>
+        <IconInfo />
+        About
+      </summary>
       <div className={controls.drawerBody}>
         <ul className={styles.credits}>
           <li>

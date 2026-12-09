@@ -23,25 +23,33 @@ function Swatch({ kind, aboveHorizon }: Pick<Direction, 'kind' | 'aboveHorizon'>
   );
 }
 
-function describe({ kind, aboveHorizon, azimuthDeg, label }: Direction): string {
+/** The key ("Moonset 08:26") and the rest of the sentence (", 314.4° NW"). */
+function describe({ kind, aboveHorizon, azimuthDeg, label }: Direction): [string, string] {
   const bearing = formatBearing(azimuthDeg);
-  if (kind !== 'moon') return `${label}, ${bearing}`;
+  if (kind !== 'moon') return [label, `, ${bearing}`];
   return aboveHorizon
-    ? `Moon now, ${bearing}, above the horizon`
-    : `Moon now, ${bearing}, below the horizon (dashed line)`;
+    ? ['Moon now', `, ${bearing}, above the horizon`]
+    : ['Moon now', `, ${bearing}, below the horizon (dashed line)`];
 }
 
-/** What the map's lines mean, with the same directions as text for anyone not using the map. */
+/**
+ * What the map's lines mean. On screen only the key (the Moon panel has the numbers); screen
+ * readers get every direction in full, for anyone not using the map.
+ */
 export function MapLegend() {
   const list = directions(useMoonSky());
   return (
     <ul className={styles.legend} aria-label="Map legend">
-      {list.map((direction) => (
-        <li key={direction.label}>
-          <Swatch kind={direction.kind} aboveHorizon={direction.aboveHorizon} />
-          {describe(direction)}
-        </li>
-      ))}
+      {list.map((direction) => {
+        const [key, rest] = describe(direction);
+        return (
+          <li key={direction.label}>
+            <Swatch kind={direction.kind} aboveHorizon={direction.aboveHorizon} />
+            {key}
+            <span className="visually-hidden">{rest}</span>
+          </li>
+        );
+      })}
       {list.length === 1 ? <li className={styles.none}>No moonrise or moonset that day.</li> : null}
     </ul>
   );

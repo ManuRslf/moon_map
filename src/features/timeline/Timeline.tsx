@@ -11,7 +11,7 @@ import {
 import { localDayBounds } from '../../core/time/zone';
 import controls from '../shared/controls.module.css';
 import { formatClock, formatShortDate, formatWeekdayDay } from '../shared/format';
-import { IconChevronLeft, IconChevronRight } from '../shared/icons';
+import { IconChevronLeft, IconChevronRight, IconNow } from '../shared/icons';
 import { memoizeLast } from '../shared/memoizeLast';
 import { useMoonSky } from '../shared/moonSky';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from '../shared/moonTrack';
@@ -175,13 +175,9 @@ export function Timeline() {
           >
             <IconChevronLeft />
           </IconButton>
-          <button
-            type="button"
-            className={controls.button}
-            onClick={() => useAppStore.getState().setInstantToNow()}
-          >
-            Now
-          </button>
+          <IconButton label="Now" onClick={() => useAppStore.getState().setInstantToNow()}>
+            <IconNow />
+          </IconButton>
           <IconButton
             label={`Next ${option.label.toLowerCase()}`}
             onClick={() => setInstant(adjacentWindowInstant(instant, span, 1, timeZone))}

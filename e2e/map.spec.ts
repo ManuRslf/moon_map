@@ -88,7 +88,7 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await expect(map.getByRole('img', { name: 'Observer' })).toBeVisible();
   const canvas = map.locator('canvas');
   const box = await boxOf(canvas);
-  // Upper right of the view: clear of the settings panel (left) and the legend (bottom left).
+  // Upper right of the view: clear of Place and time (left) and the legend (bottom left).
   await canvas.click({ position: { x: box.width / 2 + 220, y: box.height / 2 - 130 } });
   await expect(page).not.toHaveURL(/place=/);
   expect(await markerOffsetFromCentre(page)).toBeGreaterThan(100);

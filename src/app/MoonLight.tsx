@@ -1,18 +1,21 @@
 import { useEffect } from 'react';
 import { moonGlowStrength } from '../features/shared/moonGlow';
 import { useMoonSky } from '../features/shared/moonSky';
+import { useAppStore } from './store';
 
 /**
  * Sets the moonlight variables the glass surfaces use (GlassPanel.module.css) on the root, so
  * every panel, the sheet and tooltips see them. Its own component: a time step re-renders only
  * this, not the app shell. Rounded to what a 1.5 px edge can show (hundredths, whole degrees),
- * so most slider steps leave the page's styles alone.
+ * so most slider steps leave the page's styles alone. Switched off in the settings: no light.
  */
 export function MoonLight() {
   const { position, illumination } = useMoonSky();
-  const strength =
-    Math.round(moonGlowStrength(position.altitudeDeg, illumination.illuminatedFraction) * 100) /
-    100;
+  const on = useAppStore((s) => s.moonlight);
+  const strength = on
+    ? Math.round(moonGlowStrength(position.altitudeDeg, illumination.illuminatedFraction) * 100) /
+      100
+    : 0;
   // The direction only shows while there is light.
   const azimuthDeg = strength > 0 ? Math.round(position.azimuthDeg) : 0;
 

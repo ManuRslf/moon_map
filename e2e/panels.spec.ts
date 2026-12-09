@@ -1,4 +1,4 @@
-import { boxOf, expect, openDrawer, panelToggle, PARIS, test } from './support';
+import { boxOf, expect, openDrawer, openSettings, panelToggle, PARIS, test } from './support';
 
 // Paris at noon the day before the December 2026 full Moon: the Moon is below the horizon.
 const PARIS_NOON = `/?${PARIS}&t=2026-12-23T11:00:00Z&refr=1`;
@@ -14,32 +14,29 @@ test('the verdict says when to look instead, and goes there', async ({ page }) =
   );
 });
 
-test('verdict and Moon start open, Location and Time collapsed; the choice is kept', async ({
-  page,
-}) => {
+test('the verdict shows by default; the Moon panel collapses and stays so', async ({ page }) => {
   await page.goto(PARIS_NOON);
-  const toggle = (title: string) => panelToggle(page, title);
-  await expect(toggle('Viewing verdict')).toHaveAttribute('aria-expanded', 'true');
-  await expect(toggle('Moon')).toHaveAttribute('aria-expanded', 'true');
-  await expect(toggle('Location')).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByTestId('time-summary')).toHaveText('12:00, Wed 23 Dec 2026');
+  await expect(page.getByRole('region', { name: 'Viewing verdict' })).toBeVisible();
+  const moon = panelToggle(page, 'Moon over Paris');
+  await expect(moon).toHaveAttribute('aria-expanded', 'true');
 
-  // The settings switch and the panel's own header drive the same state.
-  await page.getByRole('switch', { name: 'Time' }).check();
+  // The place and the moment wait in "More details".
+  await openDrawer(page, 'More details');
+  await expect(page.getByTestId('local-time')).toHaveText('12:00, Wed 23 Dec 2026');
   await expect(page.getByTestId('utc')).toHaveText('2026-12-23 11:00');
   await expect(page.getByTestId('sky')).toHaveText('Daylight');
-  await toggle('Moon').click();
-  await expect(page.getByRole('switch', { name: 'Moon' })).not.toBeChecked();
-  await expect(page.getByTestId('altitude')).toHaveCount(0);
 
+  await moon.click();
+  await expect(moon).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('moon-summary')).toHaveText('−13.9°, 357.5° N');
+  await expect(page.getByTestId('altitude')).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId('utc')).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Moon' })).not.toBeChecked();
+  await expect(panelToggle(page, 'Moon over Paris')).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('the timeline expands below the map and comes back, keeping its span', async ({ page }) => {
   await page.goto(PARIS_NOON);
-  const settings = page.getByRole('complementary', { name: 'Settings' });
+  const settings = page.getByRole('complementary', { name: 'Place and time' });
   await settings.getByText('Week', { exact: true }).click();
   const { width: narrow } = await boxOf(page.getByTestId('altitude-chart'));
 
@@ -54,17 +51,17 @@ test('the timeline expands below the map and comes back, keeping its span', asyn
   await dock.getByRole('button', { name: 'Collapse timeline' }).click();
   await expect(dock).toHaveCount(0);
   await expect(settings.getByRole('radio', { name: 'Week' })).toBeChecked();
-  // Back in the narrow settings, the chart is narrow again.
+  // Back in the narrow panel, the chart is narrow again.
   await expect
     .poll(async () => (await boxOf(page.getByTestId('altitude-chart'))).width)
     .toBe(narrow);
   await expect(settings.getByRole('button', { name: 'Expand timeline' })).toBeFocused();
 
-  // With the settings collapsed to the rail, focus lands on the button that reopens them.
+  // With Place and time collapsed to the rail, focus lands on the button that reopens it.
   await settings.getByRole('button', { name: 'Expand timeline' }).click();
-  await settings.getByRole('button', { name: 'Collapse settings' }).click();
+  await settings.getByRole('button', { name: 'Collapse place and time' }).click();
   await dock.getByRole('button', { name: 'Collapse timeline' }).click();
-  await expect(settings.getByRole('button', { name: 'Show settings' })).toBeFocused();
+  await expect(settings.getByRole('button', { name: 'Show place and time' })).toBeFocused();
 });
 
 test('technical terms explain themselves on hover and on keyboard focus', async ({ page }) => {
@@ -87,12 +84,15 @@ test('technical terms explain themselves on hover and on keyboard focus', async 
   await expect(tip).toBeHidden();
 });
 
-test('details wait in drawers; credits are in About and on the map', async ({ page }) => {
+test('details wait in drawers; credits are in Settings › About and on the map', async ({
+  page,
+}) => {
   await page.goto(PARIS_NOON);
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveCount(0);
   await openDrawer(page, 'Manual location');
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveValue('48.8566');
 
+  await openSettings(page);
   await openDrawer(page, 'About');
   await expect(page.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();
   await expect(

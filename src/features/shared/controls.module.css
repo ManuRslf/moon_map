@@ -1,32 +1,53 @@
 /* Shared form controls on glass. Every target is at least 44 px. */
 
 /*
- * Buttons are translucent glass and turn opaque on hover, so the hovered one is unmistakable over
- * any backdrop. Labels are one or two words; icon-only buttons carry a tooltip (Tip). No blur of
- * their own: inside a glass panel the panel already blurs what is behind (map buttons add one).
+ * Buttons are just their icon or text: no box, no outline. Icons are two-tone (a moonlight
+ * outline over an earthshine fill) with a tooltip (Tip). Hover lights them up: earthshine, and a
+ * soft glow behind; the keyboard focus ring is the global one.
  */
 .button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  min-height: var(--target);
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--glass-control);
+  gap: 6px;
+  min-height: var(--control);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--moonlight);
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 120ms ease-out,
-    border-color 120ms ease-out;
+    color 120ms ease-out;
+}
+
+/* The duotone layer of a Phosphor icon. */
+.button svg [opacity] {
+  fill: var(--earthshine);
+  opacity: 0.5;
 }
 
 .button:hover:not(:disabled) {
-  border-color: var(--earthshine);
-  background: var(--solid-raised);
+  background: rgb(143 184 222 / 0.14);
+  color: var(--earthshine-strong);
+}
+
+.button:hover:not(:disabled) svg [opacity] {
+  opacity: 0.85;
+}
+
+/* On touch screens the tap area stays 44 px: an invisible margin around the 32 px button. */
+@media (pointer: coarse) {
+  .button::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--control) - var(--target)) / 2);
+  }
 }
 
 .button:disabled {
@@ -34,24 +55,18 @@
   cursor: progress;
 }
 
-/* The one main action of a form: the same glass with an earthshine edge. */
+/* The one main action of a form: earthshine instead of moonlight. */
 .primary {
   composes: button;
-  border-color: var(--earthshine);
+  color: var(--earthshine-strong);
 }
 
-/* Square icon-only button (aria-label on the element, tooltip from Tip). */
+/* Square icon-only button (IconButton: the label is its name and its tooltip). */
 .iconButton {
   composes: button;
   flex: none;
-  width: var(--target);
+  width: var(--control);
   padding: 0;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .button {
-    background: var(--solid);
-  }
 }
 
 /* Title of a settings group: "Place", "Date and local time", "View"… */
@@ -212,6 +227,17 @@
 
 .drawer[open] > summary::before {
   transform: rotate(45deg);
+}
+
+/* Each drawer's icon, two-tone like the buttons'. */
+.drawer > summary svg {
+  flex: none;
+  color: var(--earthshine-strong);
+}
+
+.drawer > summary svg [opacity] {
+  fill: var(--earthshine);
+  opacity: 0.5;
 }
 
 .drawerBody {

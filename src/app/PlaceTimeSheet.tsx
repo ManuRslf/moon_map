@@ -1,20 +1,19 @@
 import { useRef } from 'react';
-import controls from '../features/shared/controls.module.css';
 import { formatClock, formatCoordinates } from '../features/shared/format';
 import { GlassPanel } from '../features/shared/GlassPanel';
-import { IconClose } from '../features/shared/icons';
+import { IconClose, IconEdit } from '../features/shared/icons';
 import { IconButton } from '../features/shared/Tip';
 import { useTimeZone } from '../features/shared/useTimeZone';
-import styles from './SettingsSheet.module.css';
+import styles from './PlaceTimeSheet.module.css';
 import { useAppStore } from './store';
 import { useHostSlot } from './useHostSlot';
 
 /**
  * Phones (< 768 px): a solid bar fixed to the bottom keeps the place and time in view and opens
- * the settings as a modal bottom sheet (<dialog>: focus trap, Esc, inert page behind). `host`
- * holds the settings themselves (see useHostSlot).
+ * their controls as a modal bottom sheet (<dialog>: focus trap, Esc, inert page behind). `host`
+ * holds the controls themselves (see useHostSlot).
  */
-export function SettingsSheet({ host }: { host: HTMLElement }) {
+export function PlaceTimeSheet({ host }: { host: HTMLElement }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const slot = useHostSlot(host);
   const placeName = useAppStore((s) => s.placeName);
@@ -37,14 +36,13 @@ export function SettingsSheet({ host }: { host: HTMLElement }) {
             {formatClock(instant, timeZone)}, {timeZone}
           </span>
         </p>
-        <button
-          type="button"
-          className={controls.button}
+        <IconButton
+          label="Change place and time"
           aria-haspopup="dialog"
           onClick={() => dialog.current?.showModal()}
         >
-          Settings
-        </button>
+          <IconEdit />
+        </IconButton>
       </div>
       {/* A click on the dialog itself (not its panel) is a click on the backdrop. */}
       <dialog
@@ -61,9 +59,9 @@ export function SettingsSheet({ host }: { host: HTMLElement }) {
         <GlassPanel variant="overlay" className={styles.panel}>
           <div className={styles.header}>
             <h2 id="sheet-heading" className={styles.title}>
-              Settings
+              Place and time
             </h2>
-            <IconButton label="Close settings" onClick={close}>
+            <IconButton label="Close place and time" onClick={close}>
               <IconClose />
             </IconButton>
           </div>

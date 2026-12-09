@@ -1,4 +1,4 @@
-import { ELEVATION_M, expect, openDrawer, panelToggle, placeName, test } from './support';
+import { ELEVATION_M, expect, openDrawer, placeName, test } from './support';
 
 const elevationField = { name: 'Elevation', exact: true } as const;
 
@@ -47,7 +47,7 @@ test('keeps the elevation unknown, not 0 m, when the lookup fails', async ({
   await page.goto('/?lat=27.98&lon=86.92&t=2026-12-23T22:00:00Z');
   await openDrawer(page, 'Manual location');
   await expect(page.getByText(/Couldn't reach the elevation service/)).toBeVisible();
-  await panelToggle(page, 'Location').click();
+  await openDrawer(page, 'More details');
   await expect(page.getByTestId('elevation')).toHaveText('Not known: computed for sea level');
   // A link shared now must still say "unknown" (no elev), not a made-up 0 m.
   expect(new URL(page.url()).searchParams.has('elev')).toBe(false);

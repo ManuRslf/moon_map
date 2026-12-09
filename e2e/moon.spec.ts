@@ -1,4 +1,4 @@
-import { expect, openDrawer, PARIS, placeName, test } from './support';
+import { expect, openDrawer, openSettings, PARIS, placeName, test } from './support';
 
 test('shows the Moon position matching JPL Horizons for a shared Paris link', async ({ page }) => {
   // Horizons (airless): azimuth 128.551°, elevation 60.596°.
@@ -7,7 +7,8 @@ test('shows the Moon position matching JPL Horizons for a shared Paris link', as
   await expect(page.getByTestId('azimuth')).toContainText('128.6°');
   await expect(page.getByTestId('altitude')).toHaveText('+60.6°');
   await expect(page.getByTestId('horizon-state')).toHaveText('Above the horizon');
-  await expect(page.getByTestId('time-summary')).toHaveText('23:00, Wed 23 Dec 2026');
+  await openDrawer(page, 'More details');
+  await expect(page.getByTestId('local-time')).toHaveText('23:00, Wed 23 Dec 2026');
 });
 
 test('refraction toggle lifts a Moon on the horizon above it', async ({ page }) => {
@@ -15,7 +16,7 @@ test('refraction toggle lifts a Moon on the horizon above it', async ({ page }) 
   await page.goto(`/?${PARIS}&t=2026-12-24T16:20:00Z&refr=0`);
   await expect(page.getByTestId('altitude')).toHaveText('−0.1°');
   await expect(page.getByTestId('horizon-state')).toHaveText('Below the horizon');
-  await openDrawer(page, 'Display');
+  await openSettings(page);
   await page.getByRole('switch', { name: 'Include atmospheric refraction' }).check();
   await expect(page.getByTestId('altitude')).toHaveText('+0.4°');
   await expect(page.getByTestId('horizon-state')).toHaveText('Above the horizon');

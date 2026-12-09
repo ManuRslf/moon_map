@@ -3,11 +3,11 @@ import { useAppStore, type PanelId } from '../../app/store';
 import { ComputeBoundary } from './ComputeBoundary';
 import { GlassPanel } from './GlassPanel';
 import { IconChevronDown } from './icons';
-import { PANEL_TITLES } from './panelTitles';
 import styles from './Panel.module.css';
 
 interface Props {
   id: PanelId;
+  title: ReactNode;
   /** One line in the header while collapsed (an element: it renders inside a boundary). */
   summary: ReactNode;
   className?: string | undefined;
@@ -19,7 +19,7 @@ interface Props {
  * settings); collapsed, it keeps a one-line summary. Contents render only while open, inside an
  * error boundary that starts over whenever the place, time or refraction change.
  */
-export function Panel({ id, summary, className, children }: Props) {
+export function Panel({ id, title, summary, className, children }: Props) {
   const open = useAppStore((s) => s.panels[id]);
   const titleId = `${id}-panel-title`;
   const bodyId = `${id}-panel-body`;
@@ -39,7 +39,7 @@ export function Panel({ id, summary, className, children }: Props) {
           onClick={() => useAppStore.getState().setPanelOpen(id, !open)}
         >
           <span id={titleId} className={styles.title}>
-            {PANEL_TITLES[id]}
+            {title}
           </span>
           {open ? null : (
             <span className={styles.summary} data-testid={`${id}-summary`}>

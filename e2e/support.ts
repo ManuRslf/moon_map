@@ -78,19 +78,30 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-/** The collapsed Location panel's summary: the place name, or the coordinates when there is none. */
+/** The place in the Moon panel's title ("Moon over Paris"), or the coordinates when unnamed. */
 export function placeName(page: Page): Locator {
-  return page.getByTestId('location-summary');
+  return page.getByTestId('place-name');
 }
 
-/** A result panel's header button ("Location Paris" while collapsed): opens and collapses it. */
+/** A result panel's header button ("Moon over Paris"): opens and collapses it. */
 export function panelToggle(page: Page, title: string): Locator {
   return page.getByRole('button', { name: new RegExp(`^${title}`) });
 }
 
-/** Opens a settings drawer ("Manual location", "Display", "About"); they start closed. */
+/**
+ * Opens a closed `<details>` by its summary: "Manual location" in Place and time, "About" in the
+ * Settings menu, or the Moon panel's "More details".
+ */
 export async function openDrawer(page: Page, name: string): Promise<void> {
   await page.locator('summary', { hasText: name }).click();
+}
+
+/** Opens the Settings menu from the gear at the map's top right, and returns it. */
+export async function openSettings(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Settings' });
+  await expect(menu).toBeVisible();
+  return menu;
 }
 
 export function mapRegion(page: Page): Locator {
@@ -113,14 +124,14 @@ export async function centreOf(locator: Locator): Promise<{ x: number; y: number
 
 /**
  * Pixel distance between the observer marker and the centre of the map's visible part: right of
- * the settings panel floating over the map's left side.
+ * the Place and time panel floating over the map's left side.
  */
 export async function markerOffsetFromCentre(page: Page): Promise<number> {
   const map = mapRegion(page);
   const [marker, canvas, panel] = await Promise.all([
     centreOf(map.getByRole('img', { name: 'Observer' })),
     boxOf(map.locator('canvas')),
-    boxOf(page.getByRole('complementary', { name: 'Settings' })),
+    boxOf(page.getByRole('complementary', { name: 'Place and time' })),
   ]);
   const visibleLeft = panel.x + panel.width;
   const centre = {

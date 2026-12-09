@@ -1,5 +1,6 @@
 import { useAppStore } from '../../app/store';
 import { viewingQuality, type PoorReason, type ViewingQuality } from '../../core/astro/viewing';
+import { ComputeBoundary } from '../shared/ComputeBoundary';
 import controls from '../shared/controls.module.css';
 import {
   directionWord,
@@ -8,16 +9,16 @@ import {
   formatPercent,
   formatShortDate,
 } from '../shared/format';
+import { GlassPanel } from '../shared/GlassPanel';
+import { IconInfo, IconTry } from '../shared/icons';
 import { useMoonSky } from '../shared/moonSky';
-import { Panel } from '../shared/Panel';
-import panelStyles from '../shared/Panel.module.css';
+import { Term } from '../shared/Tip';
 import { cachedNextGoodTime } from './verdict';
-import styles from './VerdictPanel.module.css';
+import styles from './Verdict.module.css';
 
-const QUALITY_WORD: Record<ViewingQuality['quality'], string> = {
+const QUALITY_WORD: Record<Exclude<ViewingQuality['quality'], 'poor'>, string> = {
   great: 'Great',
   good: 'Good',
-  poor: 'Poor',
 };
 
 /** The verdict now, from the shared sky. */
@@ -47,7 +48,7 @@ function poorText(reason: PoorReason, altitudeDeg: number, fraction: number): st
   }
 }
 
-/** "Try Thu 24 Dec 2026, 18:00": jumps to the next good time. */
+/** "Wed 23 Dec 2026, 18:00" with a calendar icon: jumps to the next good time. */
 function TryLater() {
   const observer = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
@@ -55,15 +56,18 @@ function TryLater() {
   const { timeZone } = useMoonSky();
   const next = cachedNextGoodTime(observer, instant, refraction)?.time;
   if (!next) return <> No good time in the next 30 days.</>;
+  const when = `${formatShortDate(next, timeZone)}, ${formatClock(next, timeZone)}`;
   return (
     <>
       {' '}
       <button
         type="button"
         className={`${controls.button} ${styles.try}`}
+        aria-label={`Try ${when}`}
         onClick={() => useAppStore.getState().setInstant(next)}
       >
-        Try {formatShortDate(next, timeZone)}, {formatClock(next, timeZone)}
+        <IconTry />
+        {when}
       </button>
     </>
   );
@@ -82,25 +86,33 @@ function VerdictLine() {
     line = `${QUALITY_WORD[verdict.quality]} ${when} to see the Moon: ${where}, ${percent(fraction)} lit.`;
   }
   return (
-    <>
-      <p className={verdict.quality === 'poor' ? styles.poor : styles.line} data-testid="verdict">
-        {line}
-        {verdict.quality === 'poor' ? <TryLater /> : null}
-      </p>
-      <p className={panelStyles.note}>Clouds are not included yet: the forecast comes later.</p>
-    </>
+    <p className={verdict.quality === 'poor' ? styles.poor : styles.line} data-testid="verdict">
+      {line}
+      {verdict.quality === 'poor' ? <TryLater /> : null}
+    </p>
   );
 }
 
-function VerdictSummary() {
-  return <>{QUALITY_WORD[useVerdict().verdict.quality]}</>;
-}
-
-/** One plain-language line: is now a good time to see the Moon, and if not, when? */
-export function VerdictPanel({ className }: { className?: string | undefined }) {
+/**
+ * One plain-language line, always shown: is now a good time to see the Moon, and if not, when?
+ * The weather caveat waits behind an info icon.
+ */
+export function Verdict({ className }: { className?: string | undefined }) {
   return (
-    <Panel id="verdict" summary={<VerdictSummary />} className={className}>
-      <VerdictLine />
-    </Panel>
+    <GlassPanel
+      as="section"
+      aria-label="Viewing verdict"
+      className={className ? `${styles.strip} ${className}` : styles.strip}
+    >
+      <ComputeBoundary>
+        <VerdictLine />
+      </ComputeBoundary>
+      <span className={styles.info}>
+        <Term tip="Clouds are not included yet: the weather forecast comes later.">
+          <IconInfo />
+          <span className="visually-hidden">Weather</span>
+        </Term>
+      </span>
+    </GlassPanel>
   );
 }

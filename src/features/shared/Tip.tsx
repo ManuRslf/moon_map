@@ -106,13 +106,20 @@ function Tooltip({ text, children, term }: Props) {
         if (hoverable(e)) later(close, HIDE_GRACE_MS);
       }}
       onFocus={(e) => {
-        if (e.target.matches(':focus-visible')) open();
+        // On the next task: focus can arrive in the middle of another popover's opening or
+        // closing (Esc on the Settings menu hands focus back to the gear), and a popover can't
+        // be shown during that.
+        if (e.target.matches(':focus-visible')) later(open, 0);
       }}
       onBlur={close}
       onClick={() => {
-        if (!term || lastPointer.current !== 'touch') return;
-        if (isOpen()) close();
-        else open();
+        // A button's tooltip has done its job once it is pressed (it would cover what opens);
+        // a term's opens and closes on tap.
+        if (!term) close();
+        else if (lastPointer.current === 'touch') {
+          if (isOpen()) close();
+          else open();
+        }
       }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !isOpen()) return;

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, PARIS, test } from './support';
+import { expect, openDrawer, PARIS, test } from './support';
 
 test('local time input uses the place zone and flags a DST gap', async ({ page }) => {
   await page.goto(`/?${PARIS}&t=2026-03-28T12:00:00Z&refr=1`);
@@ -9,7 +9,8 @@ test('local time input uses the place zone and flags a DST gap', async ({ page }
   await expect(page).toHaveURL(/t=2026-03-29T01%3A30%3A00Z/);
   await page.locator('input[name="time"]').fill('21:30');
   await expect(page).toHaveURL(/t=2026-03-29T19%3A30%3A00Z/);
-  await expect(page.getByTestId('time-summary')).toHaveText('21:30, Sun 29 Mar 2026');
+  await openDrawer(page, 'More details');
+  await expect(page.getByTestId('local-time')).toHaveText('21:30, Sun 29 Mar 2026');
 });
 
 const slider = (page: Page) => page.getByRole('slider', { name: 'Time on the timeline' });

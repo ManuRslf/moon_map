@@ -12,8 +12,9 @@ decisions made along the way, open issues, next step. Update it after every task
 
 ## Current status
 
-**Task:** UI refinement pass (brief: `instructions.md`), built on the branch `ui-refinement`
-(from `main` at cce8bd0), one commit, not merged, not pushed. M1, M2, the glass redesign and M3
+**Task:** UI refinement, rounds 1 and 2 (brief: `instructions.md`, then the user's feedback;
+see "UI refinement round 2 log"), on the branch `ui-refinement` (from `main` at cce8bd0), two
+commits, not merged, not pushed. M1, M2, the glass redesign and M3
 are on `main`; ea4e4b2, 8bb91f4 and cce8bd0 are local only (push needs the user's OK).
 **Execution:** native. The user said "Ok it resets, please do it everything task NOW." and did
 not answer the four open questions, so they are Claude's calls (refinement-design.md). The
@@ -317,8 +318,46 @@ design is **not yet reviewed** by the user.
 - Final: typecheck ✓, ESLint ✓, Prettier ✓ (except `instructions.md`), unit 438 ✓ (core 100 %),
   e2e 32 ✓, build ✓.
 
+## UI refinement round 2 log
+
+- 2026-12-10, same branch, second commit. Design: `docs/plans/refinement-2-design.md` (user:
+  "go with A", icons from an open-source pack, no outline box on buttons, rename Settings + a
+  gear menu top right for customization, iPad date/time overlap).
+- Done: verdict strip + one "Moon over {place}" panel (Location/Time rows in More details);
+  moonlight glow on the map; Phosphor duotone icons (`@phosphor-icons/react` 2.1.10, installed
+  at the user's request); 32 px boxless buttons; left panel renamed **Place and time**
+  (`PlaceTimePanel`/`PlaceTimeSheet`, phone bar button "Change place and time"); **Settings**
+  gear popover (`app/SettingsMenu.tsx`): Panels (verdict shown, Moon open, wide timeline),
+  Effects (moonlight), View/Layers/Refraction/Units, About. `showVerdict`/`moonlight` persisted
+  (`moon-map:verdict`, `moon-map:moonlight`).
+- Bugs, root cause first: iPad date/time overlap (WebKit iOS native date/time controls ignore
+  `width: 100%`; fix: `minmax(0, …)` grid + `appearance: none` under
+  `@supports (-webkit-touch-callout: none)`, Now moved beside the heading). **Not reproducible
+  here: the user must confirm on the iPad.** Gear rendered below the map (`.button`'s
+  `position: relative` won over composes: own positioned wrapper). Tooltip `showPopover` during
+  the menu's Esc close (focus restored to the gear opened its tip mid-operation: open on the next
+  task). From /code-review: phone notice under the gear (fixed, e2e). Found while checking it:
+  a long place name in the Moon title widened the page on phones (`flex: none`; fixed, e2e,
+  test seen failing without the fix).
+- /code-review (medium) skipped: two "Now" buttons in Place and time (pre-existing); same
+  sidebar icon for show/collapse (convention); no migration of round-1 `verdict:false` (never
+  deployed).
+- Numbers: contrast 1963 boxes, lowest 5.95:1 (menu states added; the script now treats an open
+  popover as an overlay). Bundle 202 kB JS gz (+12 kB, ~10 kB is Phosphor shipping all six
+  weights per icon: trim in M7), 7.0 kB CSS. Screenshots `docs/screenshots/refinement-2/`.
+- Final: typecheck ✓, ESLint ✓, Prettier ✓ (except `instructions.md`), unit 438 ✓ (core
+  100 %), e2e 34 ✓ (run against the watch build with a scratch config that skips Vite's lock,
+  so the iPad server could stay up; earlier full run with `pnpm e2e` 32/33 before the last
+  fixes).
+- LAN: `vite build --watch` + `pnpm preview --host 0.0.0.0 --port 4175` serve
+  the app to the iPad over the local network (Vite 8 refuses a second dev server; geolocation needs
+  HTTPS).
+
 ## Next step
 
-The UI refinement is one commit on `ui-refinement`. Wait for the user to review it (design
+The UI refinement is two commits on `ui-refinement` (round 1, round 2). The user confirms the
+iPad date/time fix and reviews round 2, then merge into `main`. Push only with the user's OK.
+After that: M4 (weather + ensemble). Previously: the UI refinement was one commit on
+`ui-refinement`. Wait for the user to review it (design
 calls listed under "Open issues"), then merge into `main`. Push only with the user's OK.
 After that: M4 (weather + ensemble).

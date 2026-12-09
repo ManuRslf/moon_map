@@ -8,6 +8,30 @@
   inset: 0;
 }
 
+/*
+ * Moonlight on the map: a soft glow coming in from the edge the Moon is on (the map is north-up,
+ * so --moon-dx/--moon-dy, set by MoonLight, is its screen direction), as strong as --moon-light
+ * (0 when the Moon is down or thin). Over the tiles; clicks pass through.
+ */
+.moonlight {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 90% 90% at calc(50% + var(--moon-dx, 0) * 65%) calc(50% + var(--moon-dy, 0) * 65%),
+    rgb(236 230 211 / calc(var(--moon-light, 0) * 0.28)),
+    rgb(236 230 211 / calc(var(--moon-light, 0) * 0.08)) 45%,
+    transparent 80%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .moonlight {
+    display: none;
+  }
+}
+
 /* Observer: a bright ring that reads on dark tiles; drag to move. */
 .observer {
   display: block;

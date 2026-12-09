@@ -7,6 +7,8 @@ import {
   type WallTimeResolution,
 } from '../../core/time/zone';
 import { formatClock, formatUtcOffset, pad } from '../shared/format';
+import { IconNow } from '../shared/icons';
+import { IconButton } from '../shared/Tip';
 import { useTimeZone } from '../shared/useTimeZone';
 import styles from './DateTimePicker.module.css';
 
@@ -75,8 +77,22 @@ export function DateTimePicker() {
   const noteText = note?.instant === instant && note.timeZone === timeZone ? note.text : '';
 
   return (
-    <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>Date and time</legend>
+    // A group with a heading row, like the timeline's: the Now button sits beside the heading.
+    <div role="group" className={styles.group} aria-labelledby="date-time-heading">
+      <div className={styles.head}>
+        <h3 id="date-time-heading" className={styles.heading}>
+          Date and time
+        </h3>
+        <IconButton
+          label="Now"
+          onClick={() => {
+            setNote(null);
+            useAppStore.getState().setInstantToNow();
+          }}
+        >
+          <IconNow />
+        </IconButton>
+      </div>
       <div className={styles.row}>
         <label className={styles.field}>
           <span>Date</span>
@@ -93,16 +109,6 @@ export function DateTimePicker() {
           <span>Time</span>
           <input type="time" name="time" step={60} value={hhmm(wall)} onChange={onTime} required />
         </label>
-        <button
-          type="button"
-          className={styles.now}
-          onClick={() => {
-            setNote(null);
-            useAppStore.getState().setInstantToNow();
-          }}
-        >
-          Now
-        </button>
       </div>
       <p className={styles.zone} data-testid="input-zone">
         Local time in {timeZone}, {formatUtcOffset(wall.offsetMinutes)}
@@ -110,6 +116,6 @@ export function DateTimePicker() {
       <p className={styles.note} aria-live="polite">
         {noteText}
       </p>
-    </fieldset>
+    </div>
   );
 }

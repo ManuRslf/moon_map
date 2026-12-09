@@ -175,6 +175,38 @@ away; not yet reviewed) and plan: [docs/plans/refinement-design.md](docs/plans/r
 
 Initial bundle: 190 kB JS gzipped (181 kB at the glass redesign), 6.8 kB CSS.
 
+## Demo (UI refinement, round 2)
+
+Screenshots (desktop, iPad landscape and portrait, phone):
+[docs/screenshots/refinement-2/](docs/screenshots/refinement-2/). Design:
+[docs/plans/refinement-2-design.md](docs/plans/refinement-2-design.md).
+
+1. Open
+   `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
+2. **Below the map**, only two things: the verdict line ("Great night to see the Moon: 43° up in
+   the east, 100% lit.", the clouds caveat behind its ⓘ) and the **Moon over Paris** panel. Its
+   **More details** holds RA/Dec, phase angle, the coordinates and elevation, local time, time
+   zone, UTC and whether it is day or night.
+3. **Moonlight on the map**: a soft glow from the edge the Moon is on (east here), as strong as
+   the glass edges. Set the time to 12:00 (Moon down): no glow.
+4. **Place and time** (the left panel; on phones, the pencil in the bottom bar): search, manual
+   location, date and time (the clock icon beside the heading is "Now"), and the timeline.
+5. **Settings** (the gear, top right of the map): show or hide the verdict, open the Moon panel,
+   the wide timeline (tablets and up), the moonlight effect, view, layers, refraction, units, and
+   About. Esc or a click outside closes it. The verdict and moonlight choices are remembered on
+   this device.
+6. **Buttons** are icons ([Phosphor](https://phosphoricons.com), duotone) without a box; hover
+   or focus one for its name. The touch area stays 44 px.
+7. **Readability**: contrast measured on real screenshots with every drawer, the Settings menu
+   (top and end) and the expanded timeline open: all text ≥ 4.5:1 (lowest 5.95:1).
+
+On an iPad on the same Wi-Fi: `pnpm build && pnpm preview --host 0.0.0.0 --port 4175`, then open
+`http://<this computer's LAN IP>:4175`. "Use my location" needs HTTPS, so on the iPad search for
+the place instead. If the page doesn't load, the firewall may be blocking the port.
+
+Initial bundle: 202 kB JS gzipped, 7.0 kB CSS. About 10 kB of the 12 kB increase is icon data:
+each Phosphor icon file carries all six weights, and only duotone is used (to trim in M7).
+
 ## Scripts
 
 | Command                  | What it does                                                            |
