@@ -21,10 +21,23 @@ const AXIS_BAND = 24;
 export const CHART_HEIGHT = PLOT_BOTTOM + AXIS_BAND;
 const GRID_ALTITUDES = [60, 30, -30, -60] as const;
 
+/** A moonrise or moonset inside the window. */
+export interface ChartEvent {
+  kind: 'rise' | 'set';
+  ms: number;
+}
+
+const EVENT_LABEL = { rise: 'Rise', set: 'Set' } as const;
+/** Room an event label needs beside its dot (estimated, like the axis labels). */
+const EVENT_LABEL_PX = 34;
+
 interface LayerProps {
   clipId: string;
   frame: ChartFrame;
   track: readonly TrackPoint[];
+  events: readonly ChartEvent[];
+  /** Print "Rise" / "Set" beside the dots (the week view has too many). */
+  eventLabels: boolean;
   /** Vertical gridlines (local hours or midnights). */
   gridMs: readonly number[];
   labels: readonly AxisLabel[];
@@ -38,6 +51,8 @@ const ChartLayers = memo(function ChartLayers({
   clipId,
   frame,
   track,
+  events,
+  eventLabels,
   gridMs,
   labels,
 }: LayerProps) {
@@ -82,6 +97,28 @@ const ChartLayers = memo(function ChartLayers({
       <text x={labelX} y={horizonY} className={styles.axisLabel}>
         Horizon
       </text>
+      {events.map(({ kind, ms }) => {
+        const x = xOf(frame, ms);
+        // The label sits on the empty side: left of a rise (the Moon is still down before it),
+        // right of a set; dropped where it would leave the plot.
+        const rise = kind === 'rise';
+        const fits = rise ? x - EVENT_LABEL_PX > frame.gutter : x + EVENT_LABEL_PX < frame.width;
+        return (
+          <g key={`${kind}-${ms}`}>
+            <circle cx={x} cy={horizonY} r={4.5} className={rise ? styles.rise : styles.set} />
+            {eventLabels && fits ? (
+              <text
+                x={rise ? x - 7 : x + 7}
+                y={horizonY - 9}
+                textAnchor={rise ? 'end' : 'start'}
+                className={styles.label}
+              >
+                {EVENT_LABEL[kind]}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
       {thinLabels(frame, labels).map((label) => (
         <text
           key={label.ms}
@@ -112,7 +149,8 @@ interface Props extends Omit<LayerProps, 'clipId' | 'frame'> {
 
 /**
  * The Moon's altitude across the window: solid above the horizon, dashed below (as on the map),
- * a soft wash while it is up, and the current instant as a hairline and a dot. Pointer-only
+ * a soft wash while it is up, moonrise and moonset dots in their map colours, and the current
+ * instant as a hairline and a dot. Pointer-only
  * extras (crosshair, click to set the time) duplicate the slider, which is the accessible
  * control, so the SVG is hidden from assistive technology.
  */
@@ -122,6 +160,8 @@ export function AltitudeChart({
   startMs,
   endMs,
   track,
+  events,
+  eventLabels,
   timeZone,
   instantMs,
   altitudeDeg,
@@ -167,7 +207,15 @@ export function AltitudeChart({
         if (point) onPick(point.time);
       }}
     >
-      <ChartLayers clipId={clipId} frame={frame} track={track} gridMs={gridMs} labels={labels} />
+      <ChartLayers
+        clipId={clipId}
+        frame={frame}
+        track={track}
+        events={events}
+        eventLabels={eventLabels}
+        gridMs={gridMs}
+        labels={labels}
+      />
 
       {hovered ? (
         <g>

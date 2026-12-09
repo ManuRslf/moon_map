@@ -1,21 +1,32 @@
 /* Shared form controls on glass. Every target is at least 44 px. */
+
+/*
+ * Buttons are translucent glass and turn opaque on hover, so the hovered one is unmistakable over
+ * any backdrop. Labels are one or two words; icon-only buttons carry a tooltip (Tip). No blur of
+ * their own: inside a glass panel the panel already blurs what is behind (map buttons add one).
+ */
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   min-height: var(--target);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--earthshine);
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
-  background: var(--earthshine);
-  color: var(--night);
+  background: var(--glass-control);
+  color: var(--moonlight);
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 120ms ease-out,
     border-color 120ms ease-out;
 }
 
-.button:hover {
-  border-color: var(--earthshine-strong);
-  background: var(--earthshine-strong);
+.button:hover:not(:disabled) {
+  border-color: var(--earthshine);
+  background: var(--solid-raised);
 }
 
 .button:disabled {
@@ -23,39 +34,24 @@
   cursor: progress;
 }
 
-.secondary {
+/* The one main action of a form: the same glass with an earthshine edge. */
+.primary {
   composes: button;
-  border-color: var(--line-strong);
-  background: transparent;
-  color: var(--moonlight);
-}
-
-.secondary:hover {
   border-color: var(--earthshine);
-  background: rgb(143 184 222 / 0.12);
 }
 
-/* Square icon-only button (aria-label on the element). */
+/* Square icon-only button (aria-label on the element, tooltip from Tip). */
 .iconButton {
-  display: grid;
+  composes: button;
   flex: none;
-  place-items: center;
   width: var(--target);
-  height: var(--target);
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--moonlight);
-  cursor: pointer;
-  transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out;
 }
 
-.iconButton:hover {
-  border-color: var(--line-strong);
-  background: rgb(255 255 255 / 0.08);
+@media (prefers-reduced-transparency: reduce) {
+  .button {
+    background: var(--solid);
+  }
 }
 
 /* Title of a settings group: "Place", "Date and local time", "View"… */
@@ -169,4 +165,57 @@
 .check:has(:disabled) {
   color: var(--regolith);
   cursor: not-allowed;
+}
+
+/* A <details> opened by a small text link ("More details", "Show as a table"). */
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: var(--target);
+  color: var(--earthshine-strong);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* A collapsible group in the settings ("Manual location", "Display", "About"): closed by default. */
+.drawer {
+  min-width: 0;
+}
+
+.drawer > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron drawn in CSS: right when closed, down when open. */
+.drawer > summary::before {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: 2px 1px;
+  border-right: 2px solid var(--regolith);
+  border-bottom: 2px solid var(--regolith);
+  content: '';
+  transform: rotate(-45deg);
+}
+
+.drawer[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.drawerBody {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-half) 0 var(--space-1);
 }

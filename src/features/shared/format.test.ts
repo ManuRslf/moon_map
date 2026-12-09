@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  directionWord,
   formatAltitude,
   formatAngularSize,
   formatClock,
+  formatCoordinates,
   formatDec,
   formatDegrees,
   formatDistance,
@@ -56,6 +58,7 @@ describe('format', () => {
   it('formats percentages', () => {
     expect(formatPercent(0.998773)).toBe('99.9%');
     expect(formatPercent(0.0004)).toBe('0.0%');
+    expect(formatPercent(0.998773, 0)).toBe('100%');
   });
 
   it('formats clock times in the given zone, not the machine zone', () => {
@@ -94,5 +97,23 @@ describe('format', () => {
     expect(phaseLabel('new')).toBe('New moon');
     expect(phaseLabel('full')).toBe('Full moon');
     expect(phaseLabel('first-quarter')).toBe('First quarter');
+  });
+});
+
+describe('formatCoordinates', () => {
+  it('uses hemisphere letters and four decimals', () => {
+    expect(formatCoordinates(48.8566, 2.3522)).toBe('48.8566° N, 2.3522° E');
+    expect(formatCoordinates(-33.8688, -151.2093)).toBe('33.8688° S, 151.2093° W');
+    expect(formatCoordinates(0, 0)).toBe('0.0000° N, 0.0000° E');
+  });
+});
+
+describe('directionWord', () => {
+  it('names the nearest of eight directions', () => {
+    expect(directionWord(0)).toBe('north');
+    expect(directionWord(97.2)).toBe('east');
+    expect(directionWord(135)).toBe('south-east');
+    expect(directionWord(337.6)).toBe('north');
+    expect(directionWord(-45)).toBe('north-west');
   });
 });

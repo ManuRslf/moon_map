@@ -3,7 +3,6 @@
 .glass {
   border: var(--glass-border);
   background: var(--glass-fill-solid);
-  box-shadow: var(--glass-shadow);
 }
 
 .card {
@@ -32,5 +31,30 @@
     background: var(--glass-fill-solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/*
+ * Moonlight: when the Moon is up and lit, the side of every glass surface that faces it (the map
+ * is north-up, so its azimuth is the on-screen direction) gets a 1.5 px edge and a faint wash.
+ * --moon-light (0–1), --moon-az (its azimuth) and --moon-dx/--moon-dy (screen direction to the
+ * Moon) are set on the root by MoonLight. A gradient runs toward its angle, so it starts on the
+ * Moon's side at azimuth + 180°. After the rules above, so the wash layers over every fill.
+ */
+.glass {
+  background-image: linear-gradient(
+    calc(var(--moon-az, 0deg) + 180deg),
+    rgb(236 230 211 / calc(var(--moon-light, 0) * 0.06)),
+    transparent 50%
+  );
+  box-shadow:
+    var(--glass-shadow),
+    inset calc(var(--moon-dx, 0) * -1.5px) calc(var(--moon-dy, 0) * -1.5px) 0 0
+      rgb(236 230 211 / calc(var(--moon-light, 0) * 0.45));
+}
+
+@media (forced-colors: active) {
+  .glass {
+    background-image: none;
   }
 }

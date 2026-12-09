@@ -1,0 +1,49 @@
+/* The wrapper around an icon button: no box of its own. */
+.wrap {
+  display: contents;
+}
+
+/* A technical term: a dotted underline says "there is a definition here". */
+.term {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--regolith);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+.term:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Top layer (popover): position fixed; the script sets top and left. */
+.tip {
+  inset: auto;
+  max-width: min(18rem, calc(100vw - 16px));
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--solid);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+  color: var(--moonlight);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tip:popover-open {
+    animation: tip-in 120ms ease-out;
+  }
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -141,6 +141,40 @@ Cost of one slider step: about 1.4 ms of React work (median, production build). 
 repaint is on top of that; headless Chromium renders it in software, so judge the feel on a real
 laptop.
 
+## Demo (UI refinement)
+
+Screenshots at 1440×900, 1024×768 and 390×844:
+[docs/screenshots/refinement/](docs/screenshots/refinement/). Design (built while the user was
+away; not yet reviewed) and plan: [docs/plans/refinement-design.md](docs/plans/refinement-design.md),
+[docs/plans/refinement-plan.md](docs/plans/refinement-plan.md).
+
+1. Open
+   `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
+2. **Viewing verdict** (top panel): "Great night to see the Moon: 43° up in the east, 100% lit."
+   It uses the Moon's altitude and phase and whether the Sun is up; clouds come with M4. Set the
+   time to 12:00: "Poor time to see the Moon: it is below the horizon." The **Try …** button jumps
+   to the next good time in the next 30 days.
+3. **Panels**: Viewing verdict, Moon, Location and Time. Each header opens and closes its panel
+   and shows a one-line summary while closed. The **Panels** switches in the settings do the same.
+   Verdict and Moon start open; the choice is remembered on this device.
+4. **Settings**: place search (the icon button searches), **Manual location** (coordinates and
+   elevation, closed by default), date and time, the timeline, panel switches, **Display** (view,
+   layers, refraction, units) and **About** (every data source and its licence).
+5. **Timeline** in the settings: on screens 768 px and wider, the ↔ button moves it below the map
+   at full width, and back again. The span, the table and the time stay as they were. Moonrise
+   and moonset are dots on the horizon line, in the same colours as on the map and in the Moon
+   panel.
+6. **Tooltips**: hover a dotted-underlined term (Altitude, Azimuth, lit, Moonrise…) for about
+   0.6 s, or focus it with Tab, or tap it. Icon buttons have tooltips too. Esc closes them.
+7. **Moonlight**: the glass panels get a faint light edge on the side the Moon is on (east at
+   21:00 here). Its strength follows the Moon's altitude and phase; there is none when the Moon is
+   down or less than 20 % lit.
+8. **Readability**: text contrast measured on real screenshots against the brightest backdrop
+   pixel behind each text, with every drawer, panel and the expanded timeline open: all ≥ 4.5:1
+   (lowest 5.9:1).
+
+Initial bundle: 190 kB JS gzipped (181 kB at the glass redesign), 6.8 kB CSS.
+
 ## Scripts
 
 | Command                  | What it does                                                            |

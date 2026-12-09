@@ -71,3 +71,35 @@ export const IconLocate = () => (
     <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
   </Icon>
 );
+
+export const IconChevronDown = () => (
+  <Icon>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
+export const IconChevronLeft = () => (
+  <Icon>
+    <path d="M15 6l-6 6 6 6" />
+  </Icon>
+);
+
+export const IconChevronRight = () => (
+  <Icon>
+    <path d="M9 6l6 6-6 6" />
+  </Icon>
+);
+
+/** Widen: arrows pointing out to both sides. */
+export const IconExpand = () => (
+  <Icon>
+    <path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" />
+  </Icon>
+);
+
+/** Narrow: arrows pointing in from both sides. */
+export const IconCollapse = () => (
+  <Icon>
+    <path d="M3 12h7M14 12h7M7 8l4 4-4 4M17 8l-4 4 4 4" />
+  </Icon>
+);

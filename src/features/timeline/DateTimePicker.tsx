@@ -6,7 +6,7 @@ import {
   type WallTime,
   type WallTimeResolution,
 } from '../../core/time/zone';
-import { formatClock, formatLocalDate, formatUtcOffset, pad } from '../shared/format';
+import { formatClock, formatUtcOffset, pad } from '../shared/format';
 import { useTimeZone } from '../shared/useTimeZone';
 import styles from './DateTimePicker.module.css';
 
@@ -40,7 +40,6 @@ export function DateTimePicker() {
 
   const wall = instantToWallTime(instant, timeZone);
   const dateValue = `${pad(wall.year, 4)}-${pad(wall.month)}-${pad(wall.day)}`;
-  const utc = instant.toISOString();
 
   function commit(next: WallTime) {
     const { instant: resolved, resolution } = wallTimeToInstant(next, timeZone);
@@ -77,7 +76,7 @@ export function DateTimePicker() {
 
   return (
     <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>Date and local time</legend>
+      <legend className={styles.legend}>Date and time</legend>
       <div className={styles.row}>
         <label className={styles.field}>
           <span>Date</span>
@@ -105,9 +104,8 @@ export function DateTimePicker() {
           Now
         </button>
       </div>
-      <p className={styles.zone}>
-        {formatLocalDate(instant, timeZone)}, {timeZone} ({formatUtcOffset(wall.offsetMinutes)}). In
-        UTC: {utc.slice(0, 10)} {utc.slice(11, 16)}.
+      <p className={styles.zone} data-testid="input-zone">
+        Local time in {timeZone}, {formatUtcOffset(wall.offsetMinutes)}
       </p>
       <p className={styles.note} aria-live="polite">
         {noteText}

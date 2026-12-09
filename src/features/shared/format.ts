@@ -17,6 +17,31 @@ export function formatBearing(azimuthDeg: number): string {
   return `${formatDegrees(azimuthDeg)} ${compassPoint(azimuthDeg)}`;
 }
 
+const DIRECTION_WORDS = [
+  'north',
+  'north-east',
+  'east',
+  'south-east',
+  'south',
+  'south-west',
+  'west',
+  'north-west',
+] as const;
+
+/** "south-east": the nearest of eight directions, in words, for sentences. */
+export function directionWord(azimuthDeg: number): string {
+  const index = Math.floor(normalizeAngle(azimuthDeg) / 45 + 0.5) % 8;
+  /* v8 ignore next -- defensive only: index is always in [0, 7] by construction */
+  return DIRECTION_WORDS[index] ?? 'north';
+}
+
+/** "48.8566° N, 2.3522° E": four decimals, the link's precision. */
+export function formatCoordinates(latitude: number, longitude: number): string {
+  const lat = `${Math.abs(latitude).toFixed(4)}° ${latitude < 0 ? 'S' : 'N'}`;
+  const lon = `${Math.abs(longitude).toFixed(4)}° ${longitude < 0 ? 'W' : 'E'}`;
+  return `${lat}, ${lon}`;
+}
+
 export const EVENT_NAMES: Record<MoonEventKind, string> = {
   rise: 'Moonrise',
   transit: 'Highest (transit)',
@@ -82,8 +107,9 @@ export function formatAngularSize(deg: number): string {
   return `${deg.toFixed(3)}°, ${(deg * 60).toFixed(1)}′`;
 }
 
-export function formatPercent(fraction: number): string {
-  return `${(fraction * 100).toFixed(1)}%`;
+/** "45.3%" — a fraction as a percentage. */
+export function formatPercent(fraction: number, digits = 1): string {
+  return `${(fraction * 100).toFixed(digits)}%`;
 }
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>();

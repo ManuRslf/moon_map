@@ -3,7 +3,10 @@ import { useAppStore, type Units } from '../../app/store';
 import { roundObserver } from '../../app/urlState';
 import { OBSERVER_LIMITS, type Observer } from '../../core/types';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
+import controls from '../shared/controls.module.css';
 import { lookUpElevation } from '../shared/lookUpElevation';
+import { TERMS } from '../shared/terms';
+import { Term, Tip } from '../shared/Tip';
 import { elevationUnit, feetToMetres, metresToFeet } from '../shared/units';
 import styles from './CoordinatesForm.module.css';
 
@@ -86,12 +89,20 @@ function CoordinateFields({ observer, elevation, units }: FieldsProps) {
     if (!known) void lookUpElevation(elevation);
   }
 
-  const field = (key: keyof Draft, label: string, unit: string) => (
+  const field = (key: keyof Draft, label: string, unit: string, tip?: string) => (
     <div className={styles.field}>
-      <label htmlFor={`coord-${key}`}>{label}</label>
+      {tip ? (
+        // Not a <label>: tapping the term shows its definition without focusing the field.
+        <span>
+          <Term tip={tip}>{label}</Term>
+        </span>
+      ) : (
+        <label htmlFor={`coord-${key}`}>{label}</label>
+      )}
       <div className={styles.inputWithUnit}>
         <input
           id={`coord-${key}`}
+          aria-label={tip ? label : undefined}
           name={key}
           inputMode="decimal"
           autoComplete="off"
@@ -104,26 +115,26 @@ function CoordinateFields({ observer, elevation, units }: FieldsProps) {
   );
 
   return (
-    <form className={styles.form} onSubmit={apply} aria-labelledby="coords-heading">
-      <h3 id="coords-heading" className={styles.heading}>
-        Coordinates
-      </h3>
+    <form className={styles.form} onSubmit={apply} aria-label="Manual location">
       <div className={styles.grid}>
         {field('latitude', 'Latitude', '°')}
         {field('longitude', 'Longitude', '°')}
-        {field('elevationM', 'Elevation', elevationUnit(units))}
+        {field('elevationM', 'Elevation', elevationUnit(units), TERMS.elevation)}
       </div>
       <div className={styles.actions}>
-        <button type="submit" className={styles.button}>
-          Use these coordinates
+        <button type="submit" className={controls.primary}>
+          Apply
         </button>
-        <button
-          type="button"
-          className={styles.secondary}
-          onClick={() => void lookUpElevation(elevation)}
-        >
-          Look up elevation
-        </button>
+        <Tip text="Look up the ground elevation for these coordinates">
+          <button
+            type="button"
+            className={controls.button}
+            aria-label="Look up elevation"
+            onClick={() => void lookUpElevation(elevation)}
+          >
+            Look up
+          </button>
+        </Tip>
       </div>
       <p className={styles.status} aria-live="polite">
         {error ||
@@ -131,15 +142,23 @@ function CoordinateFields({ observer, elevation, units }: FieldsProps) {
             ? 'Looking up the ground elevation…'
             : elevationStatus.state === 'error'
               ? elevationStatus.message
-              : `Elevation is height above sea level${units === 'imperial' ? ', kept to the nearest metre (about 3 ft)' : ''}. Looked up from the Copernicus DEM via Open-Meteo.`)}
+              : '')}
       </p>
     </form>
   );
 }
 
+/** Coordinates and elevation typed by hand, in a drawer closed by default. */
 export function CoordinatesForm({ elevation }: Props) {
   const observer = useAppStore((s) => s.observer);
   const units = useAppStore((s) => s.units);
   const key = `${observer.latitude},${observer.longitude},${units}`;
-  return <CoordinateFields key={key} observer={observer} elevation={elevation} units={units} />;
+  return (
+    <details className={controls.drawer}>
+      <summary>Manual location</summary>
+      <div className={controls.drawerBody}>
+        <CoordinateFields key={key} observer={observer} elevation={elevation} units={units} />
+      </div>
+    </details>
+  );
 }

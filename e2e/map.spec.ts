@@ -9,7 +9,7 @@ import {
   mapRegion,
   markerOffsetFromCentre,
   PARIS,
-  placeHeading,
+  placeName,
   test,
 } from './support';
 
@@ -52,7 +52,7 @@ test('clicking the map moves the observer there and looks up its elevation', asy
   await canvas.click({ position: target });
 
   // North-east of Paris; the place name is gone, so the heading shows the coordinates.
-  await expect(placeHeading(page)).toHaveText(/^48\.8\d{3}°, 2\.3\d{3}°$/);
+  await expect(placeName(page)).toHaveText(/^48\.8\d{3}° N, 2\.3\d{3}° E$/);
   await expect(page).toHaveURL(/lat=48\.8(?!5660)\d{4}/);
   await expect(page).toHaveURL(/lon=2\.3(?!5220)\d{4}/);
   await expect(page).not.toHaveURL(/place=/);
@@ -96,7 +96,7 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await page.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
-  await expect(placeHeading(page)).toHaveText('Paris, Île-de-France, France');
+  await expect(placeName(page)).toHaveText('Paris, Île-de-France, France');
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 
   // Pan away by dragging the map, then pick the same place again: it recentres once more.
@@ -171,6 +171,6 @@ test('a map that cannot load says so, and the results still work', async ({
   await expect(
     mapRegion(page).getByText("The map couldn't be loaded. Everything else works."),
   ).toBeVisible();
-  await expect(placeHeading(page)).toHaveText('Paris');
+  await expect(placeName(page)).toHaveText('Paris');
   await expect(page.getByTestId('azimuth')).toContainText('E');
 });

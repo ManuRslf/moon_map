@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import controls from '../features/shared/controls.module.css';
 import { GlassPanel } from '../features/shared/GlassPanel';
 import { IconClock, IconPanelClose, IconPanelOpen, IconSearch } from '../features/shared/icons';
+import { IconButton } from '../features/shared/Tip';
 import styles from './SettingsPanel.module.css';
 import { useAppStore } from './store';
-import { useSettingsSlot } from './useSettingsSlot';
+import { useHostSlot } from './useHostSlot';
 
 const PANEL_ID = 'settings-panel';
 const RAIL_SHORTCUTS = [
@@ -16,14 +16,14 @@ const RAIL_SHORTCUTS = [
  * Settings floating over the left of the map (≥ 768 px), collapsible to an icon rail. Collapsing
  * only hides the panel, so typed text stays. Its right edge is reported to the store, and the map
  * pads its camera by it, so the observer is never hidden behind it. `host` holds the settings
- * themselves (see useSettingsSlot).
+ * themselves (see useHostSlot).
  */
 export function SettingsPanel({ host }: { host: HTMLElement }) {
   // Open by default on desktop, collapsed on tablets where it would cover most of the map.
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const aside = useRef<HTMLElement>(null);
   const focusNext = useRef<string | null>(null);
-  const slot = useSettingsSlot(host);
+  const slot = useHostSlot(host);
 
   useLayoutEffect(() => {
     const element = aside.current;
@@ -60,44 +60,34 @@ export function SettingsPanel({ host }: { host: HTMLElement }) {
     <aside ref={aside} className={styles.aside} aria-label="Settings">
       {open ? null : (
         <GlassPanel variant="overlay" className={styles.rail}>
-          <button
+          <IconButton
+            label="Show settings"
             id="settings-expand"
-            type="button"
-            className={controls.iconButton}
-            aria-label="Show settings"
             aria-expanded="false"
             aria-controls={PANEL_ID}
             onClick={() => show('settings-collapse')}
           >
             <IconPanelOpen />
-          </button>
+          </IconButton>
           {RAIL_SHORTCUTS.map(({ label, target, Icon }) => (
-            <button
-              key={target}
-              type="button"
-              className={controls.iconButton}
-              aria-label={label}
-              onClick={() => show(target)}
-            >
+            <IconButton key={target} label={label} onClick={() => show(target)}>
               <Icon />
-            </button>
+            </IconButton>
           ))}
         </GlassPanel>
       )}
       <GlassPanel id={PANEL_ID} variant="overlay" className={styles.panel} hidden={!open}>
         <div className={styles.header}>
           <h2 className={styles.title}>Settings</h2>
-          <button
+          <IconButton
+            label="Collapse settings"
             id="settings-collapse"
-            type="button"
-            className={controls.iconButton}
-            aria-label="Collapse settings"
             aria-expanded="true"
             aria-controls={PANEL_ID}
             onClick={collapse}
           >
             <IconPanelClose />
-          </button>
+          </IconButton>
         </div>
         <div ref={slot} className={styles.body} />
       </GlassPanel>

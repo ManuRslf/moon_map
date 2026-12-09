@@ -1,4 +1,4 @@
-/* Top right of the map, clear of the settings panel on the left. Solid: no blur over the map. */
+/* Top right of the map, clear of the settings panel on the left. Glass buttons, like the rest. */
 .controls {
   position: absolute;
   z-index: 1;
@@ -13,15 +13,11 @@
 .group {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--solid);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  gap: var(--space-half);
 }
 
-.group button:disabled {
-  opacity: 0.6;
-  cursor: progress;
+.button {
+  composes: iconButton from '../shared/controls.module.css';
 }
 
 .north {
@@ -29,11 +25,27 @@
   place-items: center;
   width: var(--target);
   height: var(--target);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
-  background: var(--solid);
+  background: var(--glass-control);
   font-size: var(--text-sm);
   font-weight: 600;
+}
+
+/* Straight over the map, the glass blurs what is behind it. */
+.button,
+.north {
+  -webkit-backdrop-filter: var(--glass-control-blur);
+  backdrop-filter: var(--glass-control-blur);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .button,
+  .north {
+    background: var(--solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .status {

@@ -1,4 +1,4 @@
-import { ELEVATION_M, expect, placeHeading, test } from './support';
+import { ELEVATION_M, expect, openDrawer, panelToggle, placeName, test } from './support';
 
 const elevationField = { name: 'Elevation', exact: true } as const;
 
@@ -8,14 +8,15 @@ test('searching a place updates observer, elevation and URL', async ({ page }) =
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('2 places found. Pick one.')).toBeVisible();
   await page.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
-  await expect(placeHeading(page)).toHaveText('Paris, Île-de-France, France');
+  await expect(placeName(page)).toHaveText('Paris, Île-de-France, France');
+  await openDrawer(page, 'Manual location');
   await expect(page.getByRole('textbox', elevationField)).toHaveValue(String(ELEVATION_M));
   await expect(page).toHaveURL(/lat=48\.85350/);
   await expect(page).toHaveURL(/lon=2\.34839/);
   await expect(page).toHaveURL(new RegExp(`elev=${ELEVATION_M}`));
   // Submitting the untouched coordinates is a no-op: the place keeps its name.
-  await page.getByRole('button', { name: 'Use these coordinates' }).click();
-  await expect(placeHeading(page)).toHaveText('Paris, Île-de-France, France');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(placeName(page)).toHaveText('Paris, Île-de-France, France');
 });
 
 test('shows a clear message when place search fails', async ({ page, allowConsoleError }) => {
@@ -30,6 +31,7 @@ test('shows a clear message when place search fails', async ({ page, allowConsol
 
 test('looks up elevation when a link has coordinates but no elevation', async ({ page }) => {
   await page.goto('/?lat=48.8566&lon=2.3522&t=2026-12-23T22:00:00Z');
+  await openDrawer(page, 'Manual location');
   await expect(page.getByRole('textbox', elevationField)).toHaveValue(String(ELEVATION_M));
   await expect(page).toHaveURL(new RegExp(`elev=${ELEVATION_M}`));
 });
@@ -43,10 +45,10 @@ test('keeps the elevation unknown, not 0 m, when the lookup fails', async ({
     route.abort('internetdisconnected'),
   );
   await page.goto('/?lat=27.98&lon=86.92&t=2026-12-23T22:00:00Z');
+  await openDrawer(page, 'Manual location');
   await expect(page.getByText(/Couldn't reach the elevation service/)).toBeVisible();
-  await expect(
-    page.getByText(/Ground elevation not known yet: computed for sea level/),
-  ).toBeVisible();
+  await panelToggle(page, 'Location').click();
+  await expect(page.getByTestId('elevation')).toHaveText('Not known: computed for sea level');
   // A link shared now must still say "unknown" (no elev), not a made-up 0 m.
   expect(new URL(page.url()).searchParams.has('elev')).toBe(false);
 });

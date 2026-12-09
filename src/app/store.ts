@@ -18,6 +18,13 @@ export type ObserverSource = 'map' | 'other';
 export type Units = 'metric' | 'imperial';
 const UNITS_KEY = 'moon-map:units';
 
+/** The result panels. Which are open is a view preference too, kept like the units. */
+export const PANEL_IDS = ['verdict', 'moon', 'location', 'time'] as const;
+export type PanelId = (typeof PANEL_IDS)[number];
+export type PanelState = Record<PanelId, boolean>;
+const PANELS_KEY = 'moon-map:panels';
+const DEFAULT_PANELS: PanelState = { verdict: true, moon: true, location: false, time: false };
+
 export interface AppStore extends UrlState {
   /** Messages about things the app corrected (e.g. bad URL params). */
   notices: string[];
@@ -28,6 +35,10 @@ export interface AppStore extends UrlState {
    */
   externalMoves: number;
   units: Units;
+  /** Which result panels are open (the others show only their header). */
+  panels: PanelState;
+  /** The timeline sits in the settings, or (tablets and up) in its own wide panel. */
+  timelineExpanded: boolean;
   /** Map pixels covered from the left by the settings panel: the map pads its camera by it. */
   mapInsetLeft: number;
   /**
@@ -46,6 +57,8 @@ export interface AppStore extends UrlState {
   setInstantToNow: () => void;
   setRefraction: (refraction: boolean) => void;
   setUnits: (units: Units) => void;
+  setPanelOpen: (id: PanelId, open: boolean) => void;
+  setTimelineExpanded: (expanded: boolean) => void;
   setMapInsetLeft: (px: number) => void;
   dismissNotices: () => void;
 }
@@ -67,12 +80,39 @@ function initialStateFromUrl(search: string): { state: UrlState; notices: string
 
 const initial = initialStateFromUrl(window.location.search);
 
-function storedUnits(): Units {
+/** Reads a stored preference; storage can be blocked (privacy mode) or hold anything. */
+function readStored<T>(key: string, parse: (raw: string | null) => T): T {
   try {
-    return localStorage.getItem(UNITS_KEY) === 'imperial' ? 'imperial' : 'metric';
+    return parse(localStorage.getItem(key));
   } catch {
-    return 'metric'; // storage blocked (privacy mode): fall back silently
+    return parse(null);
   }
+}
+
+function writeStored(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // not persisted: the choice still applies for this visit
+  }
+}
+
+const parseUnits = (raw: string | null): Units => (raw === 'imperial' ? 'imperial' : 'metric');
+
+function parsePanels(raw: string | null): PanelState {
+  const panels = { ...DEFAULT_PANELS };
+  let stored: unknown;
+  try {
+    stored = raw === null ? null : JSON.parse(raw);
+  } catch {
+    return panels;
+  }
+  if (typeof stored !== 'object' || stored === null) return panels;
+  for (const id of PANEL_IDS) {
+    const open: unknown = (stored as Record<string, unknown>)[id];
+    if (typeof open === 'boolean') panels[id] = open;
+  }
+  return panels;
 }
 
 export const useAppStore = create<AppStore>()((set) => ({
@@ -80,7 +120,9 @@ export const useAppStore = create<AppStore>()((set) => ({
   notices: initial.notices,
   elevationStatus: { state: 'idle' },
   externalMoves: 0,
-  units: storedUnits(),
+  units: readStored(UNITS_KEY, parseUnits),
+  panels: readStored(PANELS_KEY, parsePanels),
+  timelineExpanded: false,
   mapInsetLeft: 0,
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
     set((s) => ({
@@ -101,13 +143,16 @@ export const useAppStore = create<AppStore>()((set) => ({
   setInstantToNow: () => set({ instant: nowToTheMinute() }),
   setRefraction: (refraction) => set({ refraction }),
   setUnits: (units) => {
-    try {
-      localStorage.setItem(UNITS_KEY, units);
-    } catch {
-      // not persisted: the choice still applies for this visit
-    }
+    writeStored(UNITS_KEY, units);
     set({ units });
   },
+  setPanelOpen: (id, open) =>
+    set((s) => {
+      const panels = { ...s.panels, [id]: open };
+      writeStored(PANELS_KEY, JSON.stringify(panels));
+      return { panels };
+    }),
+  setTimelineExpanded: (timelineExpanded) => set({ timelineExpanded }),
   setMapInsetLeft: (mapInsetLeft) => set({ mapInsetLeft }),
   dismissNotices: () => set({ notices: [] }),
 }));

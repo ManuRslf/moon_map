@@ -3,10 +3,6 @@
   gap: var(--space-1);
 }
 
-.heading {
-  composes: groupTitle from '../shared/controls.module.css';
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -37,14 +33,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-}
-
-.button {
-  composes: button from '../shared/controls.module.css';
-}
-
-.secondary {
-  composes: secondary from '../shared/controls.module.css';
 }
 
 .status {

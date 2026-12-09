@@ -3,7 +3,9 @@ import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import type { GeocodingProvider, Place } from '../../providers/geocoding/GeocodingProvider';
 import { describeError, isAbort } from '../shared/describeError';
+import { IconSearch } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
+import { IconButton } from '../shared/Tip';
 import styles from './PlaceSearch.module.css';
 
 type SearchState =
@@ -26,13 +28,16 @@ function statusText(state: SearchState): string {
     case 'results':
       return state.places.length
         ? `${state.places.length} ${state.places.length === 1 ? 'place' : 'places'} found. Pick one.`
-        : `No places found for “${state.query}”. Try another spelling or enter coordinates below.`;
+        : `No places found for “${state.query}”. Try another spelling, or enter coordinates under Manual location.`;
     case 'error':
       return state.message;
   }
 }
 
-/** Free-text place search. Runs on submit only: the public Photon server is for occasional use. */
+/**
+ * Free-text place search. Runs on submit only: the public Photon server is for occasional use.
+ * The search button is an icon with a tooltip, so the field keeps the row's width.
+ */
 export function PlaceSearch({ geocoder, elevation }: Props) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ kind: 'idle' });
@@ -51,7 +56,7 @@ export function PlaceSearch({ geocoder, elevation }: Props) {
       if (isAbort(error)) return;
       setState({
         kind: 'error',
-        message: describeError(error, 'place search', 'enter coordinates below'),
+        message: describeError(error, 'place search', 'enter coordinates under Manual location'),
       });
     }
   }
@@ -86,28 +91,31 @@ export function PlaceSearch({ geocoder, elevation }: Props) {
           onChange={(e) => setQuery(e.target.value)}
           className={styles.input}
         />
-        <button type="submit" className={styles.button} disabled={state.kind === 'searching'}>
-          Search
-        </button>
+        <IconButton label="Search" type="submit" disabled={state.kind === 'searching'}>
+          <IconSearch />
+        </IconButton>
       </div>
       <p className={styles.status} aria-live="polite">
         {statusText(state)}
       </p>
-      <p className={styles.credit}>
-        Search by <a href="https://photon.komoot.io/">Photon</a>, data ©{' '}
-        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors
-      </p>
       {state.kind === 'results' && state.places.length > 0 ? (
-        <ul className={styles.results} aria-label="Matching places">
-          {state.places.map((place) => (
-            <li key={`${place.label}|${place.latitude}|${place.longitude}`}>
-              <button type="button" className={styles.result} onClick={() => choose(place)}>
-                <span className={styles.resultName}>{place.name}</span>
-                <span className={styles.resultDetail}>{place.detail}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className={styles.results} aria-label="Matching places">
+            {state.places.map((place) => (
+              <li key={`${place.label}|${place.latitude}|${place.longitude}`}>
+                <button type="button" className={styles.result} onClick={() => choose(place)}>
+                  <span className={styles.resultName}>{place.name}</span>
+                  <span className={styles.resultDetail}>{place.detail}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {/* OpenStreetMap data appears here, so its credit does too (the rest are in About). */}
+          <p className={styles.credit}>
+            Places © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{' '}
+            contributors, via <a href="https://photon.komoot.io/">Photon</a>
+          </p>
+        </>
       ) : null}
     </form>
   );

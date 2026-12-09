@@ -5,30 +5,35 @@ decisions made along the way, open issues, next step. Update it after every task
 
 ## Where things are
 
-- Spec: `docs/brief.md` (user's original brief); `instructions.md` = current task (glass redesign). Project rules: `CLAUDE.md`.
+- Spec: `docs/brief.md` (user's original brief); `instructions.md` = current task (UI refinement pass). Project rules: `CLAUDE.md`.
 - Milestone docs: `docs/plans/M1-design.md` (approved design), `docs/plans/M1-plan.md` (tasks).
 - Remote: https://github.com/ManuRslf/moon_map.git (private), branch `main`, tracking `origin/main`.
   Remote started with one commit (README "# moon_map").
 
 ## Current status
 
-**Milestone:** M3 (time slider + sky path), built on the branch `m3-time-slider`, merged and
-not pushed. M1, M2 and the glass redesign are on `main` (the redesign commit ea4e4b2 and the
-breakpoint fix 8bb91f4 are local only: push needs the user's OK).
-**Execution:** native, while the user was away ("by continue i mean continue the milestone",
-2026-12-09). The user approved the whole of M3 on 2026-12-09.
+**Task:** UI refinement pass (brief: `instructions.md`), built on the branch `ui-refinement`
+(from `main` at cce8bd0), one commit, not merged, not pushed. M1, M2, the glass redesign and M3
+are on `main`; ea4e4b2, 8bb91f4 and cce8bd0 are local only (push needs the user's OK).
+**Execution:** native. The user said "Ok it resets, please do it everything task NOW." and did
+not answer the four open questions, so they are Claude's calls (refinement-design.md). The
+design is **not yet reviewed** by the user.
 
-| M3 task (M3-plan.md)                         | Status         |
-| -------------------------------------------- | -------------- |
-| Design doc + plan                            | done, approved |
-| 1 core `moonTrack` (TDD)                     | done           |
-| 2 core time windows, neighbours, ticks (TDD) | done           |
-| 3 track cache + `MoonSky.dayPath`            | done           |
-| 4 sky dial path                              | done           |
-| 5 chart geometry                             | done           |
-| 6 Timeline card (chart, slider, nav, table)  | done           |
-| 7 URL debounce, card reset, e2e, screenshots | done           |
-| /simplify, /code-review, README, commit      | done           |
+| Refinement task (refinement-plan.md)               | Status              |
+| -------------------------------------------------- | ------------------- |
+| Design doc + plan                                  | done (not reviewed) |
+| 1 core `sunAltitude`, `skyOf` (TDD)                | done                |
+| 2 verdict rules + next good time                   | done (now in core)  |
+| 3 moonlight strength                               | done                |
+| 4 tooltips (`Tip`, `Term`, `IconButton`)           | done                |
+| 5 glass buttons                                    | done                |
+| 6 store: panels, timelineExpanded                  | done                |
+| 7 panels (Verdict, Moon, Location, Time)           | done                |
+| 8 settings (drawers, switches, About)              | done                |
+| 9 timeline in the settings, Expand to a dock       | done                |
+| 10 moonlight on the glass                          | done                |
+| 11 layout                                          | done                |
+| 12 e2e, screenshots, /simplify, /code-review, docs | done                |
 
 ## Decisions log (beyond the approved proposal)
 
@@ -123,6 +128,15 @@ breakpoint fix 8bb91f4 are local only: push needs the user's OK).
 - fps / scrub smoothness must be checked on a real laptop (headless is software GL).
 - `@types/geojson` question from the redesign still open.
 - `instructions.md` is the user's file: never reformatted, never committed.
+- Refinement calls for the user to check: the four open questions (my answers in
+  refinement-design.md); credits moved to About (brief) vs CLAUDE.md "attribution wherever the
+  data appears": kept on the map (MapLibre control) and under search results, but the
+  elevation (Open-Meteo) and the place name (Photon) in the Location panel now have no credit
+  beside them; "remove the large placeholder coordinates" read as "hide them in the Manual
+  location drawer"; the elevation lookup error shows only inside that drawer.
+- Verdict search: scrubbing backward, or through a stretch with no good time (midnight sun),
+  repeats the 30-day search on each new 10-minute mark (≈ 0.7–2.5 ms desktop). Fine on a laptop;
+  check on a phone.
 
 ## M2 log
 
@@ -267,7 +281,44 @@ breakpoint fix 8bb91f4 are local only: push needs the user's OK).
 - Final: typecheck ✓, ESLint ✓, Prettier ✓ (except `instructions.md`), unit 412 ✓ (core cov
   100 %), e2e 27 ✓, build ✓. One commit on `m3-time-slider`, not pushed, not merged.
 
+## UI refinement log
+
+- 2026-12-09, branch `ui-refinement`. Brief: compact settings, less text, unified panels, a
+  viewing verdict, moonlight on the glass.
+- Core (test-first, 100 % coverage): `core/astro/sun.ts` (`sunAltitude`, `skyOf`: day above
+  −0.833°, twilight to −6°, night) and `core/astro/viewing.ts` (`viewingQuality`: poor below 5°
+  or under 10 % lit; great outside daylight at ≥ 15° and ≥ 50 % lit; `nextGoodTime`: hourly then
+  10-minute search over 30 days, great first, else good outside daylight). The fallback-to-good
+  test uses a real case found by search: 66° S 140° E from 2026-12-09 → 2027-01-01 14:20 UTC.
+- Features: `shared/Panel` + `ComputeBoundary` (one boundary for panels, timeline, moonlight),
+  `panelTitles.ts`, `Tip` / `Term` / `IconButton` (Popover API, 600 ms hover, instant on focus,
+  tap for terms), `terms.ts`, `moonGlow.ts`; `verdict/` (panel + scrub cache);
+  `moon/MoonPanel` (merges the four Moon cards); `place/LocationPanel`; `timeline/TimePanel`;
+  `settings/PanelToggles`, `About`; the timeline renders once and moves between the settings
+  and a dock below the map (`useHostSlot`, `TimelinePlacement`). WeatherCard removed.
+- Bugs, root cause first: the chart stayed wide after Expand → Collapse (grid min-content fed
+  back the SVG's width: `minmax(0, 1fr)`); stale dev-server module (`touch`); label thinning at
+  narrow widths (first label now centred like the rest).
+- /simplify (4 agents): applied the shared panel titles, `IconButton`, Sun in the shared sky,
+  Day-view events reuse, verdict search to core, shared formatters, duplicate CSS (bars,
+  disclosure links, radius, title, dead shadow), no blur on buttons inside glass, rounded
+  moonlight variables, e2e `panelToggle`. Skipped: `contain: inline-size` instead of the
+  `minmax(0, 1fr)` grids (the latter is the general guard against wide children); renaming the
+  panel switches; zod for `parsePanels`; `directionWord` via `compassPoint`; a shared trig helper.
+- /code-review (medium): fixed Timeline and moonlight outside any error boundary; the scrub cache
+  reusing a "good" fallback answer for a later start (now only great answers); the Elevation
+  term inside its label (tap opened the keyboard); focus lost when closing the dock with the
+  settings collapsed (e2e added); "only 5°" for 4.6°. Skipped: `instructions.md` formatting (the
+  user's file); attribution beside elevation and place name (listed for the user); backward
+  scrub cache misses (listed).
+- Numbers: contrast 1271 boxes, lowest 5.87:1 (every drawer, panel and the dock open; the
+  script now hides underlines with the text). Bundle 190 kB JS gz, 6.8 kB CSS. Screenshots
+  `docs/screenshots/refinement/`, no console errors.
+- Final: typecheck ✓, ESLint ✓, Prettier ✓ (except `instructions.md`), unit 438 ✓ (core 100 %),
+  e2e 32 ✓, build ✓.
+
 ## Next step
 
-M3 approved and merged into `main` (not pushed). Next: the UI refinement pass in
-`instructions.md` (user: "please do it everything task NOW"), then M4 (weather + ensemble).
+The UI refinement is one commit on `ui-refinement`. Wait for the user to review it (design
+calls listed under "Open issues"), then merge into `main`. Push only with the user's OK.
+After that: M4 (weather + ensemble).

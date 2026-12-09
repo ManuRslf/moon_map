@@ -68,9 +68,27 @@
   stroke-width: 4px;
 }
 
+/* The Moon now, in the Moon's colour (earthshine is moonrise). */
 .now {
   composes: hairline;
-  stroke: var(--earthshine);
+  stroke: var(--moonlight);
+  stroke-opacity: 0.7;
+}
+
+/* Moonrise and moonset on the horizon, in their map and panel colours, ringed like the dot. */
+.event {
+  stroke: var(--night);
+  stroke-width: 2;
+}
+
+.rise {
+  composes: event;
+  fill: var(--earthshine);
+}
+
+.set {
+  composes: event;
+  fill: var(--dusk);
 }
 
 /* The Moon now: a 10 px dot with a 2 px ring in the surface colour. */

@@ -2,9 +2,9 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useState } from 'react';
 import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
-import controls from '../shared/controls.module.css';
 import { IconLocate, IconMinus, IconPlus } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
+import { IconButton } from '../shared/Tip';
 import styles from './MapControls.module.css';
 
 const LOCATING = 'Finding your location…';
@@ -55,34 +55,23 @@ export function MapControls({ map, elevation }: Props) {
   return (
     <div className={styles.controls}>
       <div className={styles.group}>
-        <button
-          type="button"
-          className={controls.iconButton}
-          aria-label="Zoom in"
-          onClick={() => map.zoomIn()}
-        >
+        <IconButton label="Zoom in" className={styles.button} onClick={() => map.zoomIn()}>
           <IconPlus />
-        </button>
-        <button
-          type="button"
-          className={controls.iconButton}
-          aria-label="Zoom out"
-          onClick={() => map.zoomOut()}
-        >
+        </IconButton>
+        <IconButton label="Zoom out" className={styles.button} onClick={() => map.zoomOut()}>
           <IconMinus />
-        </button>
+        </IconButton>
       </div>
       {canLocate ? (
         <div className={styles.group}>
-          <button
-            type="button"
-            className={controls.iconButton}
-            aria-label="Use my location"
+          <IconButton
+            label="Use my location"
+            className={styles.button}
             disabled={status === LOCATING}
             onClick={locate}
           >
             <IconLocate />
-          </button>
+          </IconButton>
         </div>
       ) : null}
       <span className={styles.north} role="img" aria-label="North is up">

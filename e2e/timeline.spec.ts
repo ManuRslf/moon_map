@@ -4,12 +4,12 @@ import { expect, PARIS, test } from './support';
 test('local time input uses the place zone and flags a DST gap', async ({ page }) => {
   await page.goto(`/?${PARIS}&t=2026-03-28T12:00:00Z&refr=1`);
   await page.getByLabel('Date', { exact: true }).fill('2026-03-29');
-  await page.getByLabel('Time', { exact: true }).fill('02:30');
+  await page.locator('input[name="time"]').fill('02:30');
   await expect(page.getByText(/02:30 doesn't exist on that day in Europe\/Paris/)).toBeVisible();
   await expect(page).toHaveURL(/t=2026-03-29T01%3A30%3A00Z/);
-  await page.getByLabel('Time', { exact: true }).fill('21:30');
+  await page.locator('input[name="time"]').fill('21:30');
   await expect(page).toHaveURL(/t=2026-03-29T19%3A30%3A00Z/);
-  await expect(page.getByText(/In UTC: 2026-03-29 19:30/)).toBeVisible();
+  await expect(page.getByTestId('time-summary')).toHaveText('21:30, Sun 29 Mar 2026');
 });
 
 const slider = (page: Page) => page.getByRole('slider', { name: 'Time on the timeline' });
@@ -49,7 +49,7 @@ test('the spring-forward day is 23 hours long on the slider and the chart', asyn
   await page.keyboard.press('End');
   await expect(time).toHaveAttribute('aria-valuetext', /23:59 local time/);
   await expect(page).toHaveURL(/t=2026-03-29T21%3A59%3A00Z/);
-  await page.getByText('6 hours', { exact: true }).click();
+  await page.getByText('6 h', { exact: true }).click();
   await page.getByRole('button', { name: 'Previous 6 hours' }).click(); // 12:00–18:00
   await page.getByRole('button', { name: 'Previous 6 hours' }).click(); // 06:00–12:00
   await page.getByRole('button', { name: 'Previous 6 hours' }).click(); // 00:00–06:00, 5 hours

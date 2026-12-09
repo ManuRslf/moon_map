@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useAppStore } from '../../app/store';
+import { moonEventsBetween, type MoonEvent } from '../../core/astro/moonEvents';
+import type { Observer } from '../../core/types';
 import {
   adjacentWindowInstant,
   localTicks,
@@ -7,23 +9,25 @@ import {
   type TimeSpan,
 } from '../../core/time/window';
 import { localDayBounds } from '../../core/time/zone';
-import { Card } from '../shared/Card';
-import cardStyles from '../shared/Card.module.css';
 import controls from '../shared/controls.module.css';
 import { formatClock, formatShortDate, formatWeekdayDay } from '../shared/format';
+import { IconChevronLeft, IconChevronRight } from '../shared/icons';
 import { memoizeLast } from '../shared/memoizeLast';
 import { useMoonSky } from '../shared/moonSky';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from '../shared/moonTrack';
-import { AltitudeChart, CHART_HEIGHT } from './AltitudeChart';
+import { IconButton } from '../shared/Tip';
+import { AltitudeChart, CHART_HEIGHT, type ChartEvent } from './AltitudeChart';
 import { AltitudeTable } from './AltitudeTable';
 import { AXIS_GUTTER_REM, type AxisLabel } from './chartGeometry';
-import styles from './TimelineCard.module.css';
+import styles from './Timeline.module.css';
 import { TimeSlider } from './TimeSlider';
 import { useElementWidth } from './useElementWidth';
 
 interface SpanOption {
   /** Also, lower-cased, what screen readers hear after "Previous" / "Next". */
   label: string;
+  /** On the span control, where room is short. */
+  short: string;
   /** Chart sampling: well under a pixel of interpolation error at every width. */
   trackMinutes: number;
   sliderMinutes: number;
@@ -33,16 +37,31 @@ interface SpanOption {
 }
 
 const SPANS: Record<TimeSpan, SpanOption> = {
-  '6h': { label: '6 hours', trackMinutes: 5, sliderMinutes: 1, tableHours: 1, tickHours: 1 },
+  '6h': {
+    label: '6 hours',
+    short: '6 h',
+    trackMinutes: 5,
+    sliderMinutes: 1,
+    tableHours: 1,
+    tickHours: 1,
+  },
   // The day chart shares its track with the sky dial's day path (one cache entry).
   '1d': {
     label: 'Day',
+    short: 'Day',
     trackMinutes: DAY_TRACK_STEP_MINUTES,
     sliderMinutes: 1,
     tableHours: 1,
     tickHours: 3,
   },
-  '7d': { label: 'Week', trackMinutes: 30, sliderMinutes: 10, tableHours: 6, tickHours: 24 },
+  '7d': {
+    label: 'Week',
+    short: 'Week',
+    trackMinutes: 30,
+    sliderMinutes: 10,
+    tableHours: 6,
+    tickHours: 24,
+  },
 };
 
 function windowLabel(span: TimeSpan, start: Date, end: Date, timeZone: string): string {
@@ -60,11 +79,9 @@ function windowLabel(span: TimeSpan, start: Date, end: Date, timeZone: string): 
 function axisLabels(span: TimeSpan, ticks: readonly Date[], endMs: number, timeZone: string) {
   return ticks.map((tick, i): AxisLabel => {
     if (span !== '7d') {
-      return {
-        ms: tick.getTime(),
-        text: formatClock(tick, timeZone),
-        anchor: i === 0 ? 'start' : 'middle',
-      };
+      // Centred, the first one too: it may reach into the gutter's empty bottom corner, and so it
+      // leaves its neighbour room (a start-anchored first label cost the narrow chart its 06:00).
+      return { ms: tick.getTime(), text: formatClock(tick, timeZone), anchor: 'middle' };
     }
     const next = ticks[i + 1]?.getTime() ?? endMs;
     return {
@@ -87,7 +104,22 @@ const axisFor = memoizeLast((span: TimeSpan, startMs: number, endMs: number, tim
   };
 });
 
-function Timeline() {
+/** A 6-hour or week window's Moon events (computed once per window). */
+const windowEvents = memoizeLast(
+  (observer: Observer, startMs: number, endMs: number, refraction: boolean) =>
+    moonEventsBetween(observer, new Date(startMs), new Date(endMs), { refraction }).events,
+);
+
+/** The moonrises and moonsets among a window's events, for the chart's markers. */
+const riseAndSet = memoizeLast((events: readonly MoonEvent[]): ChartEvent[] =>
+  events.flatMap(({ kind, time }) => (kind === 'transit' ? [] : [{ kind, ms: time.getTime() }])),
+);
+
+/**
+ * The Moon's altitude over a 6-hour, 1-day or 1-week window, and the slider that moves time.
+ * Rendered once; the settings or the expanded timeline panel hosts it (see TimelinePlacement).
+ */
+export function Timeline() {
   const [span, setSpan] = useState<TimeSpan>('1d');
   const [chartRef, width] = useElementWidth<HTMLDivElement>();
   // The label column is measured from a rem-sized probe, so it follows the reader's font size.
@@ -95,7 +127,7 @@ function Timeline() {
   const observer = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
   const refraction = useAppStore((s) => s.refraction);
-  const { timeZone, position } = useMoonSky();
+  const { timeZone, position, day } = useMoonSky();
   const option = SPANS[span];
 
   const { start, end } = timeWindow(instant, span, timeZone);
@@ -103,6 +135,10 @@ function Timeline() {
   const endMs = end.getTime();
   const track = cachedMoonTrack(observer, startMs, endMs, option.trackMinutes, refraction);
   const axis = axisFor(span, startMs, endMs, timeZone);
+  // The Day window is the shared sky's local day, whose events are already computed.
+  const events = riseAndSet(
+    span === '1d' ? day.events : windowEvents(observer, startMs, endMs, refraction),
+  );
   const setInstant = (next: Date) => useAppStore.getState().setInstant(next);
   // A click on the chart's last sample (the window end) stays on the window's last step.
   const pick = (time: Date) =>
@@ -121,9 +157,10 @@ function Timeline() {
                   name="timeline-span"
                   value={value}
                   checked={span === value}
+                  aria-label={SPANS[value].label}
                   onChange={() => setSpan(value)}
                 />
-                {SPANS[value].label}
+                {SPANS[value].short}
               </label>
             ))}
           </div>
@@ -132,27 +169,25 @@ function Timeline() {
           {windowLabel(span, start, end, timeZone)}
         </p>
         <div className={styles.nav}>
-          <button
-            type="button"
-            className={controls.secondary}
+          <IconButton
+            label={`Previous ${option.label.toLowerCase()}`}
             onClick={() => setInstant(adjacentWindowInstant(instant, span, -1, timeZone))}
           >
-            Previous<span className="visually-hidden"> {option.label.toLowerCase()}</span>
-          </button>
+            <IconChevronLeft />
+          </IconButton>
           <button
             type="button"
-            className={controls.secondary}
+            className={controls.button}
             onClick={() => useAppStore.getState().setInstantToNow()}
           >
             Now
           </button>
-          <button
-            type="button"
-            className={controls.secondary}
+          <IconButton
+            label={`Next ${option.label.toLowerCase()}`}
             onClick={() => setInstant(adjacentWindowInstant(instant, span, 1, timeZone))}
           >
-            Next<span className="visually-hidden"> {option.label.toLowerCase()}</span>
-          </button>
+            <IconChevronRight />
+          </IconButton>
         </div>
       </div>
       <div ref={chartRef} className={styles.chart} style={{ height: CHART_HEIGHT }}>
@@ -164,6 +199,8 @@ function Timeline() {
             startMs={startMs}
             endMs={endMs}
             track={track}
+            events={events}
+            eventLabels={span !== '7d'}
             timeZone={timeZone}
             instantMs={instant.getTime()}
             altitudeDeg={position.altitudeDeg}
@@ -182,10 +219,6 @@ function Timeline() {
         timeZone={timeZone}
         altitudeDeg={position.altitudeDeg}
       />
-      <p className={cardStyles.note}>
-        Local time in {timeZone}. Cloud cover joins this chart once the weather forecast is
-        connected.
-      </p>
       <AltitudeTable
         observer={observer}
         startMs={startMs}
@@ -196,14 +229,5 @@ function Timeline() {
         withDay={span === '7d'}
       />
     </>
-  );
-}
-
-/** The Moon's altitude over a 6-hour, 1-day or 1-week window, and the slider that moves time. */
-export function TimelineCard({ className }: { className?: string | undefined }) {
-  return (
-    <Card headingId="timeline-heading" heading="Timeline" className={className}>
-      <Timeline />
-    </Card>
   );
 }

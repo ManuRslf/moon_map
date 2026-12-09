@@ -24,7 +24,7 @@
 }
 
 .now {
-  composes: secondary from '../shared/controls.module.css';
+  composes: button from '../shared/controls.module.css';
 }
 
 .zone {

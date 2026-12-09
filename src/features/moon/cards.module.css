@@ -1,4 +1,50 @@
-/* Shared by the Moon cards. Values: 28 px; secondary values: 20 px. */
+/* The Moon panel. Values: 28 px; secondary values: 20 px. */
+
+/*
+ * One column in a narrow panel; side by side once the panel is wide enough (its own width, not
+ * the window's: the panel sits in different columns at different widths).
+ */
+.grid {
+  display: grid;
+  grid-template-areas: 'where' 'phase' 'distance' 'events';
+  gap: var(--space-3);
+}
+
+@container panel (min-width: 34rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-areas: 'where phase' 'where distance' 'events events';
+    column-gap: var(--space-4);
+  }
+}
+
+.where {
+  grid-area: where;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.eventsBlock {
+  grid-area: events;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.allDay {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* RA/Dec and phase angle: on demand. */
+.more {
+  composes: disclosure from '../shared/controls.module.css';
+}
+
+.more dl {
+  padding-bottom: var(--space-1);
+}
+
 .value {
   margin: 0;
   font-size: var(--text-xl);
@@ -49,21 +95,9 @@
   letter-spacing: 0;
 }
 
-.up,
-.down {
-  margin: 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--moonlight);
-  font-weight: 500;
-}
-
-.down {
-  border-left-color: var(--regolith);
-  border-left-style: dashed;
-}
-
-/* Phase: the text drops under the disk when the card is narrow. */
+/* Phase: the text drops under the disk when the panel is narrow. */
 .phase {
+  grid-area: phase;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -75,21 +109,9 @@
   width: 4.5rem;
 }
 
-/* Label–value pairs (distance card). */
-.pairs {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-}
-
-.pairs dt {
-  color: var(--regolith);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.pairs dd {
-  margin: 0;
+/* Distance and size. */
+.distance {
+  grid-area: distance;
 }
 
 /* Rise, transit, set: left to right in time order, each with its map colour. */

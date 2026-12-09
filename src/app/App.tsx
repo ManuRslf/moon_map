@@ -1,24 +1,31 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MapPanel } from '../features/map2d/MapPanel';
-import { DistanceCard } from '../features/moon/DistanceCard';
-import { EventsCard } from '../features/moon/EventsCard';
-import { PhaseCard } from '../features/moon/PhaseCard';
-import { PositionCard } from '../features/moon/PositionCard';
+import { MoonPanel } from '../features/moon/MoonPanel';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
+import { LocationPanel } from '../features/place/LocationPanel';
 import { PlaceSearch } from '../features/place/PlaceSearch';
+import { About } from '../features/settings/About';
+import { PanelToggles } from '../features/settings/PanelToggles';
 import { ViewOptions } from '../features/settings/ViewOptions';
+import { ComputeBoundary } from '../features/shared/ComputeBoundary';
+import { IconClose } from '../features/shared/icons';
 import { lookUpElevation } from '../features/shared/lookUpElevation';
+import { IconButton } from '../features/shared/Tip';
 import { DateTimePicker } from '../features/timeline/DateTimePicker';
-import { TimelineCard } from '../features/timeline/TimelineCard';
-import { WeatherCard } from '../features/weather/WeatherCard';
+import { Timeline } from '../features/timeline/Timeline';
+import { TimePanel } from '../features/timeline/TimePanel';
+import { VerdictPanel } from '../features/verdict/VerdictPanel';
 import styles from './App.module.css';
 import { MoonBackdrop } from './MoonBackdrop';
+import { MoonLight } from './MoonLight';
 import { services } from './services';
 import { SettingsPanel } from './SettingsPanel';
 import { SettingsSheet } from './SettingsSheet';
 import { useAppStore } from './store';
+import { TimelineDock, TimelineSection } from './TimelinePlacement';
 import { useIsTabletUp } from './useIsTabletUp';
+import { useTimelineExpanded } from './useTimelineExpanded';
 import { useUrlSync } from './useUrlSync';
 
 function Notices() {
@@ -33,13 +40,9 @@ function Notices() {
           </p>
         ))}
       </div>
-      <button
-        type="button"
-        className={styles.dismiss}
-        onClick={() => useAppStore.getState().dismissNotices()}
-      >
-        Dismiss
-      </button>
+      <IconButton label="Dismiss" onClick={() => useAppStore.getState().dismissNotices()}>
+        <IconClose />
+      </IconButton>
     </div>
   );
 }
@@ -54,27 +57,42 @@ function MapRegion({ children }: { children: ReactNode }) {
   );
 }
 
-const settings = (
-  <>
-    <PlaceSearch geocoder={services.geocoder} elevation={services.elevation} />
-    <CoordinatesForm elevation={services.elevation} />
-    <DateTimePicker />
-    <ViewOptions />
-    <p className={styles.credit}>Moon image: NASA’s Scientific Visualization Studio.</p>
-  </>
-);
+/** A node rendered into once by a portal, then moved between hosts (see useHostSlot). */
+function createHost(className: string | undefined) {
+  return () => {
+    const host = document.createElement('div');
+    host.className = className ?? '';
+    return host;
+  };
+}
 
-function createSettingsHost(): HTMLDivElement {
-  const host = document.createElement('div');
-  host.className = styles.settings ?? '';
-  return host;
+/** Everything the settings panel (or the phone sheet) holds, in order of use. */
+function Settings({ timelineHost }: { timelineHost: HTMLElement }) {
+  return (
+    <>
+      <div className={styles.place}>
+        <PlaceSearch geocoder={services.geocoder} elevation={services.elevation} />
+        <CoordinatesForm elevation={services.elevation} />
+      </div>
+      <DateTimePicker />
+      <TimelineSection host={timelineHost} />
+      <PanelToggles />
+      <div className={styles.drawers}>
+        <ViewOptions />
+        <About />
+      </div>
+    </>
+  );
 }
 
 export function App() {
   useUrlSync();
   const tabletUp = useIsTabletUp();
-  // The settings render once, here, into a node the panel or the sheet hosts: see useSettingsSlot.
-  const [settingsHost] = useState(createSettingsHost);
+  const timelineExpanded = useTimelineExpanded();
+  // The settings and the timeline each render once, into a node that moves between the places
+  // that show them (panel or sheet; settings or the expanded panel): see useHostSlot.
+  const [settingsHost] = useState(createHost(styles.settings));
+  const [timelineHost] = useState(createHost(styles.timeline));
 
   useEffect(() => {
     // A shared link with coordinates but no elevation: look it up once on load.
@@ -83,7 +101,16 @@ export function App() {
 
   return (
     <div className={styles.shell}>
-      {createPortal(settings, settingsHost)}
+      {createPortal(<Settings timelineHost={timelineHost} />, settingsHost)}
+      {createPortal(
+        <ComputeBoundary>
+          <Timeline />
+        </ComputeBoundary>,
+        timelineHost,
+      )}
+      <ComputeBoundary fallback={null}>
+        <MoonLight />
+      </ComputeBoundary>
       <MoonBackdrop />
       <a href="#results" className="skip-link">
         Skip to results
@@ -95,33 +122,21 @@ export function App() {
           {tabletUp ? <SettingsPanel host={settingsHost} /> : null}
           <MapPanel elevation={services.elevation} />
         </MapRegion>
+        {timelineExpanded ? <TimelineDock host={timelineHost} /> : null}
         <section
           id="results"
-          className={styles.cards}
+          className={styles.panels}
           tabIndex={-1}
           aria-label="The Moon from here"
         >
-          <PositionCard className={styles.position} />
-          <PhaseCard className={styles.phase} />
-          <EventsCard className={styles.events} />
-          <DistanceCard className={styles.distance} />
-          <WeatherCard className={styles.weather} />
-          <TimelineCard className={styles.timeline} />
+          <VerdictPanel className={styles.verdict} />
+          <MoonPanel className={styles.moon} />
+          <div className={styles.side}>
+            <LocationPanel />
+            <TimePanel />
+          </div>
         </section>
       </main>
-      <footer className={styles.footer}>
-        <p>
-          Moon positions computed in your browser with{' '}
-          <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a>, checked against
-          JPL Horizons. Place search by <a href="https://photon.komoot.io/">Photon</a>, data ©{' '}
-          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Map:{' '}
-          <a href="https://openfreemap.org/">OpenFreeMap</a>,{' '}
-          <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, rendered with{' '}
-          <a href="https://maplibre.org/">MapLibre</a>. Elevation: Copernicus DEM GLO-90 via{' '}
-          <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Moon image:{' '}
-          <a href="https://svs.gsfc.nasa.gov/5587">NASA’s Scientific Visualization Studio</a>.
-        </p>
-      </footer>
       {tabletUp ? null : <SettingsSheet host={settingsHost} />}
     </div>
   );

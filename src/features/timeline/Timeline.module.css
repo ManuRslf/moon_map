@@ -1,18 +1,19 @@
+/* One row when wide; in the settings panel the span control takes a row of its own. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-1) 12px;
 }
 
 .spans {
   composes: group from '../shared/controls.module.css';
-  flex: 1 1 16rem;
-  max-width: 22rem;
+  flex: 1 1 14rem;
+  max-width: 20rem;
 }
 
 .window {
-  flex: 1 1 10rem;
+  flex: 1 1 8rem;
   margin: 0;
   font-weight: 600;
 }
@@ -30,25 +31,13 @@
 
 .nav {
   display: flex;
-  flex: 1 1 16rem;
-  max-width: 24rem;
+  flex: none;
+  gap: var(--space-half);
   margin-inline-start: auto;
-  flex-wrap: wrap;
-  gap: var(--space-1);
 }
 
-.nav button {
-  flex: 1 1 auto;
-}
-
-.table summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--target);
-  color: var(--earthshine-strong);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
+.table {
+  composes: disclosure from '../shared/controls.module.css';
 }
 
 .table table {

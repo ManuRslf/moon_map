@@ -20,10 +20,6 @@
   min-width: 0;
 }
 
-.button {
-  composes: button from '../shared/controls.module.css';
-}
-
 .status {
   composes: hint from '../shared/controls.module.css';
 }

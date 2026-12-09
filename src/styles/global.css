@@ -14,6 +14,9 @@
   --line-strong: rgb(255 255 255 / 0.24);
   --field: rgb(5 7 13 / 0.45); /* inputs on glass */
   --solid: #171d30; /* small solid surfaces: legend, map controls, mobile bar */
+  --solid-raised: #252c44; /* a hovered button: opaque */
+  --glass-control: rgb(255 255 255 / 0.08); /* buttons: translucent */
+  --glass-control-blur: blur(12px);
 
   /* Glass (GlassPanel). Text contrast is checked against the brightest backdrop pixel. */
   --glass-fill: rgb(15 20 35 / 0.55); /* cards, over the darkened photo */

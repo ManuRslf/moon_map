@@ -1,17 +1,23 @@
 import { moonPosition, type MoonPosition } from '../../core/astro/moon';
 import { moonEventsBetween, type MoonDayEvents } from '../../core/astro/moonEvents';
 import { moonIllumination, type MoonIllumination } from '../../core/astro/phase';
+import { sunAltitude } from '../../core/astro/sun';
 import type { TrackPoint } from '../../core/astro/track';
 import type { Observer } from '../../core/types';
 import { localDayBounds } from '../../core/time/zone';
 import { memoizeLast } from './memoizeLast';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from './moonTrack';
 
-/** Everything the UI shows about the Moon for the current observer, instant and settings. */
+/**
+ * Everything the UI shows about the Moon for the current observer, instant and settings, and the
+ * Sun's altitude (day or night).
+ */
 export interface MoonSky {
   timeZone: string;
   position: MoonPosition;
   illumination: MoonIllumination;
+  /** The Sun's geometric altitude: whether it is day, twilight or night. */
+  sunAltitudeDeg: number;
   /** Rise / transit / set during the observer's local day containing the instant. */
   day: MoonDayEvents;
   /** The Moon's path across the sky over that same local day. */
@@ -19,7 +25,7 @@ export interface MoonSky {
 }
 
 // The day's events are ~0.5–1 ms of searches and depend only on which local day it is, so they
-// get their own memo; position and illumination are cheap (tens of µs).
+// get their own memo; position, illumination and the Sun are cheap (tens of µs).
 const dayEvents = memoizeLast(
   (observer: Observer, startMs: number, endMs: number, refraction: boolean) =>
     moonEventsBetween(observer, new Date(startMs), new Date(endMs), { refraction }),
@@ -36,6 +42,7 @@ export const moonSkyAt = memoizeLast(
       timeZone,
       position: moonPosition(observer, instant, { refraction }),
       illumination: moonIllumination(observer, instant),
+      sunAltitudeDeg: sunAltitude(observer, instant),
       day: dayEvents(observer, start.getTime(), end.getTime(), refraction),
       dayPath: cachedMoonTrack(
         observer,

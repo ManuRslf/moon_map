@@ -1,0 +1,13 @@
+.clock {
+  display: grid;
+  margin: 0;
+}
+
+.time {
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+
+.date {
+  font-weight: 500;
+}

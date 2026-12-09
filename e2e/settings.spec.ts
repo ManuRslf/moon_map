@@ -4,8 +4,10 @@ import {
   expect,
   mapRegion,
   markerOffsetFromCentre,
+  openDrawer,
+  panelToggle,
   PARIS,
-  placeHeading,
+  placeName,
   test,
 } from './support';
 
@@ -63,6 +65,7 @@ test('collapsing the panel during a recentre still ends with the observer centre
 test('typed settings survive switching between the panel and the phone sheet', async ({ page }) => {
   await page.goto(PARIS_EVENING);
   await page.getByRole('searchbox', { name: 'Find a place' }).fill('Lyon');
+  await openDrawer(page, 'Manual location');
   await page.getByRole('textbox', { name: 'Latitude' }).fill('45.76');
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -82,19 +85,24 @@ test('units switch distances and elevations, and are remembered on this device',
   page,
 }) => {
   await page.goto(PARIS_EVENING);
+  await openDrawer(page, 'Manual location');
+  await openDrawer(page, 'Display');
   const elevation = page.getByRole('textbox', { name: 'Elevation' });
   await expect(elevation).toHaveValue('35');
-  await expect(page.getByRole('article', { name: 'Distance and size' })).toContainText(' km');
+  await expect(page.getByTestId('distance')).toContainText(' km');
 
   await page.getByText('mi, ft', { exact: true }).click();
   await expect(elevation).toHaveValue('115');
-  await expect(page.getByRole('article', { name: 'Distance and size' })).toContainText(' mi');
-  await expect(placeHeading(page)).toHaveText('Paris');
-  await expect(page.getByText('Seen from 115 ft above sea level', { exact: false })).toBeVisible();
+  await expect(page.getByTestId('distance')).toContainText(' mi');
+  await expect(placeName(page)).toHaveText('Paris');
+  await panelToggle(page, 'Location').click();
+  await expect(page.getByTestId('elevation')).toHaveText('115 ft');
   // The link stays in metres: units are a personal preference, not shared state.
   await expect(page).toHaveURL(/elev=35/);
 
   await page.reload();
+  await openDrawer(page, 'Manual location');
+  await openDrawer(page, 'Display');
   await expect(page.getByRole('textbox', { name: 'Elevation' })).toHaveValue('115');
   await expect(page.getByRole('radio', { name: 'mi, ft' })).toBeChecked();
 });
@@ -130,6 +138,6 @@ test.describe('with location access', () => {
     await expect(page).toHaveURL(/lat=45\.8326/);
     await expect(page).toHaveURL(/lon=6\.8652/);
     await expect(page).toHaveURL(new RegExp(`elev=${ELEVATION_M}`));
-    await expect(placeHeading(page)).toHaveText('45.8326°, 6.8652°');
+    await expect(placeName(page)).toHaveText('45.8326° N, 6.8652° E');
   });
 });

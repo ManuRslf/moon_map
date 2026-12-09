@@ -1,13 +1,13 @@
 import { Component, type ReactNode } from 'react';
 import { useAppStore } from '../../app/store';
-import styles from './Card.module.css';
-import { GlassPanel } from './GlassPanel';
+import styles from './Panel.module.css';
 
 const COMPUTE_FAILED = "Couldn't compute this for that place and time. Try another date or place.";
 
 interface BoundaryProps {
   /** The computation's inputs: the boundary forgets a failure when they change. */
   inputs: string;
+  fallback: ReactNode;
   children: ReactNode;
 }
 
@@ -17,10 +17,10 @@ interface BoundaryState {
 }
 
 /**
- * Resets on new inputs instead of remounting (a `key` would replace the whole card subtree on
- * every time step, losing focus and any drag in progress).
+ * Resets on new inputs instead of remounting (a `key` would replace the whole subtree on every
+ * time step, losing focus and any drag in progress).
  */
-class CardBoundary extends Component<BoundaryProps, BoundaryState> {
+class InputsBoundary extends Component<BoundaryProps, BoundaryState> {
   override state: BoundaryState = { failed: false, inputs: this.props.inputs };
 
   static getDerivedStateFromProps(
@@ -35,40 +35,28 @@ class CardBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   override render() {
-    return this.state.failed ? (
-      <p className={styles.error}>{COMPUTE_FAILED}</p>
-    ) : (
-      this.props.children
-    );
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
-interface Props {
-  headingId: string;
-  heading: ReactNode;
-  className?: string | undefined;
-  children: ReactNode;
-}
-
 /**
- * A glass card with its heading. The content renders inside an error boundary that starts over
- * whenever the place, time or refraction change, so one failed computation never sticks.
+ * Keeps a failed Moon computation to its own part of the page: shows `fallback` (by default a
+ * short message) instead, and tries again whenever the place, time or refraction change.
  */
-export function Card({ headingId, heading, className, children }: Props) {
+export function ComputeBoundary({
+  fallback = <p className={styles.error}>{COMPUTE_FAILED}</p>,
+  children,
+}: {
+  fallback?: ReactNode;
+  children: ReactNode;
+}) {
   const { latitude, longitude, elevationM } = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
   const refraction = useAppStore((s) => s.refraction);
   const inputs = `${latitude},${longitude},${elevationM},${instant.getTime()},${refraction}`;
   return (
-    <GlassPanel
-      as="article"
-      aria-labelledby={headingId}
-      className={className ? `${styles.card} ${className}` : styles.card}
-    >
-      <h2 id={headingId} className={styles.heading}>
-        {heading}
-      </h2>
-      <CardBoundary inputs={inputs}>{children}</CardBoundary>
-    </GlassPanel>
+    <InputsBoundary inputs={inputs} fallback={fallback}>
+      {children}
+    </InputsBoundary>
   );
 }

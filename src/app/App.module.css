@@ -21,43 +21,33 @@
 }
 
 /*
- * Bottom 40 %: the cards. They may grow (the page scrolls) but never clip their text. The
- * timeline takes a full row on wide screens: more pixels per minute for the slider.
+ * Below the map: the verdict across the top, the Moon panel, and a side column for Location and
+ * Time (collapsed by default, so their headers stack neatly). Panels grow; the page scrolls.
  */
-.cards {
+.panels {
   display: grid;
   grid-template-areas:
-    'position phase distance weather'
-    'position events events weather'
-    'timeline timeline timeline timeline';
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+    'verdict verdict'
+    'moon side';
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
   gap: var(--gutter);
-  min-height: calc(40dvh - 2 * var(--gutter));
   scroll-margin-top: var(--gutter);
 }
 
-.position {
-  grid-area: position;
+.verdict {
+  grid-area: verdict;
 }
 
-.phase {
-  grid-area: phase;
+.moon {
+  grid-area: moon;
 }
 
-.distance {
-  grid-area: distance;
-}
-
-.weather {
-  grid-area: weather;
-}
-
-.events {
-  grid-area: events;
-}
-
-.timeline {
-  grid-area: timeline;
+.side {
+  grid-area: side;
+  display: grid;
+  gap: var(--gutter);
+  min-width: 0;
 }
 
 .notices {
@@ -81,60 +71,30 @@
   margin: 0;
 }
 
-.dismiss {
-  composes: secondary from '../features/shared/controls.module.css';
-  flex: none;
-}
-
 /* The settings content, hosted by the panel or the sheet. */
 .settings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
-.credit {
-  margin: 0;
-  color: var(--regolith);
-  font-size: var(--text-xs);
+/* The search and its Manual location drawer belong together. */
+.place,
+.drawers {
+  display: grid;
+  gap: var(--space-1);
 }
 
-/* Small, so solid: the credits stay legible over the brightest part of the photo. */
-.footer {
-  justify-self: start;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-control);
-  background: var(--solid);
-  color: var(--regolith);
-  font-size: var(--text-xs);
-}
-
-.footer p {
-  max-width: 80ch;
-  margin: 0;
-}
-
-/* Small desktop: three columns, so values keep their size. */
-@media (max-width: 1279px) {
-  .cards {
-    grid-template-areas:
-      'position phase distance'
-      'position events events'
-      'weather timeline timeline';
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-/* Tablet: two columns of cards. */
-@media (max-width: 1023px) {
-  .cards {
-    grid-template-areas:
-      'position phase'
-      'position distance'
-      'events events'
-      'weather weather'
-      'timeline timeline';
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+/*
+ * The timeline's content, hosted by the settings or the expanded timeline panel. The column is the
+ * container's width, never the chart's: otherwise a chart drawn wide (expanded) would hold the
+ * column wide after moving back into the narrow settings, and be measured and drawn wide again.
+ */
+.timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 /* Phone: one scrolling column in reading order; room at the bottom for the settings bar. */
@@ -147,14 +107,12 @@
     height: auto;
   }
 
-  .cards {
-    grid-template-areas: none;
+  .panels {
+    grid-template-areas:
+      'verdict'
+      'moon'
+      'side';
     grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-  }
-
-  .cards > * {
-    grid-area: auto;
   }
 
   .notices {

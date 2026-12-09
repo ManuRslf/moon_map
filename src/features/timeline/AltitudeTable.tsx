@@ -3,7 +3,7 @@ import { moonPosition } from '../../core/astro/moon';
 import { localTicks } from '../../core/time/window';
 import type { Observer } from '../../core/types';
 import { formatAltitude, formatBearing, formatClock, formatWeekdayDay } from '../shared/format';
-import styles from './TimelineCard.module.css';
+import styles from './Timeline.module.css';
 
 interface Props {
   observer: Observer;

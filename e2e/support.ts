@@ -78,9 +78,19 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-/** The position card's heading: the place name, or the coordinates when there is none. */
-export function placeHeading(page: Page): Locator {
-  return page.locator('#moon-heading');
+/** The collapsed Location panel's summary: the place name, or the coordinates when there is none. */
+export function placeName(page: Page): Locator {
+  return page.getByTestId('location-summary');
+}
+
+/** A result panel's header button ("Location Paris" while collapsed): opens and collapses it. */
+export function panelToggle(page: Page, title: string): Locator {
+  return page.getByRole('button', { name: new RegExp(`^${title}`) });
+}
+
+/** Opens a settings drawer ("Manual location", "Display", "About"); they start closed. */
+export async function openDrawer(page: Page, name: string): Promise<void> {
+  await page.locator('summary', { hasText: name }).click();
 }
 
 export function mapRegion(page: Page): Locator {
