@@ -11,7 +11,9 @@ import {
   formatLocalDate,
   formatPercent,
   formatRa,
+  formatShortDate,
   formatUtcOffset,
+  formatWeekdayDay,
   phaseLabel,
 } from './format';
 
@@ -67,6 +69,14 @@ describe('format', () => {
     expect(formatLocalDate(new Date('2026-12-23T23:30:00Z'), 'Asia/Tokyo')).toBe(
       'Thursday 24 December 2026',
     );
+  });
+
+  it('formats short dates and chart day labels in the given zone', () => {
+    const t = new Date('2026-12-08T12:00:00Z'); // Wednesday 01:00 in Auckland
+    expect(formatShortDate(t, 'Europe/Paris')).toBe('Tue 8 Dec 2026');
+    expect(formatShortDate(t, 'Pacific/Auckland')).toBe('Wed 9 Dec 2026');
+    expect(formatWeekdayDay(t, 'Europe/Paris')).toBe('Tue 8');
+    expect(formatWeekdayDay(t, 'Pacific/Auckland')).toBe('Wed 9');
   });
 
   it('formats UTC offsets', () => {

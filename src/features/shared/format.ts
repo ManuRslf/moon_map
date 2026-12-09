@@ -88,6 +88,8 @@ export function formatPercent(fraction: number): string {
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>();
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
+const shortDateFormats = new Map<string, Intl.DateTimeFormat>();
+const weekdayDayFormats = new Map<string, Intl.DateTimeFormat>();
 
 function cachedFormat(
   cache: Map<string, Intl.DateTimeFormat>,
@@ -121,6 +123,25 @@ export function formatLocalDate(instant: Date, timeZone: string): string {
   })
     .format(instant)
     .replace(',', '');
+}
+
+/** "Tue 8 Dec 2026" in `timeZone`. */
+export function formatShortDate(instant: Date, timeZone: string): string {
+  return cachedFormat(shortDateFormats, timeZone, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+    .format(instant)
+    .replace(',', '');
+}
+
+/** "Tue 8" in `timeZone`: a day on the week chart. */
+export function formatWeekdayDay(instant: Date, timeZone: string): string {
+  return cachedFormat(weekdayDayFormats, timeZone, { weekday: 'short', day: 'numeric' }).format(
+    instant,
+  );
 }
 
 /** "UTC+1", "UTC+5:30", "UTC−3", "UTC"; historical local mean time keeps its seconds. */

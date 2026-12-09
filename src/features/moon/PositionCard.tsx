@@ -23,7 +23,7 @@ function PositionDetails() {
   const elevationM = useAppStore((s) => s.observer.elevationM);
   const elevationKnown = useAppStore((s) => s.elevationKnown);
   const units = useAppStore((s) => s.units);
-  const { timeZone, position, day } = useMoonSky();
+  const { timeZone, position, day, dayPath } = useMoonSky();
   const { altitudeDeg, azimuthDeg } = position;
   const above = altitudeDeg > 0;
   const offset = formatUtcOffset(instantToWallTime(instant, timeZone).offsetMinutes);
@@ -48,7 +48,12 @@ function PositionDetails() {
             </dd>
           </div>
         </dl>
-        <SkyDial altitudeDeg={altitudeDeg} azimuthDeg={azimuthDeg} events={day.events} />
+        <SkyDial
+          altitudeDeg={altitudeDeg}
+          azimuthDeg={azimuthDeg}
+          events={day.events}
+          path={dayPath}
+        />
       </div>
       <p className={above ? styles.up : styles.down} data-testid="horizon-state">
         {above ? 'The Moon is above the horizon.' : 'The Moon is below the horizon.'}

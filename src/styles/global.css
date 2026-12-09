@@ -114,7 +114,15 @@ button {
   touch-action: manipulation;
 }
 
-input:not([type='checkbox'], [type='radio']) {
+/* Text-like fields only (opt in): other input types keep their own look. */
+input:is(
+  :not([type]),
+  [type='text'],
+  [type='search'],
+  [type='number'],
+  [type='date'],
+  [type='time']
+) {
   min-height: var(--target);
   padding: var(--space-1) 12px;
   border: 1px solid var(--line-strong);

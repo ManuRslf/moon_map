@@ -1,0 +1,81 @@
+.chart {
+  display: block;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* Solid 1 px rules, snapped to the pixel grid. */
+.hairline {
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+/* Recessive structure: one step off the surface. */
+.grid {
+  composes: hairline;
+  stroke: var(--line);
+}
+
+/* The horizon, and the hover crosshair. */
+.horizon {
+  composes: hairline;
+  stroke: var(--regolith);
+}
+
+.label {
+  fill: var(--regolith);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Altitude labels: right-aligned in the gutter, centred on their line. */
+.axisLabel {
+  composes: label;
+  dominant-baseline: central;
+  text-anchor: end;
+}
+
+.area {
+  fill: var(--moonlight);
+  fill-opacity: 0.1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--moonlight);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* Below the horizon: dashed and dimmer, like the map's Moon line. */
+.lineBelow {
+  composes: line;
+  stroke-dasharray: 4 4;
+  stroke-opacity: 0.55;
+}
+
+.readout {
+  fill: var(--moonlight);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--night);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+
+.now {
+  composes: hairline;
+  stroke: var(--earthshine);
+}
+
+/* The Moon now: a 10 px dot with a 2 px ring in the surface colour. */
+.dot {
+  fill: var(--moonlight);
+  stroke: var(--night);
+  stroke-width: 2;
+}

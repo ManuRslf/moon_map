@@ -95,7 +95,7 @@ Screenshots at 1440×900, 1024×768 and 390×844, settings open and collapsed:
    pressed; the position stays in the browser) and a north mark (the map is always north-up).
 5. **Units**: "km, m" or "mi, ft". Remembered on this device, not put in the link.
 6. **Not built yet**, shown honestly: 3D view, buildings and clouds layers (disabled, with the
-   reason), weather and timeline cards (empty state).
+   reason), the weather card (empty state).
 7. **Readability**: text contrast was measured on real screenshots against the brightest
    backdrop pixel behind each text: all ≥ 4.5:1 (lowest 5.6:1). Without `backdrop-filter`, or with
    `prefers-reduced-transparency`, panels are solid. Reduced motion: no slide or fade.
@@ -106,6 +106,40 @@ Panning speed with the glass panel open could not be measured meaningfully in he
 
 Initial bundle: 181 kB JS gzipped, 5 kB CSS. Inter (variable, latin): 73 kB; only the subsets a
 page needs are downloaded. Background: 25 kB (AVIF, 1920 px) to 48 kB (WebP, 2560 px).
+
+## Demo (M3: time slider and sky path)
+
+Screenshots: [docs/screenshots/M3/](docs/screenshots/M3/). Design (not yet approved, built while
+the user was away) and plan: [docs/plans/M3-design.md](docs/plans/M3-design.md),
+[docs/plans/M3-plan.md](docs/plans/M3-plan.md).
+
+1. Open
+   `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1` and scroll to
+   **Timeline** (full width on wide screens).
+2. **The chart**: the Moon's altitude over the local day. It is solid above the horizon and
+   dashed below, as on the map. The dot and the blue line are the current moment, at the exact
+   altitude shown in the position card. Hover to read any time; click to go there.
+3. **The slider** moves the app's moment. Every card, the sky dial and the map follow, and the
+   link updates when you stop. With the keyboard: arrows step one minute, Page Up/Down make
+   bigger jumps, Home/End go to the window's first and last minute.
+4. **6 hours / Day / Week**:
+   - 6 hours: local blocks 00–06, 06–12, 12–18 and 18–24;
+   - Day: midnight to midnight;
+   - Week: Monday to Sunday.
+
+   **Previous / Next** keep the local time of day (21:30 stays 21:30 across a clock change).
+   **Now** returns to the present.
+
+5. **Clock changes**: open `t=2026-03-29T12:00:00Z`. The day is 23 hours long: the slider ends at
+   23:59, and the axis skips 02:00.
+6. **Sky path**: the position card's dial now draws the Moon's path across the sky for the day.
+   It is clipped at the horizon; the compass letters sit just outside the rim.
+7. **Show as a table**: the same altitudes and azimuths, every hour (every 6 hours for a week).
+8. Cloud cover joins the chart with the weather forecast (M4).
+
+Cost of one slider step: about 1.4 ms of React work (median, production build). The map's
+repaint is on top of that; headless Chromium renders it in software, so judge the feel on a real
+laptop.
 
 ## Scripts
 

@@ -12,22 +12,23 @@ decisions made along the way, open issues, next step. Update it after every task
 
 ## Current status
 
-**Milestone:** M1 — scaffold, core Moon calculations, Horizons tests, minimal UI.
-**Execution:** native (main session), user said "start now" (2026-12-08).
+**Milestone:** M3 (time slider + sky path), built on the branch `m3-time-slider`, merged and
+not pushed. M1, M2 and the glass redesign are on `main` (the redesign commit ea4e4b2 and the
+breakpoint fix 8bb91f4 are local only: push needs the user's OK).
+**Execution:** native, while the user was away ("by continue i mean continue the milestone",
+2026-12-09). The user approved the whole of M3 on 2026-12-09.
 
-| Task (M1-plan.md)                                 | Status |
-| ------------------------------------------------- | ------ |
-| Design doc + plan                                 | done   |
-| 1 Scaffold & tooling                              | done   |
-| 2 Horizons fixtures                               | done   |
-| 3 moonPosition + compassPoint                     | done   |
-| 4 moonIllumination                                | done   |
-| 5 Time zones / wall time                          | done   |
-| 6 Rise / transit / set                            | done   |
-| 7 Providers (cache, Photon, Open-Meteo elevation) | done   |
-| 8 App state + URL sync                            | done   |
-| 9 UI                                              | done   |
-| 10 E2E, browser check, review, commit + push      | done   |
+| M3 task (M3-plan.md)                         | Status         |
+| -------------------------------------------- | -------------- |
+| Design doc + plan                            | done, approved |
+| 1 core `moonTrack` (TDD)                     | done           |
+| 2 core time windows, neighbours, ticks (TDD) | done           |
+| 3 track cache + `MoonSky.dayPath`            | done           |
+| 4 sky dial path                              | done           |
+| 5 chart geometry                             | done           |
+| 6 Timeline card (chart, slider, nav, table)  | done           |
+| 7 URL debounce, card reset, e2e, screenshots | done           |
+| /simplify, /code-review, README, commit      | done           |
 
 ## Decisions log (beyond the approved proposal)
 
@@ -118,6 +119,10 @@ decisions made along the way, open issues, next step. Update it after every task
 
 - Context7 needs `/mcp` authorization; new session needed for plugin skills to appear.
 - Open-Meteo free API is non-commercial only (matters for M7).
+- Push: ea4e4b2 + 8bb91f4 on `main`, and the `m3-time-slider` branch, wait for the user's OK.
+- fps / scrub smoothness must be checked on a real laptop (headless is software GL).
+- `@types/geojson` question from the redesign still open.
+- `instructions.md` is the user's file: never reformatted, never committed.
 
 ## M2 log
 
@@ -229,8 +234,40 @@ decisions made along the way, open issues, next step. Update it after every task
 - Final: typecheck ✓, ESLint ✓, Prettier ✓ (except the user's `instructions.md`), unit 381 ✓,
   e2e 21 ✓, build ✓. One commit, not pushed (push not part of this brief: ask the user).
 
+## M3 log
+
+- 2026-12-09: the user said "by continue i mean continue the milestone" and was away, so no
+  questions. Design and plan written as Claude's calls (marked _(my call)_), on a branch.
+- Core (test-first, 100 % coverage):
+  - `core/astro/track.ts` `moonTrack(observer, start, end, stepMinutes, {refraction})`, at most
+    5000 samples, the last sample on `end`;
+  - `core/time/window.ts` `timeWindow` (6 h blocks at local 0/6/12/18, day, Monday-aligned
+    week), `adjacentWindowInstant` (wall-clock shift, keeps the local time), `localTicks`
+    (each day's real start is its 00:00 tick, so a midnight gap gives 01:00);
+  - `core/time/zone.ts` exports `toZoned`, `fromZoned`, `resolveWallTime`.
+  - Test zones: Paris (23 h / 25 h days), Santiago (midnight gap), Athens, Lord Howe (30 min
+    shift), Auckland.
+- Features: `shared/moonTrack.ts` (10-entry LRU), `shared/memoizeLast.ts`,
+  `timeline/AltitudeChart` (SVG, gutter labels, clip-split solid/dashed line, hover crosshair,
+  click to pick), `TimeSlider` (native range, minutes since window start), `AltitudeTable`
+  (`<details>`, computed only while open), `chartGeometry.ts`, `useElementWidth.ts`. The sky
+  dial draws the day's path, clipped to the horizon; letters outside the rim.
+- Layout: timeline is a full-width third row at ≥ 1280 px; Weather spans two rows.
+- Bugs fixed with root cause first: Santiago weekly ticks missing 01:00; uneven label thinning;
+  slider losing focus on every step (card boundary remounted via `key`; now
+  `getDerivedStateFromProps`, test confirmed failing on the old code).
+- Contrast fixes: y labels to a gutter, dial letters outside the rim (a mask erased the path at
+  rise and set), footer solid (pre-existing 2.2:1 over the photo, never measured before).
+- /simplify (4 agents): applied all but a shared `MINUTE_MS`.
+- /code-review (medium): 8 findings, all fixed (right-edge click jumping a window, e2e confirmed
+  failing without the clamp; slider `max` = whole window; floor offsets; URL flush on
+  `pagehide`; stale hover; tables on local ticks; rem gutter; elevation in card inputs).
+- Numbers: one slider step ≈ 1.3–1.4 ms React work (median, p95 1.9 ms, production build).
+  Contrast 1388 boxes, lowest 5.61:1. Screenshots `docs/screenshots/M3/`, no console errors.
+- Final: typecheck ✓, ESLint ✓, Prettier ✓ (except `instructions.md`), unit 412 ✓ (core cov
+  100 %), e2e 27 ✓, build ✓. One commit on `m3-time-slider`, not pushed, not merged.
+
 ## Next step
 
-Glass redesign committed locally, awaiting the user's review of the screenshots and an fps check
-on a real laptop. Push only when the user says so. Then M3 (time slider + sky path): the
-timeline card and the sky dial are the slots for it.
+M3 approved and merged into `main` (not pushed). Next: the UI refinement pass in
+`instructions.md` (user: "please do it everything task NOW"), then M4 (weather + ensemble).

@@ -1,7 +1,7 @@
 .dial {
   flex: none;
-  width: 7.5rem;
-  height: 7.5rem;
+  width: 8.625rem; /* 138 px: one px per viewBox unit */
+  height: 8.625rem;
 }
 
 .sky {
@@ -29,6 +29,15 @@
   font-weight: 500;
   text-anchor: middle;
   dominant-baseline: central;
+}
+
+.path {
+  fill: none;
+  stroke: var(--moonlight);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.6;
+  stroke-width: 1.5;
 }
 
 .rise,

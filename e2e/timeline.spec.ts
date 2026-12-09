@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, PARIS, test } from './support';
 
 test('local time input uses the place zone and flags a DST gap', async ({ page }) => {
@@ -9,4 +10,91 @@ test('local time input uses the place zone and flags a DST gap', async ({ page }
   await page.getByLabel('Time', { exact: true }).fill('21:30');
   await expect(page).toHaveURL(/t=2026-03-29T19%3A30%3A00Z/);
   await expect(page.getByText(/In UTC: 2026-03-29 19:30/)).toBeVisible();
+});
+
+const slider = (page: Page) => page.getByRole('slider', { name: 'Time on the timeline' });
+const SATURDAY = `/?${PARIS}&t=2026-03-28T12:00:00Z&refr=1`;
+
+test('the slider scrubs the time in the place zone and keeps focus', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'warning') warnings.push(msg.text());
+  });
+  await page.goto(SATURDAY);
+  const time = slider(page);
+  await expect(time).toHaveAttribute('aria-valuetext', /13:00 local time\. Moon .* horizon\./);
+  const altitude = page.getByTestId('altitude');
+  const before = await altitude.textContent();
+
+  await time.focus();
+  await page.keyboard.press('End');
+  await expect(page).toHaveURL(/t=2026-03-28T22%3A59%3A00Z/);
+  await expect(altitude).not.toHaveText(before ?? '');
+  await page.keyboard.press('Home');
+  await expect(page).toHaveURL(/t=2026-03-27T23%3A00%3A00Z/);
+
+  // Every step re-renders every card: the slider must stay the same, focused element.
+  for (let i = 0; i < 210; i += 1) await page.keyboard.press('ArrowRight');
+  await expect(time).toBeFocused();
+  await expect(time).toHaveAttribute('aria-valuetext', /03:30 local time/);
+  await expect(page).toHaveURL(/t=2026-03-28T02%3A30%3A00Z/);
+  expect(warnings.filter((w) => /throttl/i.test(w))).toEqual([]);
+});
+
+test('the spring-forward day is 23 hours long on the slider and the chart', async ({ page }) => {
+  await page.goto(`/?${PARIS}&t=2026-03-29T12:00:00Z&refr=1`);
+  const time = slider(page);
+  await expect(time).toHaveAttribute('max', '1380'); // 23 hours of minutes
+  await time.focus();
+  await page.keyboard.press('End');
+  await expect(time).toHaveAttribute('aria-valuetext', /23:59 local time/);
+  await expect(page).toHaveURL(/t=2026-03-29T21%3A59%3A00Z/);
+  await page.getByText('6 hours', { exact: true }).click();
+  await page.getByRole('button', { name: 'Previous 6 hours' }).click(); // 12:00–18:00
+  await page.getByRole('button', { name: 'Previous 6 hours' }).click(); // 06:00–12:00
+  await page.getByRole('button', { name: 'Previous 6 hours' }).click(); // 00:00–06:00, 5 hours
+  await expect(page.getByTestId('timeline-window')).toHaveText('Sun 29 Mar 2026, 00:00 to 06:00');
+  const labels = await page.getByTestId('altitude-chart').locator('text').allTextContents();
+  expect(labels).toContain('03:00');
+  expect(labels).not.toContain('02:00');
+});
+
+test('the week view steps a week at a time, keeping the local time', async ({ page }) => {
+  await page.goto(SATURDAY);
+  await page.getByText('Week', { exact: true }).click();
+  const windowLabel = page.getByTestId('timeline-window');
+  await expect(windowLabel).toHaveText('Mon 23 Mar 2026 to Sun 29 Mar 2026');
+  await page.getByRole('button', { name: 'Next week' }).click();
+  // Saturday 13:00 CET → Saturday 13:00 CEST, a week (minus the skipped hour) later.
+  await expect(page).toHaveURL(/t=2026-04-04T11%3A00%3A00Z/);
+  await expect(windowLabel).toHaveText('Mon 30 Mar 2026 to Sun 5 Apr 2026');
+  await page.getByRole('button', { name: 'Previous week' }).click();
+  await expect(page).toHaveURL(/t=2026-03-28T12%3A00%3A00Z/);
+});
+
+test('clicking the chart sets the time, and the table lists the day', async ({ page }) => {
+  await page.goto(SATURDAY);
+  const chart = page.getByTestId('altitude-chart');
+  await chart.scrollIntoViewIfNeeded();
+  const chartBox = await chart.boundingBox();
+  const noon = await chart.locator('text', { hasText: '12:00' }).boundingBox();
+  if (!chartBox || !noon) throw new Error('chart not laid out');
+  // Straight above the 12:00 axis label.
+  await chart.click({ position: { x: noon.x + noon.width / 2 - chartBox.x, y: 40 } });
+  await expect(slider(page)).toHaveAttribute('aria-valuetext', /12:00 local time/);
+  await expect(page).toHaveURL(/t=2026-03-28T11%3A00%3A00Z/);
+  // The plot's right edge is the window's end: a click there stays on the same day.
+  await chart.click({ position: { x: chartBox.width - 4, y: 40 } });
+  await expect(slider(page)).toHaveAttribute('aria-valuetext', /Saturday 28 March 2026, 23:59/);
+
+  await page.getByText('Show as a table').click();
+  const rows = page.getByRole('row');
+  await expect(rows).toHaveCount(25); // header + 24 hours
+  await expect(rows.nth(1).getByRole('rowheader')).toHaveText('00:00');
+});
+
+test('the sky dial draws the Moon path for the day', async ({ page }) => {
+  await page.goto(SATURDAY);
+  const points = await page.getByTestId('sky-path').getAttribute('points');
+  expect(points?.trim().split(/\s+/).length ?? 0).toBeGreaterThanOrEqual(10);
 });

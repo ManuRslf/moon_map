@@ -5,10 +5,32 @@ import { GlassPanel } from './GlassPanel';
 
 const COMPUTE_FAILED = "Couldn't compute this for that place and time. Try another date or place.";
 
-class CardBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
+interface BoundaryProps {
+  /** The computation's inputs: the boundary forgets a failure when they change. */
+  inputs: string;
+  children: ReactNode;
+}
 
-  static getDerivedStateFromError(): { failed: boolean } {
+interface BoundaryState {
+  failed: boolean;
+  inputs: string;
+}
+
+/**
+ * Resets on new inputs instead of remounting (a `key` would replace the whole card subtree on
+ * every time step, losing focus and any drag in progress).
+ */
+class CardBoundary extends Component<BoundaryProps, BoundaryState> {
+  override state: BoundaryState = { failed: false, inputs: this.props.inputs };
+
+  static getDerivedStateFromProps(
+    props: BoundaryProps,
+    state: BoundaryState,
+  ): Partial<BoundaryState> | null {
+    return props.inputs === state.inputs ? null : { failed: false, inputs: props.inputs };
+  }
+
+  static getDerivedStateFromError(): Partial<BoundaryState> {
     return { failed: true };
   }
 
@@ -33,10 +55,10 @@ interface Props {
  * whenever the place, time or refraction change, so one failed computation never sticks.
  */
 export function Card({ headingId, heading, className, children }: Props) {
-  const { latitude, longitude } = useAppStore((s) => s.observer);
+  const { latitude, longitude, elevationM } = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
   const refraction = useAppStore((s) => s.refraction);
-  const inputs = `${latitude},${longitude},${instant.getTime()},${refraction}`;
+  const inputs = `${latitude},${longitude},${elevationM},${instant.getTime()},${refraction}`;
   return (
     <GlassPanel
       as="article"
@@ -46,7 +68,7 @@ export function Card({ headingId, heading, className, children }: Props) {
       <h2 id={headingId} className={styles.heading}>
         {heading}
       </h2>
-      <CardBoundary key={inputs}>{children}</CardBoundary>
+      <CardBoundary inputs={inputs}>{children}</CardBoundary>
     </GlassPanel>
   );
 }

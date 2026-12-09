@@ -20,12 +20,16 @@
   min-height: 20rem;
 }
 
-/* Bottom 40 %: the cards. They may grow (the page scrolls) but never clip their text. */
+/*
+ * Bottom 40 %: the cards. They may grow (the page scrolls) but never clip their text. The
+ * timeline takes a full row on wide screens: more pixels per minute for the slider.
+ */
 .cards {
   display: grid;
   grid-template-areas:
     'position phase distance weather'
-    'position events events timeline';
+    'position events events weather'
+    'timeline timeline timeline timeline';
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
   gap: var(--gutter);
   min-height: calc(40dvh - 2 * var(--gutter));
@@ -94,7 +98,12 @@
   font-size: var(--text-xs);
 }
 
+/* Small, so solid: the credits stay legible over the brightest part of the photo. */
 .footer {
+  justify-self: start;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--solid);
   color: var(--regolith);
   font-size: var(--text-xs);
 }
@@ -122,7 +131,8 @@
       'position phase'
       'position distance'
       'events events'
-      'weather timeline';
+      'weather weather'
+      'timeline timeline';
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

@@ -1,0 +1,51 @@
+/* The thumb is --thumb-size wide (set from the chart geometry), so its centre stays over the axis. */
+.slider {
+  display: block;
+  width: 100%;
+  height: var(--target);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+}
+
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+}
+
+.slider::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  margin-top: calc((4px - var(--thumb-size)) / 2);
+  border: 2px solid var(--night);
+  border-radius: 50%;
+  background: var(--moonlight);
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border: 2px solid var(--night);
+  border-radius: 50%;
+  background: var(--moonlight);
+}
+
+.slider:hover::-webkit-slider-thumb {
+  background: var(--earthshine-strong);
+}
+
+.slider:hover::-moz-range-thumb {
+  background: var(--earthshine-strong);
+}

@@ -2,6 +2,12 @@ import { useEffect } from 'react';
 import { useAppStore, type AppStore } from './store';
 import { serializeUrlState } from './urlState';
 
+/**
+ * Quiet time before the address bar catches up. Dragging the time slider changes the state many
+ * times a second, and browsers rate-limit `history.replaceState`.
+ */
+const URL_DEBOUNCE_MS = 250;
+
 /** Mirrors the shareable state into the address bar (replaceState: no history spam). */
 export function useUrlSync(): void {
   useEffect(() => {
@@ -12,6 +18,26 @@ export function useUrlSync(): void {
       }
     };
     write(useAppStore.getState());
-    return useAppStore.subscribe(write);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Write a pending update now (leaving the page, unmounting): never drop the last change.
+    const flush = () => {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      write(useAppStore.getState());
+    };
+    const unsubscribe = useAppStore.subscribe(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = undefined;
+        write(useAppStore.getState());
+      }, URL_DEBOUNCE_MS);
+    });
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      unsubscribe();
+      flush();
+    };
   }, []);
 }

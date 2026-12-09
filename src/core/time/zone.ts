@@ -30,8 +30,26 @@ export function timeZoneAt(latitude: number, longitude: number): string {
   return tzLookup(latitude, longitude);
 }
 
-function toZoned(instant: Date, timeZone: string): Temporal.ZonedDateTime {
+/** `instant` as a Temporal zoned date-time in `timeZone` (core-internal helper). */
+export function toZoned(instant: Date, timeZone: string): Temporal.ZonedDateTime {
   return Temporal.Instant.fromEpochMilliseconds(instant.getTime()).toZonedDateTimeISO(timeZone);
+}
+
+/** A Temporal zoned date-time as a JS Date (core-internal helper). */
+export function fromZoned(zoned: Temporal.ZonedDateTime): Date {
+  return new Date(zoned.epochMilliseconds);
+}
+
+/**
+ * The app's one rule for wall times that don't map to exactly one instant (core-internal):
+ * 'compatible' = the earlier of a repeated time, a skipped time shifted forward by the gap
+ * (RFC 5545).
+ */
+export function resolveWallTime(
+  wall: Temporal.PlainDateTime,
+  timeZone: string,
+): Temporal.ZonedDateTime {
+  return wall.toZonedDateTime(timeZone, { disambiguation: 'compatible' });
 }
 
 export function wallTimeToInstant(
@@ -41,15 +59,14 @@ export function wallTimeToInstant(
   const local = Temporal.PlainDateTime.from(wall, { overflow: 'reject' });
   const earlier = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' });
   const later = local.toZonedDateTime(timeZone, { disambiguation: 'later' });
-  // 'compatible' = earlier for repeated times, shifted forward for skipped times (RFC 5545).
-  const chosen = local.toZonedDateTime(timeZone, { disambiguation: 'compatible' });
+  const chosen = resolveWallTime(local, timeZone);
 
   let resolution: WallTimeResolution = 'exact';
   if (earlier.epochMilliseconds !== later.epochMilliseconds) {
     const existsAsWritten = Temporal.PlainDateTime.compare(chosen.toPlainDateTime(), local) === 0;
     resolution = existsAsWritten ? 'ambiguous-earlier-chosen' : 'nonexistent-shifted-forward';
   }
-  return { instant: new Date(chosen.epochMilliseconds), resolution };
+  return { instant: fromZoned(chosen), resolution };
 }
 
 export function instantToWallTime(
@@ -71,5 +88,5 @@ export function instantToWallTime(
 export function localDayBounds(instant: Date, timeZone: string): { start: Date; end: Date } {
   const start = toZoned(instant, timeZone).startOfDay();
   const end = start.add({ days: 1 }).startOfDay();
-  return { start: new Date(start.epochMilliseconds), end: new Date(end.epochMilliseconds) };
+  return { start: fromZoned(start), end: fromZoned(end) };
 }
