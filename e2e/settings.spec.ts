@@ -60,6 +60,24 @@ test('collapsing the panel during a recentre still ends with the observer centre
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 });
 
+test('typed settings survive switching between the panel and the phone sheet', async ({ page }) => {
+  await page.goto(PARIS_EVENING);
+  await page.getByRole('searchbox', { name: 'Find a place' }).fill('Lyon');
+  await page.getByRole('textbox', { name: 'Latitude' }).fill('45.76');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Settings' });
+  await expect(sheet.getByRole('searchbox', { name: 'Find a place' })).toHaveValue('Lyon');
+  await expect(sheet.getByRole('textbox', { name: 'Latitude' })).toHaveValue('45.76');
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const panel = page.getByRole('complementary', { name: 'Settings' });
+  await expect(panel.getByRole('searchbox', { name: 'Find a place' })).toHaveValue('Lyon');
+  await expect(panel.getByRole('textbox', { name: 'Latitude' })).toHaveValue('45.76');
+});
+
 test('units switch distances and elevations, and are remembered on this device', async ({
   page,
 }) => {

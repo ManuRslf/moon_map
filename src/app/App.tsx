@@ -1,4 +1,5 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { MapPanel } from '../features/map2d/MapPanel';
 import { DistanceCard } from '../features/moon/DistanceCard';
 import { EventsCard } from '../features/moon/EventsCard';
@@ -63,9 +64,17 @@ const settings = (
   </>
 );
 
+function createSettingsHost(): HTMLDivElement {
+  const host = document.createElement('div');
+  host.className = styles.settings ?? '';
+  return host;
+}
+
 export function App() {
   useUrlSync();
   const tabletUp = useIsTabletUp();
+  // The settings render once, here, into a node the panel or the sheet hosts: see useSettingsSlot.
+  const [settingsHost] = useState(createSettingsHost);
 
   useEffect(() => {
     // A shared link with coordinates but no elevation: look it up once on load.
@@ -74,6 +83,7 @@ export function App() {
 
   return (
     <div className={styles.shell}>
+      {createPortal(settings, settingsHost)}
       <MoonBackdrop />
       <a href="#results" className="skip-link">
         Skip to results
@@ -82,7 +92,7 @@ export function App() {
       <main className={styles.main}>
         <MapRegion>
           <Notices />
-          {tabletUp ? <SettingsPanel>{settings}</SettingsPanel> : null}
+          {tabletUp ? <SettingsPanel host={settingsHost} /> : null}
           <MapPanel elevation={services.elevation} />
         </MapRegion>
         <section
@@ -112,7 +122,7 @@ export function App() {
           <a href="https://svs.gsfc.nasa.gov/5587">NASA’s Scientific Visualization Studio</a>.
         </p>
       </footer>
-      {tabletUp ? null : <SettingsSheet>{settings}</SettingsSheet>}
+      {tabletUp ? null : <SettingsSheet host={settingsHost} />}
     </div>
   );
 }

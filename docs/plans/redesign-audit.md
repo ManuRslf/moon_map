@@ -10,6 +10,8 @@ Rules: `web-design-guidelines` skill (pinned upstream commit 434b7f9). Files: ev
 - No `preconnect` to the tile host → added for tiles.openfreemap.org (index.html).
 - Coordinates form showed its error but left focus on the button → focuses the first invalid field.
 - Numbers could wrap away from their units → no-break space in distances and elevations.
+- Crossing the 768 px breakpoint (panel ↔ sheet) remounted the settings and lost typed text →
+  the settings render once through a portal that the panel or sheet hosts (`useSettingsSlot`).
 
 ## Passes
 
@@ -53,10 +55,6 @@ personal preference.
 src/main.tsx:3 - no `<link rel="preload">` for the font. Vite hashes the file name, so a preload
 needs a build plugin. Fontsource uses `font-display: swap`, so text renders at once in the
 fallback font.
-
-src/app/App.tsx:56 - crossing the 768 px breakpoint remounts the settings (panel ↔ sheet). Typed
-search text and results are lost when that happens. It is rare (rotation or resize); place and
-time live in the store and are kept.
 
 src/features/shared/format.ts:27 - angles are formatted with `toFixed`, not `Intl.NumberFormat`.
 The UI is English-only (en-GB); dates and large numbers already use `Intl`.

@@ -1,9 +1,10 @@
-import { Activity, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import controls from '../features/shared/controls.module.css';
 import { GlassPanel } from '../features/shared/GlassPanel';
 import { IconClock, IconPanelClose, IconPanelOpen, IconSearch } from '../features/shared/icons';
 import styles from './SettingsPanel.module.css';
 import { useAppStore } from './store';
+import { useSettingsSlot } from './useSettingsSlot';
 
 const PANEL_ID = 'settings-panel';
 const RAIL_SHORTCUTS = [
@@ -12,15 +13,17 @@ const RAIL_SHORTCUTS = [
 ] as const;
 
 /**
- * Settings floating over the left of the map (≥ 768 px), collapsible to an icon rail. The panel
- * stays mounted while collapsed (Activity keeps typed text). Its right edge is reported to the
- * store, and the map pads its camera by it, so the observer is never hidden behind it.
+ * Settings floating over the left of the map (≥ 768 px), collapsible to an icon rail. Collapsing
+ * only hides the panel, so typed text stays. Its right edge is reported to the store, and the map
+ * pads its camera by it, so the observer is never hidden behind it. `host` holds the settings
+ * themselves (see useSettingsSlot).
  */
-export function SettingsPanel({ children }: { children: ReactNode }) {
+export function SettingsPanel({ host }: { host: HTMLElement }) {
   // Open by default on desktop, collapsed on tablets where it would cover most of the map.
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const aside = useRef<HTMLElement>(null);
   const focusNext = useRef<string | null>(null);
+  const slot = useSettingsSlot(host);
 
   useLayoutEffect(() => {
     const element = aside.current;
@@ -81,25 +84,23 @@ export function SettingsPanel({ children }: { children: ReactNode }) {
           ))}
         </GlassPanel>
       )}
-      <Activity mode={open ? 'visible' : 'hidden'}>
-        <GlassPanel id={PANEL_ID} variant="overlay" className={styles.panel}>
-          <div className={styles.header}>
-            <h2 className={styles.title}>Settings</h2>
-            <button
-              id="settings-collapse"
-              type="button"
-              className={controls.iconButton}
-              aria-label="Collapse settings"
-              aria-expanded="true"
-              aria-controls={PANEL_ID}
-              onClick={collapse}
-            >
-              <IconPanelClose />
-            </button>
-          </div>
-          <div className={styles.body}>{children}</div>
-        </GlassPanel>
-      </Activity>
+      <GlassPanel id={PANEL_ID} variant="overlay" className={styles.panel} hidden={!open}>
+        <div className={styles.header}>
+          <h2 className={styles.title}>Settings</h2>
+          <button
+            id="settings-collapse"
+            type="button"
+            className={controls.iconButton}
+            aria-label="Collapse settings"
+            aria-expanded="true"
+            aria-controls={PANEL_ID}
+            onClick={collapse}
+          >
+            <IconPanelClose />
+          </button>
+        </div>
+        <div ref={slot} className={styles.body} />
+      </GlassPanel>
     </aside>
   );
 }

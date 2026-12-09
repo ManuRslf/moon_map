@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import controls from '../features/shared/controls.module.css';
 import { formatClock } from '../features/shared/format';
 import { GlassPanel } from '../features/shared/GlassPanel';
@@ -6,13 +6,16 @@ import { IconClose } from '../features/shared/icons';
 import { useTimeZone } from '../features/shared/useTimeZone';
 import styles from './SettingsSheet.module.css';
 import { useAppStore } from './store';
+import { useSettingsSlot } from './useSettingsSlot';
 
 /**
  * Phones (< 768 px): a solid bar fixed to the bottom keeps the place and time in view and opens
- * the settings as a modal bottom sheet (<dialog>: focus trap, Esc, inert page behind).
+ * the settings as a modal bottom sheet (<dialog>: focus trap, Esc, inert page behind). `host`
+ * holds the settings themselves (see useSettingsSlot).
  */
-export function SettingsSheet({ children }: { children: ReactNode }) {
+export function SettingsSheet({ host }: { host: HTMLElement }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const slot = useSettingsSlot(host);
   const placeName = useAppStore((s) => s.placeName);
   const { latitude, longitude } = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
@@ -68,7 +71,7 @@ export function SettingsSheet({ children }: { children: ReactNode }) {
               <IconClose />
             </button>
           </div>
-          <div className={styles.body}>{children}</div>
+          <div ref={slot} className={styles.body} />
         </GlassPanel>
       </dialog>
     </>

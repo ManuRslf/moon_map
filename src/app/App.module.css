@@ -82,6 +82,12 @@
   flex: none;
 }
 
+/* The settings content, hosted by the panel or the sheet. */
+.settings {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .credit {
   margin: 0;
   color: var(--regolith);

@@ -220,7 +220,10 @@ decisions made along the way, open issues, next step. Update it after every task
   - negative elevations ("below sea level", U+2212 minus sign);
   - a feet rounding hint.
 
-  Skipped: the settings remount when crossing 768 px (listed in the audit).
+  Fixed on 2026-12-09 after the user's "fix bug": the settings remounted when crossing 768 px. They
+  now render once through a portal into a node that `SettingsPanel` or `SettingsSheet` hosts
+  (`app/useSettingsSlot.ts`). `<Activity>` was replaced by `hidden`. The e2e test was confirmed
+  failing on the old code.
 
 - Audit: `docs/plans/redesign-audit.md`. Screenshots: `docs/screenshots/redesign/`.
 - Final: typecheck ✓, ESLint ✓, Prettier ✓ (except the user's `instructions.md`), unit 381 ✓,
