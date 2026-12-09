@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
+import { MapPanel } from '../features/map2d/MapPanel';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
-import { lookUpElevation } from '../features/place/lookUpElevation';
+import { lookUpElevation } from '../features/shared/lookUpElevation';
 import { PlaceSearch } from '../features/place/PlaceSearch';
 import { MoonResults } from '../features/moon/MoonResults';
 import { DateTimePicker } from '../features/timeline/DateTimePicker';
@@ -56,18 +57,23 @@ export function App() {
           <CoordinatesForm elevation={services.elevation} />
           <DateTimePicker />
         </section>
-        <section id="results" className={styles.results} tabIndex={-1}>
-          <MoonResults />
-        </section>
+        <div className={styles.view}>
+          <MapPanel elevation={services.elevation} />
+          <section id="results" className={styles.results} tabIndex={-1}>
+            <MoonResults />
+          </section>
+        </div>
       </main>
       <footer className={styles.footer}>
         <p>
           Moon positions computed in your browser with{' '}
           <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a>, checked against
           JPL Horizons. Place search by <a href="https://photon.komoot.io/">Photon</a>, data ©{' '}
-          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
-          Elevation: Copernicus DEM GLO-90 via <a href="https://open-meteo.com/">Open-Meteo.com</a>{' '}
-          (CC BY 4.0).
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Map:{' '}
+          <a href="https://openfreemap.org/">OpenFreeMap</a>,{' '}
+          <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, rendered with{' '}
+          <a href="https://maplibre.org/">MapLibre</a>. Elevation: Copernicus DEM GLO-90 via{' '}
+          <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
         </p>
       </footer>
     </div>

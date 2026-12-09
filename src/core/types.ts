@@ -1,9 +1,13 @@
-/** A point on the Earth's surface from which the sky is observed. */
-export interface Observer {
+/** A position on the WGS-84 ellipsoid, degrees. */
+export interface GeoPoint {
   /** Geodetic latitude in degrees, north positive, [-90, 90]. */
   latitude: number;
-  /** Longitude in degrees, east positive, [-180, 180]. */
+  /** Longitude in degrees, east positive; [-180, 180] unless stated (paths may unroll it). */
   longitude: number;
+}
+
+/** A point on the Earth's surface from which the sky is observed. */
+export interface Observer extends GeoPoint {
   /** Height above mean sea level in metres. */
   elevationM: number;
 }

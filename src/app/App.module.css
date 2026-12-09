@@ -29,7 +29,7 @@
 
 .main {
   display: grid;
-  grid-template-columns: minmax(18rem, 24rem) 1fr;
+  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-5);
 }
@@ -40,6 +40,12 @@
   padding: var(--space-4);
   border-radius: 10px;
   background: var(--color-panel);
+}
+
+.view {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
 }
 
 .results {
@@ -79,10 +85,10 @@
 
 @media (max-width: 52rem) {
   .main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .results {
+  .view {
     order: -1;
   }
 }

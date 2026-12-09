@@ -1,5 +1,7 @@
+import type { MoonEventKind } from '../../core/astro/moonEvents';
 import type { PhaseName } from '../../core/astro/phase';
 import { normalizeAngle } from '../../core/geo/angles';
+import { compassPoint } from '../../core/geo/compass';
 
 const MINUS = '−';
 
@@ -7,6 +9,17 @@ function sign(value: number, rounded: string): string {
   if (Number(rounded) === 0) return '';
   return value < 0 ? MINUS : '+';
 }
+
+/** "123.4° SE" — azimuth with its 16-wind compass point. */
+export function formatBearing(azimuthDeg: number): string {
+  return `${formatDegrees(azimuthDeg)} ${compassPoint(azimuthDeg)}`;
+}
+
+export const EVENT_NAMES: Record<MoonEventKind, string> = {
+  rise: 'Moonrise',
+  transit: 'Highest (transit)',
+  set: 'Moonset',
+};
 
 /** "128.6°" — azimuth-style angle normalised to [0, 360). */
 export function formatDegrees(value: number, digits = 1): string {

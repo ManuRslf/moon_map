@@ -11,18 +11,27 @@ const DEFAULT_PLACE: Pick<UrlState, 'observer' | 'elevationKnown' | 'placeName'>
 export type ElevationStatus =
   { state: 'idle' } | { state: 'loading' } | { state: 'error'; message: string };
 
+/** Who moved the observer: the map itself, or anything else (search, form, link). */
+export type ObserverSource = 'map' | 'other';
+
 export interface AppStore extends UrlState {
   /** Messages about things the app corrected (e.g. bad URL params). */
   notices: string[];
   elevationStatus: ElevationStatus;
   /**
+   * Counts observer moves that did not come from the map (search, form, link): the map recentres
+   * on each one, even when it picks the same place again, and never after its own clicks.
+   */
+  externalMoves: number;
+  /**
    * Move the observer (rounded to URL precision); clears any elevation lookup status. Pass
-   * `elevationKnown: false` when `observer.elevationM` is a placeholder awaiting a lookup.
+   * `elevationKnown: false` when `observer.elevationM` is a placeholder awaiting a lookup, and
+   * `source: 'map'` when the map set it.
    */
   setObserver: (
     observer: Observer,
     placeName: string | null,
-    options?: { elevationKnown: boolean },
+    options?: { elevationKnown?: boolean; source?: ObserverSource },
   ) => void;
   setElevation: (elevationM: number) => void;
   setElevationStatus: (status: ElevationStatus) => void;
@@ -53,13 +62,15 @@ export const useAppStore = create<AppStore>()((set) => ({
   ...initial.state,
   notices: initial.notices,
   elevationStatus: { state: 'idle' },
-  setObserver: (observer, placeName, { elevationKnown } = { elevationKnown: true }) =>
-    set({
+  externalMoves: 0,
+  setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
+    set((s) => ({
       observer: roundObserver(observer),
       elevationKnown,
+      externalMoves: source === 'map' ? s.externalMoves : s.externalMoves + 1,
       placeName,
       elevationStatus: { state: 'idle' },
-    }),
+    })),
   setElevation: (elevationM) =>
     set((s) => ({
       observer: roundObserver({ ...s.observer, elevationM }),

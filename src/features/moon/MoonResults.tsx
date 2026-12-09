@@ -1,12 +1,10 @@
-import { useMemo } from 'react';
 import { useAppStore } from '../../app/store';
-import { moonPosition } from '../../core/astro/moon';
-import { moonEventsBetween, type MoonEvent } from '../../core/astro/moonEvents';
-import { moonIllumination } from '../../core/astro/phase';
+import type { MoonEvent } from '../../core/astro/moonEvents';
 import { compassPoint } from '../../core/geo/compass';
-import { localDayBounds } from '../../core/time/zone';
 import {
+  EVENT_NAMES,
   formatAltitude,
+  formatBearing,
   formatClock,
   formatDec,
   formatDegrees,
@@ -16,44 +14,25 @@ import {
   formatRa,
   phaseLabel,
 } from '../shared/format';
-import { useTimeZone } from '../shared/useTimeZone';
+import { useMoonSky } from '../shared/moonSky';
+import { PhaseDisk } from '../shared/PhaseDisk';
 import styles from './MoonResults.module.css';
-import { PhaseDisk } from './PhaseDisk';
-
-const EVENT_NAMES: Record<MoonEvent['kind'], string> = {
-  rise: 'Moonrise',
-  transit: 'Highest (transit)',
-  set: 'Moonset',
-};
 
 function eventDetail(event: MoonEvent): string {
   if (event.kind === 'transit') {
     const below = event.altitudeDeg < 0 ? ', below the horizon' : '';
     return `altitude ${formatAltitude(event.altitudeDeg)}${below}`;
   }
-  return `azimuth ${formatDegrees(event.azimuthDeg)} ${compassPoint(event.azimuthDeg)}`;
+  return `azimuth ${formatBearing(event.azimuthDeg)}`;
 }
 
 export function MoonResults() {
-  // The store replaces `observer` / `instant` only when they change: stable references.
-  const observer = useAppStore((s) => s.observer);
+  const { latitude, longitude, elevationM } = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
   const refraction = useAppStore((s) => s.refraction);
   const placeName = useAppStore((s) => s.placeName);
   const elevationKnown = useAppStore((s) => s.elevationKnown);
-  const timeZone = useTimeZone();
-  const { latitude, longitude, elevationM } = observer;
-
-  // Position and illumination are cheap (tens of µs); the day's events are ~0.5–1 ms of searches
-  // and only depend on which local day it is, so they are memoised on the day bounds.
-  const position = moonPosition(observer, instant, { refraction });
-  const illumination = moonIllumination(observer, instant);
-  const { start, end } = localDayBounds(instant, timeZone);
-  const [startMs, endMs] = [start.getTime(), end.getTime()];
-  const day = useMemo(
-    () => moonEventsBetween(observer, new Date(startMs), new Date(endMs), { refraction }),
-    [observer, startMs, endMs, refraction],
-  );
+  const { timeZone, position, illumination, day } = useMoonSky();
 
   const above = position.altitudeDeg > 0;
   const phase = phaseLabel(illumination.phaseName);

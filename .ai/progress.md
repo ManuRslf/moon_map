@@ -119,7 +119,77 @@ decisions made along the way, open issues, next step. Update it after every task
 - Context7 needs `/mcp` authorization; new session needed for plugin skills to appear.
 - Open-Meteo free API is non-commercial only (matters for M7).
 
+## M2 log
+
+- 2026-12-09 — Plan approved ("ok go"). Task 1 spike done (spike files deleted):
+  - `maplibre-gl` ^6.21.0, `geographiclib-geodesic` 2.2.0 (exact) installed.
+  - GeographicLib: `import { Geodesic } from 'geographiclib-geodesic'` works as-is in Vitest
+    (Node), under tsconfig.core, and in the Vite bundle — no interop config needed.
+  - MapLibre 6 + Vite 8: official recipe works in build+preview AND dev:
+    `import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'; setWorkerUrl(workerUrl)`
+    - `import 'maplibre-gl/dist/maplibre-gl.css'`. Worker emitted as `assets/maplibre-gl-worker-*.js`
+      (module worker in dev). Headless Chromium (Playwright) has WebGL2 → map renders in e2e.
+  - Attribution control text: "MapLibre | OpenFreeMap © OpenMapTiles Data from OpenStreetMap".
+  - OpenFreeMap `dark` style references a missing sprite image `wood-pattern` → console WARNING
+    (not error). Fix in Task 5: `map.setMissingStyleImageResolver(id => map.addImage(id,
+{width:1,height:1,data:new Uint8Array(4)}))`.
+  - e2e tsconfig has no DOM lib: use string expressions in `page.evaluate`.
+- Task 2 done: `src/core/geo/geodesic.ts` (`geodesicPath`, `geodesicDistanceM`, `GeoPoint`),
+  24 tests incl. 5 GeographicLib reference cases (literals rounded to doubles for ESLint
+  no-loss-of-precision), default segment 10 km, RangeError on bad length/segment. Core cov 100 %.
+  `geodesicPath` copies only lat/lon of the start (an Observer's elevationM must not leak in).
+- Task 3 done: `PhaseDisk` + `lookUpElevation` moved to `features/shared` (git mv);
+  `features/shared/moonSky.ts` = `useMoonSky()` over a module-level last-call memo
+  (`memoizeLast`), day events memoised separately on local-day bounds. Unit + e2e unchanged.
+- Task 4 done: `features/map2d/mapData.ts` (`directionLines`, `toFeatureCollection`,
+  `lineLengthForView`). Deviation: own `DirectionFeatureCollection` type instead of the global
+  `GeoJSON` namespace (`@types/geojson` is transitive only under pnpm; no new package). Tests
+  build `MoonSky` from core directly (store needs `window`). Paris 2026-12-23 labels
+  "Moonset 08:26" / "Moonrise 15:56" CET (Horizons 08:27 / 15:57).
+- Tasks 5–6 done (map UI + layout + e2e). Files in `features/map2d`: `directions.ts` (labels;
+  kept free of GeographicLib so the eager legend stays light), `mapData.ts` (geometry),
+  `mapStyle.ts`, `MapMarker.tsx` (React portal into a MapLibre marker; classes via Marker
+  `className` option, a11y on React children — React Compiler lint forbids mutating the element),
+  `MoonMap.tsx` (lazy), `MapPanel.tsx` (eager: lazy + Suspense + error boundary + legend),
+  `MapLegend.tsx`. Core gained `geodesicDestination`.
+  - Deviation: `lineLengthForView(observer, corners)` → `viewLengths(observer, bounds)` returning
+    `{ lengthM, labelDistanceM }`. Lines go 1.5× past the farthest corner, so their real tips are
+    always off-screen; the phase disk and rise/set labels sit at 70 % of the way to the nearest
+    view edge instead ("visible tip").
+  - `flyTo` non-essential already honours prefers-reduced-motion (checked in MapLibre source) → no
+    own matchMedia. Default attribution control is responsive (compact < 640 px after a move).
+  - Constructor failure reported via `setTimeout` (react-hooks/set-state-in-effect).
+  - e2e: `stubbedApis` routes the OpenFreeMap style to a background-only stub; any other
+    tiles.openfreemap.org request fails the test. `map.spec.ts`: render, click, drag (one elevation
+    lookup per move), search recentres, failing style. Mutation-checked the recentring logic.
+  - Dev mode: first lazy MapLibre load can take > 4 s (on-the-fly transforms); prod is fast.
+- Task 7 done (2026-12-09):
+  - Bundle: initial 520.5 kB / 177.2 kB gz (M1 175); map chunk 1,114 kB / 309.9 kB gz + CSS
+    72 kB + worker 524 kB. Screenshots (headless script against prod preview, real tiles, zero
+    console errors, no horizontal overflow) in `docs/screenshots/M2/`.
+  - Mobile overflow (pre-existing M1 bug, found via M2 screenshots): PlaceSearch input `width: 0`
+    - `minmax(0, 1fr)` tracks in `App.module.css`.
+  - /simplify (4 agents) applied: pure `moonSkyAt` in `shared/moonSkyAt.ts` (test helper calls
+    it; no copy); `GeoPoint` in `core/types.ts` (`Observer extends GeoPoint`); `formatBearing` +
+    `EVENT_NAMES` in format.ts; one `MAP_UNAVAILABLE` message; no `useCallback`, no unused
+    `anchor`; adaptive point spacing (≤ 200 segments). Skipped: rethrow-to-boundary (React 19
+    would log it), `@types/geojson` (needs user approval), memo split / length bucketing
+    (→ M3 slider), colour tokens/CSS composes (glass redesign replaces styling).
+  - /code-review fixed: double-click no longer zooms (click sets observer; same-spot click is a
+    no-op); clicks on markers ignored; only pre-load non-tile errors are fatal, tile errors →
+    "Part of the map couldn't be loaded."; recentre on every external move via store counter
+    `externalMoves` (even same place again); map locked north-up/flat (label placement uses
+    axis-aligned bounds); paths cut at Mercator ±85.05°; core geodesic API in **km** (CLAUDE.md
+    units rule) — `geodesicPath(start, az, lengthKm, {maxSegmentKm})`, `geodesicDestination`,
+    `geodesicDistanceKm`; `maxSegmentKm` must be finite. Skipped: stale map state on Fast
+    Refresh (dev only).
+  - Final: typecheck ✓, ESLint ✓, Prettier ✓ except the user's edited `instructions.md` (left
+    untouched, not committed), unit 370 ✓ (core cov 100 %), build ✓, e2e 16 ✓.
+
 ## Next step
 
-M1 complete and pushed. Waiting for the user before M2 (brainstorming first). Open questions for
-the user: CLAUDE.md wording on refraction toggle vs rise/set, and features importing the store.
+M2 (2D map): scope approved 2026-12-09 (layout, OpenFreeMap `dark`, no reverse geocoding,
+geographiclib-geodesic). Design + plan written: `docs/plans/M2-design.md`, `docs/plans/M2-plan.md`
+— approved. M2 done and committed. NEXT: glass UI redesign (new `instructions.md`) — proposal written in `docs/plans/redesign-proposal.md`, awaiting user approval before any code.
+Note: superpowers/frontend-design plugins are enabled but not loaded in this session (need a new
+session); process followed manually as in M1.

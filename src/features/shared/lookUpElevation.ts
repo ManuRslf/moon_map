@@ -1,6 +1,6 @@
 import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
-import { describeError } from '../shared/describeError';
+import { describeError } from './describeError';
 
 /**
  * Fetch the ground elevation at the current observer and apply it — unless the observer was set

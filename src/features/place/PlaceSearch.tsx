@@ -3,7 +3,7 @@ import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import type { GeocodingProvider, Place } from '../../providers/geocoding/GeocodingProvider';
 import { describeError, isAbort } from '../shared/describeError';
-import { lookUpElevation } from './lookUpElevation';
+import { lookUpElevation } from '../shared/lookUpElevation';
 import styles from './PlaceSearch.module.css';
 
 type SearchState =

@@ -47,6 +47,33 @@ M1 needs no API keys. `.env.example` lists the variables later milestones will u
 6. **Share**: the URL always holds the full state: `lat`, `lon`, `elev` (m), `t` (ISO UTC),
    `refr` (0/1) and `place`. Invalid parameters fall back to defaults and a notice says which ones.
 
+## Demo (M2: 2D map)
+
+1. Open
+   [Paris, 23 Dec 2026, 21:00](http://localhost:5173/?lat=48.8566&lon=2.3522&elev=35&t=2026-12-23T20:00:00Z&place=Paris).
+   The map sits above the results:
+   - The observer is the ring in the middle.
+   - The **solid** line is the direction of the Moon now. It turns **dashed** when the Moon is
+     below the horizon (try 12:00 the same day).
+   - The phase disk sits on that line.
+   - The thin, labelled lines show where the Moon rises (blue) and sets (pink) that local day.
+2. **Move the observer**: click the map, or drag the ring. The heading switches to coordinates,
+   the elevation is looked up again and the URL updates. The map stays where you put it. A place
+   from search, the coordinates form or a link recentres it, even when it is the same place
+   again. Double-click does not zoom, because a click sets the observer. Zoom with the wheel,
+   pinch or `+`/`−`.
+3. **Lines** are geodesics on the WGS-84 ellipsoid (GeographicLib) that start along the
+   topocentric azimuth. They always reach past the edge of the view (at most 5000 km). They stay
+   continuous across the 180° meridian (try Suva, Fiji, zoomed out) and stop at the Mercator
+   edge near the poles.
+4. **Legend**: it repeats every direction as text, e.g. "Moonrise 15:56, 45.5° NE", so the map's
+   content is also available without the map.
+5. **Failures**: without WebGL 2, or if the map style can't load, a short message replaces the
+   map and everything else keeps working. A tile that fails shows a small notice.
+
+The map (MapLibre GL, about 310 kB gzipped plus its worker) loads on demand. The initial bundle
+is 177 kB gzipped (M1: 175 kB).
+
 ## Scripts
 
 | Command                  | What it does                                                            |
@@ -98,7 +125,7 @@ The first `pnpm e2e` needs a Playwright browser: `pnpm exec playwright install c
 src/core/       pure TypeScript: astronomy, time zones, geometry (no DOM, no fetch, no clock)
 src/providers/  geocoding (Photon) and elevation (Open-Meteo): zod-validated, typed errors,
                 TTL cache in memory + IndexedDB
-src/features/   UI per feature: place, timeline, moon
+src/features/   UI per feature: place, timeline, moon, map2d (MapLibre, lazy-loaded)
 src/app/        shell, Zustand store, URL ⇄ store sync, composition root (services.ts)
 e2e/            Playwright smoke specs (external APIs routed to fixtures)
 ```
@@ -113,5 +140,9 @@ and conventions are in [CLAUDE.md](CLAUDE.md). The milestone design and plan are
   validated against [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
 - Place search: [Photon](https://photon.komoot.io) by komoot. Data © [OpenStreetMap
   contributors](https://www.openstreetmap.org/copyright) (ODbL).
+- Map: [OpenFreeMap](https://openfreemap.org) vector tiles, © [OpenMapTiles](https://www.openmaptiles.org),
+  data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), rendered with
+  [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause). Geodesics:
+  [GeographicLib](https://geographiclib.sourceforge.io) by C. F. F. Karney (MIT).
 - Elevation: Copernicus DEM GLO-90 via the [Open-Meteo](https://open-meteo.com) Elevation API
   (CC BY 4.0). The free Open-Meteo API is for non-commercial use.

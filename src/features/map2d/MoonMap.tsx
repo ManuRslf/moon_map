@@ -1,0 +1,214 @@
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import {
+  GPUInitializationError,
+  Map as MapLibreMap,
+  setWorkerUrl,
+  type GeoJSONSource,
+} from 'maplibre-gl';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useAppStore } from '../../app/store';
+import { roundObserver } from '../../app/urlState';
+import { normalizeAngle } from '../../core/geo/angles';
+import type { GeoPoint } from '../../core/types';
+import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
+import { formatPercent, phaseLabel } from '../shared/format';
+import { lookUpElevation } from '../shared/lookUpElevation';
+import { useMoonSky } from '../shared/moonSky';
+import { PhaseDisk } from '../shared/PhaseDisk';
+import { directionLines, toFeatureCollection, viewLengths, type ViewBounds } from './mapData';
+import { MapMarker } from './MapMarker';
+import {
+  DEFAULT_ZOOM,
+  DIRECTION_COLORS,
+  DIRECTION_LAYERS,
+  DIRECTIONS_SOURCE,
+  MAP_UNAVAILABLE,
+  STYLE_URL,
+} from './mapStyle';
+import styles from './MoonMap.module.css';
+
+setWorkerUrl(workerUrl);
+
+const NO_WEBGL =
+  "The map needs WebGL 2, which this browser doesn't provide. Everything else works.";
+const PART_FAILED = "Part of the map couldn't be loaded.";
+const EMPTY = { type: 'FeatureCollection', features: [] } as const;
+/** A transparent pixel for sprite images a style names but doesn't ship (e.g. "wood-pattern"). */
+const BLANK_IMAGE = { width: 1, height: 1, data: new Uint8Array(4) };
+
+type MapState =
+  | { status: 'loading' }
+  | { status: 'ready'; map: MapLibreMap }
+  | { status: 'failed'; message: string };
+
+function boundsOf(map: MapLibreMap): ViewBounds {
+  const b = map.getBounds();
+  return { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() };
+}
+
+interface Props {
+  elevation: ElevationProvider;
+}
+
+/** The observer, the Moon's direction now and the day's rise/set directions on a 2D map. */
+export function MoonMap({ elevation }: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<MapState>({ status: 'loading' });
+  const [bounds, setBounds] = useState<ViewBounds | null>(null);
+  const [partFailed, setPartFailed] = useState(false);
+
+  const observer = useAppStore((s) => s.observer);
+  const sky = useMoonSky();
+
+  const moveObserver = ({ latitude, longitude }: GeoPoint) => {
+    const { observer: current, setObserver } = useAppStore.getState();
+    const next = roundObserver({
+      latitude,
+      longitude: normalizeAngle(longitude + 180) - 180,
+      elevationM: 0,
+    });
+    // A click on the observer's own spot (e.g. the 2nd click of a double-click) changes nothing.
+    if (next.latitude === current.latitude && next.longitude === current.longitude) return;
+    setObserver(next, null, { elevationKnown: false, source: 'map' });
+    void lookUpElevation(elevation);
+  };
+  const onMapClick = useEffectEvent(moveObserver);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const start = useAppStore.getState().observer;
+    let map: MapLibreMap;
+    try {
+      map = new MapLibreMap({
+        container: element,
+        style: STYLE_URL,
+        center: [start.longitude, start.latitude],
+        zoom: DEFAULT_ZOOM,
+        // A click sets the observer, so double-click must not also zoom. North-up and flat:
+        // label placement uses the axis-aligned view bounds, and azimuths read naturally.
+        doubleClickZoom: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        maxPitch: 0,
+      });
+      map.touchZoomRotate.disableRotation();
+      map.keyboard.disableRotation();
+    } catch (error) {
+      // Reported from a task, like the map's own events: no synchronous setState in an effect.
+      const message = error instanceof GPUInitializationError ? NO_WEBGL : MAP_UNAVAILABLE;
+      const report = setTimeout(() => {
+        setState({ status: 'failed', message });
+      });
+      return () => {
+        clearTimeout(report);
+      };
+    }
+    let loaded = false;
+    map.setMissingStyleImageResolver((id) => {
+      map.addImage(id, BLANK_IMAGE);
+    });
+    // Having a listener also keeps MapLibre from logging these to the console. Only a failure
+    // before the map could load at all (style, worker) is fatal; a failed tile is a notice.
+    map.on('error', (e) => {
+      if (loaded || 'tile' in e || 'sourceId' in e) setPartFailed(true);
+      else setState({ status: 'failed', message: MAP_UNAVAILABLE });
+    });
+    map.on('load', () => {
+      loaded = true;
+      map.addSource(DIRECTIONS_SOURCE, { type: 'geojson', data: EMPTY });
+      for (const layer of DIRECTION_LAYERS) map.addLayer(layer);
+      setBounds(boundsOf(map));
+      setState({ status: 'ready', map });
+    });
+    map.on('moveend', () => {
+      setBounds(boundsOf(map));
+    });
+    map.on('click', (e) => {
+      // Clicks on markers (the observer, labels) bubble up to the map: they don't move anyone.
+      const target = e.originalEvent.target;
+      if (target instanceof Element && target.closest('.maplibregl-marker')) return;
+      onMapClick({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
+    });
+    return () => {
+      map.remove();
+    };
+  }, []);
+
+  const lines = useMemo(
+    () => (bounds ? directionLines(observer, sky, viewLengths(observer, bounds)) : []),
+    [observer, sky, bounds],
+  );
+
+  useEffect(() => {
+    if (state.status !== 'ready') return;
+    const source = state.map.getSource<GeoJSONSource>(DIRECTIONS_SOURCE);
+    // Worker-side failures arrive as map `error` events, not as a rejected promise.
+    void source?.setData(toFeatureCollection(lines));
+  }, [state, lines]);
+
+  // Recentre on every place set by search, the form or a link (even the same place again) — never
+  // on the map's own moves or elevation updates. flyTo jumps when reduced motion is requested.
+  const externalMoves = useAppStore((s) => s.externalMoves);
+  useEffect(() => {
+    if (state.status !== 'ready') return;
+    const { latitude, longitude } = useAppStore.getState().observer;
+    state.map.flyTo({ center: [longitude, latitude] });
+  }, [state, externalMoves]);
+
+  const { latitude } = observer;
+
+  const { illuminatedFraction, waxing, phaseName } = sky.illumination;
+  return (
+    <div className={styles.map}>
+      <div ref={container} className={styles.canvas} />
+      {state.status === 'ready' ? (
+        <>
+          {lines.map((line) =>
+            line.kind === 'moon' ? (
+              <MapMarker
+                key="moon"
+                map={state.map}
+                at={line.labelAt}
+                className={`${styles.passive} ${styles.phase}`}
+              >
+                <PhaseDisk
+                  illuminatedFraction={illuminatedFraction}
+                  waxing={waxing}
+                  southernHemisphere={latitude < 0}
+                  label={`Moon: ${line.label}, ${phaseLabel(phaseName)}, ${formatPercent(illuminatedFraction)} lit`}
+                />
+              </MapMarker>
+            ) : (
+              <MapMarker
+                key={line.label}
+                map={state.map}
+                at={line.labelAt}
+                className={styles.passive}
+              >
+                <span className={styles.label} style={{ color: DIRECTION_COLORS[line.kind] }}>
+                  {line.label}
+                </span>
+              </MapMarker>
+            ),
+          )}
+          <MapMarker map={state.map} at={observer} onDragEnd={moveObserver}>
+            <span className={styles.observer} role="img" aria-label="Observer" />
+          </MapMarker>
+        </>
+      ) : null}
+      {state.status === 'failed' ? (
+        <p className={styles.failed} role="status">
+          {state.message}
+        </p>
+      ) : null}
+      {partFailed && state.status === 'ready' ? (
+        <p className={styles.notice} role="status">
+          {PART_FAILED}
+        </p>
+      ) : null}
+    </div>
+  );
+}

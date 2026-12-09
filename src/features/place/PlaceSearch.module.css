@@ -12,8 +12,11 @@
   gap: var(--space-2);
 }
 
+/* width: 0 keeps the input's intrinsic (size=20) width out of the row's min-content, which
+   otherwise widened the whole layout past a 390 px phone; flex: 1 still fills the row. */
 .input {
   flex: 1;
+  width: 0;
   min-width: 0;
 }
 

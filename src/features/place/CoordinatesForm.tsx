@@ -3,7 +3,7 @@ import { useAppStore } from '../../app/store';
 import { roundObserver } from '../../app/urlState';
 import { OBSERVER_LIMITS, type Observer } from '../../core/types';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
-import { lookUpElevation } from './lookUpElevation';
+import { lookUpElevation } from '../shared/lookUpElevation';
 import styles from './CoordinatesForm.module.css';
 
 interface Props {

@@ -1,0 +1,72 @@
+.map {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-panel);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Observer: a bright ring that reads on dark tiles; drag to move. */
+.observer {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--color-moon);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow:
+    0 0 0 2px #0b0f1e,
+    0 2px 6px rgb(0 0 0 / 0.6);
+  cursor: grab;
+}
+
+.observer:active {
+  cursor: grabbing;
+}
+
+/* Labels and the phase disk never take clicks: a click there still moves the observer. */
+.passive {
+  pointer-events: none;
+}
+
+.phase {
+  width: 2.75rem;
+  filter: drop-shadow(0 0 6px rgb(11 15 30 / 0.9));
+}
+
+.label {
+  display: block;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  background: rgb(11 15 30 / 0.85);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.failed {
+  composes: message from './MapPanel.module.css';
+  position: absolute;
+  inset: 0;
+  background: var(--color-panel);
+  text-wrap: balance;
+}
+
+.notice {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--color-notice);
+  border-radius: 4px;
+  background: rgb(11 15 30 / 0.9);
+  color: var(--color-notice);
+  font-size: var(--text-small);
+}
