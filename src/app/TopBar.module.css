@@ -1,0 +1,103 @@
+/* Clicks on the bar's empty parts reach the map; only the pills and the verdict take them. */
+.bar {
+  container: bar / inline-size;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  pointer-events: none;
+}
+
+/* As wide as the two pills, up to a limit: a long place name then gives way. */
+.pills {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: max(26rem, 50%);
+}
+
+/* Glass, like the cards: they are the two things to press first. */
+.pill {
+  composes: glass overlay from '../features/shared/GlassPanel.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-pill);
+  color: var(--moonlight);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color 120ms ease-out;
+}
+
+.pill:hover,
+.pill[aria-expanded='true'] {
+  background: rgb(40 52 82 / 0.85);
+}
+
+.pill > svg {
+  flex: none;
+  color: var(--earthshine-strong);
+}
+
+.pill svg [opacity] {
+  fill: var(--earthshine);
+  opacity: 0.5;
+}
+
+/* The place name gives way first: the time keeps its width. */
+.place {
+  flex: 0 1 auto;
+}
+
+.time {
+  flex: none;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.caret {
+  color: var(--regolith);
+}
+
+/* A narrow bar leaves out the weekday: the place name needs the room more. */
+@container bar (max-width: 22rem) {
+  .weekday {
+    display: none;
+  }
+}
+
+/* The verdict, as a glass headline over the map, in the room the pills leave. */
+.headline {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 12px var(--space-2);
+  pointer-events: auto;
+}
+
+/* Phones: the pills share the bar with the gear; the verdict heads the Moon card. */
+@media (max-width: 767px) {
+  .bar {
+    margin-right: calc(var(--control) + var(--space-1));
+  }
+
+  .pills {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .pill {
+    min-height: var(--target);
+  }
+}

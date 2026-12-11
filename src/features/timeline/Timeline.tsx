@@ -117,7 +117,7 @@ const riseAndSet = memoizeLast((events: readonly MoonEvent[]): ChartEvent[] =>
 
 /**
  * The Moon's altitude over a 6-hour, 1-day or 1-week window, and the slider that moves time.
- * Rendered once; the settings or the expanded timeline panel hosts it (see TimelinePlacement).
+ * Shown in the time pill's panel.
  */
 export function Timeline() {
   const [span, setSpan] = useState<TimeSpan>('1d');

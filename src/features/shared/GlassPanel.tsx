@@ -3,7 +3,7 @@ import styles from './GlassPanel.module.css';
 
 interface Props extends HTMLAttributes<HTMLElement> {
   as?: 'div' | 'section' | 'article';
-  /** "card" sits over the static photo; "overlay" over the live map (a stronger fill). */
+  /** "card": a lighter fill, card corners; "overlay": a stronger fill, for what holds controls. */
   variant?: 'card' | 'overlay';
 }
 

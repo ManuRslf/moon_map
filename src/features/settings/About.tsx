@@ -3,7 +3,7 @@ import { IconInfo } from '../shared/icons';
 import styles from './ViewOptions.module.css';
 
 /**
- * Every data source and the photo, credited in one place. The map keeps its own credit line on
+ * Every data source, credited in one place. The map keeps its own credit line on
  * the map, and search results show the OpenStreetMap credit, where that data appears.
  */
 export function About() {
@@ -33,10 +33,6 @@ export function About() {
           <li>
             Elevation: Copernicus DEM GLO-90 via{' '}
             <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
-          </li>
-          <li>
-            Moon image:{' '}
-            <a href="https://svs.gsfc.nasa.gov/5587">NASA’s Scientific Visualization Studio</a>.
           </li>
         </ul>
       </div>

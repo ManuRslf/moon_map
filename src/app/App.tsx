@@ -1,36 +1,31 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { MapPanel } from '../features/map2d/MapPanel';
-import { MoonPanel } from '../features/moon/MoonPanel';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
-import { LocationDetails } from '../features/place/LocationDetails';
 import { PlaceSearch } from '../features/place/PlaceSearch';
 import { ComputeBoundary } from '../features/shared/ComputeBoundary';
+import controls from '../features/shared/controls.module.css';
 import { IconClose } from '../features/shared/icons';
 import { lookUpElevation } from '../features/shared/lookUpElevation';
 import { IconButton } from '../features/shared/Tip';
 import { DateTimePicker } from '../features/timeline/DateTimePicker';
 import { Timeline } from '../features/timeline/Timeline';
-import { TimeDetails } from '../features/timeline/TimeDetails';
-import { Verdict } from '../features/verdict/Verdict';
 import styles from './App.module.css';
-import { MoonBackdrop } from './MoonBackdrop';
+import { MoonCard } from './MoonCard';
 import { MoonLight } from './MoonLight';
-import { PlaceTimePanel } from './PlaceTimePanel';
-import { PlaceTimeSheet } from './PlaceTimeSheet';
+import { PillPanel, Scrim } from './PillPanel';
 import { services } from './services';
 import { SettingsMenu } from './SettingsMenu';
-import { useAppStore } from './store';
-import { TimelineDock, TimelineSection } from './TimelinePlacement';
-import { useIsTabletUp } from './useIsTabletUp';
-import { useTimelineExpanded } from './useTimelineExpanded';
+import { selectMapPadding, useAppStore } from './store';
+import { TopBar } from './TopBar';
 import { useUrlSync } from './useUrlSync';
+import { MAP_REGION_ID } from './useMapCover';
 
-function Notices() {
+function Notices({ className }: { className?: string | undefined }) {
   const notices = useAppStore((s) => s.notices);
   if (notices.length === 0) return null;
   return (
-    <div className={styles.notices} role="status">
+    <div className={className ? `${styles.notices} ${className}` : styles.notices} role="status">
       <div>
         {notices.map((notice) => (
           <p key={notice} className={styles.notice}>
@@ -45,66 +40,37 @@ function Notices() {
   );
 }
 
-/** The map area; exposes the Place and time panel's width as --map-inset to everything over it. */
+/**
+ * The whole screen: the map, and over it everything else. Exposes the map's left and bottom
+ * padding (what the cards and panels cover) as --map-inset and --map-inset-bottom, for the
+ * messages and credits drawn on the map.
+ */
 function MapRegion({ children }: { children: ReactNode }) {
-  const inset = useAppStore((s) => s.mapInsetLeft);
+  const left = useAppStore((s) => selectMapPadding(s).left);
+  const bottom = useAppStore((s) => selectMapPadding(s).bottom);
+  const style = {
+    '--map-inset': `${String(left)}px`,
+    '--map-inset-bottom': `${String(bottom)}px`,
+  } as CSSProperties;
   return (
-    <div className={styles.mapRegion} style={{ '--map-inset': `${inset}px` } as CSSProperties}>
+    <div id={MAP_REGION_ID} className={styles.mapRegion} style={style}>
       {children}
     </div>
   );
 }
 
-/** A node rendered into once by a portal, then moved between hosts (see useHostSlot). */
-function createHost(className: string | undefined) {
-  return () => {
-    const host = document.createElement('div');
-    host.className = className ?? '';
-    return host;
-  };
-}
-
-/** The place's and the moment's rows in the Moon panel's "More details". */
-const DETAILS = (
-  <>
-    <LocationDetails />
-    <TimeDetails />
-  </>
-);
-
-/** Everything the Place and time panel (or the phone sheet) holds, in order of use. */
-function PlaceAndTime({ timelineHost }: { timelineHost: HTMLElement }) {
-  return (
-    <>
-      <div className={styles.place}>
-        <PlaceSearch geocoder={services.geocoder} elevation={services.elevation} />
-        <CoordinatesForm elevation={services.elevation} />
-      </div>
-      <DateTimePicker />
-      <TimelineSection host={timelineHost} />
-    </>
-  );
-}
-
-/** The verdict line (unless hidden in the settings), then the Moon panel. */
-function Results() {
-  const showVerdict = useAppStore((s) => s.showVerdict);
-  return (
-    <section id="results" className={styles.panels} tabIndex={-1} aria-label="The Moon from here">
-      {showVerdict ? <Verdict /> : null}
-      <MoonPanel details={DETAILS} />
-    </section>
-  );
+/**
+ * An open pill panel hides the Moon card: close it now, before the browser jumps to the card, so
+ * the jump (and focus) can land on it.
+ */
+function revealMoonCard() {
+  flushSync(() => {
+    useAppStore.getState().setOpenPanel(null);
+  });
 }
 
 export function App() {
   useUrlSync();
-  const tabletUp = useIsTabletUp();
-  const timelineExpanded = useTimelineExpanded();
-  // Place and time and the timeline each render once, into a node that moves between the places
-  // that show them (panel or sheet; Place and time or the expanded panel): see useHostSlot.
-  const [placeTimeHost] = useState(createHost(styles.placeTime));
-  const [timelineHost] = useState(createHost(styles.timeline));
 
   useEffect(() => {
     // A shared link with coordinates but no elevation: look it up once on load.
@@ -112,33 +78,45 @@ export function App() {
   }, []);
 
   return (
-    <div className={styles.shell}>
-      {createPortal(<PlaceAndTime timelineHost={timelineHost} />, placeTimeHost)}
-      {createPortal(
-        <ComputeBoundary>
-          <Timeline />
-        </ComputeBoundary>,
-        timelineHost,
-      )}
+    <>
       <ComputeBoundary fallback={null}>
         <MoonLight />
       </ComputeBoundary>
-      <MoonBackdrop />
-      <a href="#results" className="skip-link">
-        Skip to results
+      <a href="#moon-card" className="skip-link" onClick={revealMoonCard}>
+        Skip to the Moon
       </a>
       <h1 className="visually-hidden">Moon Map: where the Moon is, for any place and moment</h1>
-      <main className={styles.main}>
+      <main>
+        {/* The map paints below everything over it (z-index) but comes last in the tab order:
+            the pills, the verdict, the card and the gear first, then the map's own stops. */}
         <MapRegion>
-          <Notices />
-          {tabletUp ? <PlaceTimePanel host={placeTimeHost} /> : null}
-          <MapPanel elevation={services.elevation} />
+          <Scrim />
+          <div className={styles.overlay}>
+            <TopBar className={styles.bar} />
+            <Notices className={styles.noticesSlot} />
+            <MoonCard className={styles.cardSlot} />
+            <PillPanel panel="place" className={styles.placeSlot}>
+              <div className={styles.place}>
+                <PlaceSearch geocoder={services.geocoder} elevation={services.elevation} />
+                <CoordinatesForm elevation={services.elevation} />
+              </div>
+            </PillPanel>
+            <PillPanel panel="time" className={styles.timeSlot}>
+              <DateTimePicker />
+              <div role="group" className={styles.timeline} aria-labelledby="timeline-heading">
+                <h3 id="timeline-heading" className={controls.groupTitle}>
+                  Timeline
+                </h3>
+                <ComputeBoundary>
+                  <Timeline />
+                </ComputeBoundary>
+              </div>
+            </PillPanel>
+          </div>
           <SettingsMenu />
+          <MapPanel elevation={services.elevation} />
         </MapRegion>
-        {timelineExpanded ? <TimelineDock host={timelineHost} /> : null}
-        <Results />
       </main>
-      {tabletUp ? null : <PlaceTimeSheet host={placeTimeHost} />}
-    </div>
+    </>
   );
 }

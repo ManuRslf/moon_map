@@ -12,9 +12,11 @@ decisions made along the way, open issues, next step. Update it after every task
 
 ## Current status
 
-**Task:** UI refinement, rounds 1 and 2 (brief: `instructions.md`, then the user's feedback;
-see "UI refinement round 2 log"), on the branch `ui-refinement` (from `main` at cce8bd0), two
-commits, not merged, not pushed. M1, M2, the glass redesign and M3
+**Task:** UI refinement, rounds 1–3 (brief: `instructions.md`, then the user's feedback; see
+the round 2 and round 3 logs), on the branch `ui-refinement` (from `main` at cce8bd0), three
+commits, not merged, not pushed. Round 3 (map first, from the user's hand-drawn mock) is
+described in `docs/plans/refinement-3-design.md` (approved: "ok") and
+`docs/plans/refinement-3-plan.md` (approved; native execution). M1, M2, the glass redesign and M3
 are on `main`; ea4e4b2, 8bb91f4 and cce8bd0 are local only (push needs the user's OK).
 **Execution:** native. The user said "Ok it resets, please do it everything task NOW." and did
 not answer the four open questions, so they are Claude's calls (refinement-design.md). The
@@ -135,6 +137,10 @@ design is **not yet reviewed** by the user.
   elevation (Open-Meteo) and the place name (Photon) in the Location panel now have no credit
   beside them; "remove the large placeholder coordinates" read as "hide them in the Manual
   location drawer"; the elevation lookup error shows only inside that drawer.
+- Round 3 for the user: the time pill shows no year (a link to 2030 reads like this year);
+  the dev server is on the LAN whenever it runs; with a two-line verdict the card and panels
+  start lower (the grid's top row is the headline's height); tooltips after Esc not checked in
+  Safari.
 - Verdict search: scrubbing backward, or through a stretch with no good time (midnight sun),
   repeats the 30-day search on each new 10-minute mark (≈ 0.7–2.5 ms desktop). Fine on a laptop;
   check on a phone.
@@ -353,11 +359,47 @@ design is **not yet reviewed** by the user.
   the app to the iPad over the local network (Vite 8 refuses a second dev server; geolocation needs
   HTTPS).
 
+## UI refinement round 3 log (map first)
+
+- 2026-12-11, same branch, third commit. From the user's mock: full-screen map, a place pill
+  and a time pill top left (user picked "b": two pills), the verdict as a headline, a short
+  Moon card with "Show more", the gear top right; on phones the card at the bottom, the place
+  panel from the top, the time panel from the bottom (map stays visible while scrubbing).
+- Built: `app/TopBar`, `PillPanel` (+ `Scrim`: a tap on the map only closes the panel),
+  `MoonCard`, `panels.ts` (names, labels, ids), `overlay.module.css` (shared slot/header/body);
+  `features/moon/MoonGlance`, `MoonPhaseDisk`; `MoonPanel` → `MoonDetails`, `MapLegend` →
+  `MapKey` (in the card). Camera padding: each cover reports itself (`useMapCover(side)`,
+  `data-map-cover`), the store keeps `mapCovers`, readers derive `selectMapPadding` (with
+  `useShallow`). Removed: Place and time panel, rail, phone bar and sheet, timeline dock,
+  `panels`/`timelineExpanded`/`mapInsetLeft` state, the Moon photo background (and its credit).
+- Calls (rulings in the plan ledger): time pill "Thu 24 Dec, 21:00", weekday dropped when the
+  bar is under 22rem; pills sized by content, the headline takes the rest; the card steps aside
+  under an open panel on desktop too; the top cover is the pills row only (a two-line verdict
+  doesn't move the map).
+- Bugs, root cause first: Esc in the place search emptied it (Chrome's own Esc on
+  `type=search`, same keypress as closing: the panel takes the key); `checkVisibility()`
+  missing before Safari/iPadOS 17.4 broke all padding (now `getClientRects()`); the skip link
+  went nowhere while a panel hid the card (closes panels first). Each with an e2e seen failing.
+- /simplify (4 reviewers) and /code-review (medium): applied as above; skipped and why in the
+  final message and the ledger (CSS-variable cover sides, shared ResizeObserver, "Panels"
+  legend copy, year on the pill, `host: true`, old `moon-map:panels` key).
+- Numbers: contrast 328 boxes over 14 states, lowest 8.28:1 (ring-median method, script run in
+  the page). Bundle 198 kB JS gz (was 202), 6.3 kB CSS (was 7.0). Unit 444, e2e 38.
+  Screenshots `docs/screenshots/refinement-3/`.
+- LAN: `vite.config.ts` has `server.host`/`preview.host: true` (the user asked); `pnpm dev`
+  serves http://<LAN IP>:5173 to the iPad.
+
+- Final review (fresh reviewer) fixes, each with a failing e2e test first: phone sheet/card height
+  caps restored (slot placement now only in App.module.css: a composed module re-emitted after the
+  overrides); map no longer lurches when a panel opens (padding settles on the next frame); map
+  last in tab order (map panel z-index 0); a tap opens a panel without focusing a field (iPad
+  calendar); the Moon card steps aside whenever a panel is open (phone place panel was 0 px tall
+  with the card grown). Deferred minors: phone sheet slider below the fold, sticky pill hover on
+  iPad, scrim touch-action, phone notices under the place panel, weekday hidden from readers.
+  Unit 444, e2e 43.
+
 ## Next step
 
-The UI refinement is two commits on `ui-refinement` (round 1, round 2). The user confirms the
-iPad date/time fix and reviews round 2, then merge into `main`. Push only with the user's OK.
-After that: M4 (weather + ensemble). Previously: the UI refinement was one commit on
-`ui-refinement`. Wait for the user to review it (design
-calls listed under "Open issues"), then merge into `main`. Push only with the user's OK.
+The UI refinement is three commits on `ui-refinement` (rounds 1–3). The user checks round 3 on
+the iPad (and the round 2 date/time fix), then merge into `main`. Push only with the user's OK.
 After that: M4 (weather + ensemble).

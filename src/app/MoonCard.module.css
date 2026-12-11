@@ -1,0 +1,38 @@
+.slot {
+  composes: slot from './overlay.module.css';
+}
+
+.card {
+  composes: scroll from './overlay.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px var(--space-2) var(--space-1);
+}
+
+.verdict {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* A text link, not a box: the user's choice for every button. */
+.more {
+  composes: primary from '../features/shared/controls.module.css';
+  align-self: flex-start;
+  min-height: var(--target);
+  margin-left: -6px;
+}
+
+/* The details lay out by the card's width (their grids use the "panel" container). */
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  container: panel / inline-size;
+}
+
+.details[hidden] {
+  display: none;
+}

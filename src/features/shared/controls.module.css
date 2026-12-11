@@ -61,6 +61,22 @@
   color: var(--earthshine-strong);
 }
 
+/* A disclosure caret: points down, and up while its button is expanded. */
+.caret {
+  display: grid;
+  flex: none;
+}
+
+[aria-expanded='true'] > .caret {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .caret {
+    transition: transform 160ms ease-out;
+  }
+}
+
 /* Square icon-only button (IconButton: the label is its name and its tooltip). */
 .iconButton {
   composes: button;

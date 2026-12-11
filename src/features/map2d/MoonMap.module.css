@@ -71,7 +71,7 @@
   white-space: nowrap;
 }
 
-/* Messages over the map start right of the settings panel (--map-inset, set by the shell). */
+/* Messages over the map keep clear of the cards (--map-inset, --map-inset-bottom: the shell). */
 .failed {
   composes: message from './MapPanel.module.css';
   position: absolute;
@@ -84,7 +84,7 @@
 .notice {
   position: absolute;
   z-index: 1;
-  bottom: var(--space-2);
+  bottom: calc(var(--map-inset-bottom, 0px) + var(--space-2));
   left: calc(var(--map-inset, 0px) + var(--space-2));
   margin: 0;
   padding: var(--space-1) 12px;
@@ -92,6 +92,11 @@
   border-radius: var(--radius-control);
   background: var(--solid);
   font-size: var(--text-sm);
+}
+
+/* The credit line stays visible: above the Moon card when the card sits at the bottom. */
+.map :global(.maplibregl-ctrl-bottom-right) {
+  bottom: var(--map-inset-bottom, 0px);
 }
 
 /* MapLibre's attribution, in the app's dark palette. */

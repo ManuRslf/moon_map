@@ -9,7 +9,6 @@ import {
   formatPercent,
   formatShortDate,
 } from '../shared/format';
-import { GlassPanel } from '../shared/GlassPanel';
 import { IconInfo, IconTry } from '../shared/icons';
 import { useMoonSky } from '../shared/moonSky';
 import { Term } from '../shared/Tip';
@@ -98,12 +97,8 @@ function VerdictLine() {
  * The weather caveat waits behind an info icon.
  */
 export function Verdict({ className }: { className?: string | undefined }) {
-  return (
-    <GlassPanel
-      as="section"
-      aria-label="Viewing verdict"
-      className={className ? `${styles.strip} ${className}` : styles.strip}
-    >
+  const content = (
+    <>
       <ComputeBoundary>
         <VerdictLine />
       </ComputeBoundary>
@@ -113,6 +108,14 @@ export function Verdict({ className }: { className?: string | undefined }) {
           <span className="visually-hidden">Weather</span>
         </Term>
       </span>
-    </GlassPanel>
+    </>
+  );
+  return (
+    <section
+      aria-label="Viewing verdict"
+      className={className ? `${styles.verdict} ${className}` : styles.verdict}
+    >
+      {content}
+    </section>
   );
 }

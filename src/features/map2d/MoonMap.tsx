@@ -7,7 +7,8 @@ import {
   type GeoJSONSource,
 } from 'maplibre-gl';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { useAppStore } from '../../app/store';
+import { useShallow } from 'zustand/react/shallow';
+import { selectMapPadding, useAppStore } from '../../app/store';
 import { roundObserver } from '../../app/urlState';
 import { normalizeAngle } from '../../core/geo/angles';
 import type { GeoPoint } from '../../core/types';
@@ -43,7 +44,7 @@ type MapState =
   | { status: 'ready'; map: MapLibreMap }
   | { status: 'failed'; message: string };
 
-/** Bounds of the part of the map not covered by the settings panel (the camera padding). */
+/** Bounds of the part of the map not covered by the cards and panels (the camera padding). */
 function visibleBounds(map: MapLibreMap): ViewBounds {
   const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding();
   const canvas = map.getCanvas();
@@ -101,7 +102,7 @@ export function MoonMap({ elevation }: Props) {
       });
       map.touchZoomRotate.disableRotation();
       map.keyboard.disableRotation();
-      map.setPadding({ left: useAppStore.getState().mapInsetLeft });
+      map.setPadding(selectMapPadding(useAppStore.getState()));
     } catch (error) {
       // Reported from a task, like the map's own events: no synchronous setState in an effect.
       const message = error instanceof GPUInitializationError ? NO_WEBGL : MAP_UNAVAILABLE;
@@ -155,37 +156,39 @@ export function MoonMap({ elevation }: Props) {
     void source?.setData(toFeatureCollection(lines));
   }, [state, lines]);
 
-  // The settings panel covers the map's left side: pad the camera so the centre (the observer
-  // after a recentre) stays in the visible part. A camera animation interrupts any running one,
-  // so while the map moves (a recentre flight, a drag) the new padding waits for it to end.
-  // easeTo jumps when reduced motion is requested.
-  const insetLeft = useAppStore((s) => s.mapInsetLeft);
+  // Cards and panels cover parts of the map: pad the camera so the centre (the observer after a
+  // recentre) stays in the visible part. Covers report one at a time (a card hides as a panel
+  // shows, each in its own callback), so the padding settles on the next frame, once all have:
+  // never an in-between padding to ease towards and back. A camera animation interrupts any
+  // running one, so while the map moves (a recentre flight, a drag) the new padding waits for it
+  // to end. easeTo jumps when reduced motion is requested.
+  const padding = useAppStore(useShallow(selectMapPadding));
   useEffect(() => {
     if (state.status !== 'ready') return;
     const { map } = state;
     const apply = () => {
-      map.easeTo({ padding: { left: useAppStore.getState().mapInsetLeft }, duration: 200 });
+      map.easeTo({ padding: selectMapPadding(useAppStore.getState()), duration: 200 });
     };
-    if (!map.isMoving()) {
-      apply();
-      return;
-    }
-    map.once('moveend', apply);
+    const frame = requestAnimationFrame(() => {
+      if (map.isMoving()) map.once('moveend', apply);
+      else apply();
+    });
     return () => {
+      cancelAnimationFrame(frame);
       map.off('moveend', apply);
     };
-  }, [state, insetLeft]);
+  }, [state, padding]);
 
   // Recentre on every place set by search, the form or a link (even the same place again) — never
   // on the map's own moves or elevation updates. flyTo jumps when reduced motion is requested.
   const externalMoves = useAppStore((s) => s.externalMoves);
   useEffect(() => {
     if (state.status !== 'ready') return;
-    const { observer: target, mapInsetLeft } = useAppStore.getState();
+    const s = useAppStore.getState();
     // The flight carries the current padding: it may have interrupted a padding change.
     state.map.flyTo({
-      center: [target.longitude, target.latitude],
-      padding: { left: mapInsetLeft },
+      center: [s.observer.longitude, s.observer.latitude],
+      padding: selectMapPadding(s),
     });
   }, [state, externalMoves]);
 

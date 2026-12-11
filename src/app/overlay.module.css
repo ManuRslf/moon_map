@@ -1,0 +1,49 @@
+/* What the surfaces over the map share: the Moon card, the pill panels and the Settings menu. */
+
+/*
+ * A grid cell's content: a column that takes clicks. Where it sits in the cell and how tall it may
+ * grow are the grid's (App.module.css), set in one place: a module that composes this one can be
+ * emitted after a later override and win.
+ */
+.slot {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+.slot[hidden] {
+  display: none;
+}
+
+/* A panel's title bar: the title, and Close at the end. */
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* Scrolls inside, never the page behind it. */
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+/* A panel's content under its title bar. */
+.body {
+  composes: scroll;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+}

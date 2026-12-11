@@ -10,7 +10,7 @@
   filter: drop-shadow(0 0 2px rgb(5 7 13 / 0.9)) drop-shadow(0 1px 4px rgb(5 7 13 / 0.6));
 }
 
-/* Top layer, absolute in the page so it scrolls with it; the script sets top, right, max-height. */
+/* Top layer, under the gear: the script sets top, right and max-height. */
 .menu {
   position: absolute;
   inset: auto;
@@ -28,26 +28,13 @@
 }
 
 .header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--line);
+  composes: header from './overlay.module.css';
 }
 
 .title {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 600;
+  composes: title from './overlay.module.css';
 }
 
 .body {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-2) var(--space-3);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--line-strong) transparent;
-  scrollbar-width: thin;
+  composes: body from './overlay.module.css';
 }

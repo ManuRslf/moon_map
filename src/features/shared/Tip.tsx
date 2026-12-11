@@ -30,7 +30,7 @@ interface Props {
 
 /**
  * A tooltip in the top layer (Popover API): never clipped by a scrolling panel, and above the
- * phone's modal settings sheet. Opens after a hover delay, at once on keyboard focus, or on tap
+ * Settings menu. Opens after a hover delay, at once on keyboard focus, or on tap
  * for terms; closes on leave, blur, Escape, scroll or a tap elsewhere.
  */
 function Tooltip({ text, children, term }: Props) {
@@ -123,7 +123,7 @@ function Tooltip({ text, children, term }: Props) {
       }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !isOpen()) return;
-        // Close the tooltip only, not the settings sheet around it.
+        // Close the tooltip only, not the panel or menu around it.
         e.preventDefault();
         e.stopPropagation();
         close();

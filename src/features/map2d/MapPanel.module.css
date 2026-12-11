@@ -1,16 +1,19 @@
+/*
+ * Its own layer at the bottom: everything inside the map (MapLibre's control corners are z-index 2)
+ * stays below the scrim and the overlay, though the map comes after them in the page.
+ */
 .panel {
-  position: relative;
-  height: 100%;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
 }
 
+/* Full bleed: the map is the whole screen. Night sky behind it, if it can't load. */
 .frame {
   position: relative;
   height: 100%;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-surface);
   background: var(--night);
-  box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
 }
 
 .message {
@@ -22,17 +25,4 @@
   padding-left: calc(var(--map-inset, 0px) + var(--space-3));
   color: var(--regolith);
   text-align: center;
-}
-
-@media (max-width: 767px) {
-  .panel {
-    display: grid;
-    gap: var(--space-1);
-    height: auto;
-  }
-
-  .frame {
-    height: calc(60dvh - var(--gutter));
-    min-height: 18rem;
-  }
 }

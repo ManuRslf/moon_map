@@ -207,6 +207,43 @@ the place instead. If the page doesn't load, the firewall may be blocking the po
 Initial bundle: 202 kB JS gzipped, 7.0 kB CSS. About 10 kB of the 12 kB increase is icon data:
 each Phosphor icon file carries all six weights, and only duotone is used (to trim in M7).
 
+## Demo (UI refinement, round 3: map first)
+
+Screenshots (desktop, iPad landscape and portrait, phone; each panel open):
+[docs/screenshots/refinement-3/](docs/screenshots/refinement-3/). Design and plan:
+[docs/plans/refinement-3-design.md](docs/plans/refinement-3-design.md),
+[docs/plans/refinement-3-plan.md](docs/plans/refinement-3-plan.md).
+
+1. Open
+   `/?lat=46.2044&lon=6.1432&elev=375&place=Geneva&t=2026-12-24T20:00:00Z&refr=1`.
+2. **The map fills the screen.** On top: two pills, **📍 Geneva** and **🕘 Thu 24 Dec, 21:00**,
+   and the verdict as a headline ("Great night to see the Moon: 34° up in the east, 99% lit.").
+   Top right: the gear and the map controls.
+3. **The Moon card** (top left; at the bottom on phones): phase, altitude and direction, % lit,
+   and the map key with the day's moonset and moonrise. **Show more** grows it into the full
+   details (position and sky dial, phase, distance and size, rise/transit/set, More details).
+   Every visit starts with the short card.
+4. **The place pill** opens search and Manual location; **the time pill** opens date, time, Now
+   and the timeline. One panel at a time; Esc, ✕, the pill again or a tap on the map closes it
+   (the tap never moves the observer). Typed text stays when a panel closes.
+5. **Phones**: the place panel drops from the top, the time panel rises from the bottom (at most
+   half the screen), so the map stays in view while you scrub; the verdict heads the card. The
+   time pill drops the weekday when the bar is narrow.
+6. **The observer stays in the free part of the map**: the camera pads by whatever covers it
+   (pills, card, an open panel). The verdict headline doesn't count, so the map doesn't jump when
+   the verdict gains a "Try …" line while you scrub.
+7. **Settings** (the gear): verdict on/off, moonlight, view, layers, refraction, units, About.
+   Opening it closes a pill's panel.
+8. **Readability**: contrast measured on the screenshots (every text box against the rendered
+   pixels around it, 14 states): all ≥ 4.5:1, lowest 8.3:1.
+
+On an iPad on the same Wi-Fi: `pnpm dev` now listens on the network (`vite.config.ts`,
+`host: true`). Open `http://<this computer's LAN IP>:5173`. This exposes the dev server to
+everyone on that network, so use it on a network you trust.
+
+Initial bundle: 198 kB JS gzipped (was 202 kB), 6.3 kB CSS (was 7.0 kB): the Moon photo
+background and the old panels are gone.
+
 ## Scripts
 
 | Command                  | What it does                                                            |
@@ -260,8 +297,9 @@ src/providers/  geocoding (Photon) and elevation (Open-Meteo): zod-validated, ty
                 TTL cache in memory + IndexedDB
 src/features/   UI per feature: place, timeline, moon, map2d (MapLibre, lazy-loaded), settings,
                 weather; shared/ holds GlassPanel, Card, formatters, icons
-src/app/        shell and layout (settings panel / bottom sheet, Moon background), Zustand
-                store, URL ⇄ store sync, composition root (services.ts)
+src/app/        shell and layout (full-screen map; pills, their panels, the Moon card, the
+                camera padding they report), Zustand store, URL ⇄ store sync, composition
+                root (services.ts)
 e2e/            Playwright smoke specs (external APIs routed to fixtures)
 ```
 

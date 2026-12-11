@@ -1,4 +1,20 @@
-import { boxOf, expect, openDrawer, openSettings, panelToggle, PARIS, test } from './support';
+import {
+  boxOf,
+  centreOf,
+  expect,
+  mapRegion,
+  markerOffsetFromCentre,
+  moonCard,
+  openDrawer,
+  openPill,
+  openSettings,
+  PARIS,
+  pill,
+  pillPanel,
+  showMore,
+  test,
+} from './support';
+import type { Page } from '@playwright/test';
 
 // Paris at noon the day before the December 2026 full Moon: the Moon is below the horizon.
 const PARIS_NOON = `/?${PARIS}&t=2026-12-23T11:00:00Z&refr=1`;
@@ -14,65 +30,126 @@ test('the verdict says when to look instead, and goes there', async ({ page }) =
   );
 });
 
-test('the verdict shows by default; the Moon panel collapses and stays so', async ({ page }) => {
+test('the page lands simple; "Show more" grows the card, and a visit starts simple again', async ({
+  page,
+}) => {
   await page.goto(PARIS_NOON);
   await expect(page.getByRole('region', { name: 'Viewing verdict' })).toBeVisible();
-  const moon = panelToggle(page, 'Moon over Paris');
-  await expect(moon).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(pill(page, 'Place')).toHaveAttribute('aria-expanded', 'false');
+  await expect(pill(page, 'Time')).toHaveAttribute('aria-expanded', 'false');
+  const glance = page.getByTestId('moon-glance');
+  await expect(glance).toContainText('−13.9°');
+  await expect(glance).toContainText('357.5° N');
+  await expect(glance).toContainText(/\d+\.\d% lit, /);
+  await expect(page.getByTestId('altitude')).toHaveCount(0);
 
+  await showMore(page);
+  await expect(page.getByTestId('altitude')).toHaveText('−13.9°');
   // The place and the moment wait in "More details".
   await openDrawer(page, 'More details');
   await expect(page.getByTestId('local-time')).toHaveText('12:00, Wed 23 Dec 2026');
   await expect(page.getByTestId('utc')).toHaveText('2026-12-23 11:00');
   await expect(page.getByTestId('sky')).toHaveText('Daylight');
 
-  await moon.click();
-  await expect(moon).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByTestId('moon-summary')).toHaveText('−13.9°, 357.5° N');
-  await expect(page.getByTestId('altitude')).toHaveCount(0);
   await page.reload();
-  await expect(panelToggle(page, 'Moon over Paris')).toHaveAttribute('aria-expanded', 'false');
+  await expect(glance).toBeVisible();
+  await expect(moonCard(page).getByRole('button', { name: 'Show more' })).toBeVisible();
+  await expect(page.getByTestId('altitude')).toHaveCount(0);
 });
 
-test('the timeline expands below the map and comes back, keeping its span', async ({ page }) => {
+test('Escape closes a panel and focus returns to its pill; one panel at a time', async ({
+  page,
+}) => {
   await page.goto(PARIS_NOON);
-  const settings = page.getByRole('complementary', { name: 'Place and time' });
-  await settings.getByText('Week', { exact: true }).click();
-  const { width: narrow } = await boxOf(page.getByTestId('altitude-chart'));
+  const place = await openPill(page, 'Place');
+  await expect(place.getByRole('searchbox', { name: 'Find a place' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(place).toBeHidden();
+  await expect(pill(page, 'Place')).toBeFocused();
 
-  await settings.getByRole('button', { name: 'Expand timeline' }).click();
-  const dock = page.getByRole('region', { name: 'Timeline' });
-  await expect(dock.getByTestId('altitude-chart')).toBeVisible();
-  await expect(dock.getByRole('radio', { name: 'Week' })).toBeChecked();
-  const { width: wide } = await boxOf(dock.getByTestId('altitude-chart'));
-  expect(wide).toBeGreaterThan(narrow * 2);
-  await expect(settings.getByText('Shown below the map.')).toBeVisible();
+  // The pill again closes it, too.
+  await openPill(page, 'Place');
+  await pill(page, 'Place').click();
+  await expect(place).toBeHidden();
 
-  await dock.getByRole('button', { name: 'Collapse timeline' }).click();
-  await expect(dock).toHaveCount(0);
-  await expect(settings.getByRole('radio', { name: 'Week' })).toBeChecked();
-  // Back in the narrow panel, the chart is narrow again.
-  await expect
-    .poll(async () => (await boxOf(page.getByTestId('altitude-chart'))).width)
-    .toBe(narrow);
-  await expect(settings.getByRole('button', { name: 'Expand timeline' })).toBeFocused();
+  await openPill(page, 'Place');
+  const time = await openPill(page, 'Time');
+  await expect(place).toBeHidden();
+  await expect(time.getByLabel('Date', { exact: true })).toBeFocused();
+  await expect(pill(page, 'Place')).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Escape');
+  await expect(pill(page, 'Time')).toBeFocused();
 
-  // With Place and time collapsed to the rail, focus lands on the button that reopens it.
-  await settings.getByRole('button', { name: 'Expand timeline' }).click();
-  await settings.getByRole('button', { name: 'Collapse place and time' }).click();
-  await dock.getByRole('button', { name: 'Collapse timeline' }).click();
-  await expect(settings.getByRole('button', { name: 'Show place and time' })).toBeFocused();
+  // From the keyboard, too: Enter on the pill opens the panel at its first field.
+  await page.keyboard.press('Enter');
+  await expect(time.getByLabel('Date', { exact: true })).toBeFocused();
+});
+
+test('from the skip link, Tab reaches the pills before the map', async ({ page }) => {
+  await page.goto(PARIS_NOON);
+  await page.getByRole('link', { name: 'Skip to the Moon' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(pill(page, 'Place')).toBeFocused();
+});
+
+test('a panel opening over the card leaves the map still', async ({ page }) => {
+  await page.goto(PARIS_NOON);
+  await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
+  // The card and the panel cover the same width: the map has no reason to move. Every frame for
+  // 800 ms, the observer's distance from where it started (e2e has no DOM types: a string).
+  const drift = page.evaluate<number>(`(async () => {
+    const marker = document.querySelector('#map-region [role="img"][aria-label="Observer"]');
+    const at = () => marker.getBoundingClientRect();
+    const start = at();
+    let drift = 0;
+    const end = performance.now() + 800;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      const now = at();
+      drift = Math.max(drift, Math.hypot(now.x - start.x, now.y - start.y));
+    }
+    return drift;
+  })()`);
+  await pill(page, 'Place').click();
+  await expect(pillPanel(page, 'Place')).toBeVisible();
+  expect(await drift).toBeLessThan(3);
+});
+
+test('a tap on the map closes the place panel and leaves the observer where it is', async ({
+  page,
+}) => {
+  await page.goto(PARIS_NOON);
+  await openPill(page, 'Place');
+  const before = new URL(page.url()).searchParams;
+  await page.mouse.click(900, 450);
+  await expect(pillPanel(page, 'Place')).toBeHidden();
+  const after = new URL(page.url()).searchParams;
+  expect(after.get('lat')).toBe(before.get('lat'));
+  expect(after.get('lon')).toBe(before.get('lon'));
+  expect(after.get('place')).toBe('Paris');
+});
+
+test('the skip link reaches the Moon card even while a panel covers it', async ({ page }) => {
+  await page.goto(PARIS_NOON);
+  await openPill(page, 'Place');
+  await page.getByRole('link', { name: 'Skip to the Moon' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(pillPanel(page, 'Place')).toBeHidden();
+  await expect(moonCard(page)).toBeFocused();
 });
 
 test('technical terms explain themselves on hover and on keyboard focus', async ({ page }) => {
   await page.goto(PARIS_NOON);
+  // From the keyboard: a term's tip opens on keyboard focus, which a mouse click would undo.
+  await moonCard(page).getByRole('button', { name: 'Show more' }).press('Enter');
   const term = page.locator('dt').getByText('Altitude');
   const tip = page.getByRole('tooltip', {
     name: 'Angle above the horizon. Negative means below it.',
   });
   await term.hover();
   await expect(tip).toBeVisible();
-  await page.mouse.move(0, 0);
+  await page.mouse.move(700, 700);
   await expect(tip).toBeHidden();
 
   await term.focus();
@@ -89,15 +166,75 @@ test('details wait in drawers; credits are in Settings › About and on the map'
 }) => {
   await page.goto(PARIS_NOON);
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveCount(0);
+  await openPill(page, 'Place');
   await openDrawer(page, 'Manual location');
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveValue('48.8566');
 
   await openSettings(page);
   await openDrawer(page, 'About');
   await expect(page.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'NASA’s Scientific Visualization Studio' }),
-  ).toBeVisible();
   // The map's own credit line stays on the map (the test style has no sources to credit).
   await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('MapLibre');
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toBeInViewport();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const observer = (page: Page) => mapRegion(page).getByRole('img', { name: 'Observer' });
+
+  test('the grown card and the time sheet each leave the observer in view above them', async ({
+    page,
+  }) => {
+    await page.goto(PARIS_NOON);
+    await showMore(page);
+    const card = moonCard(page);
+    // At most two thirds of the screen for the card, half for the sheet.
+    await expect.poll(async () => (await boxOf(card)).height).toBeLessThanOrEqual(0.66 * 844 + 1);
+    await expect
+      .poll(async () => (await centreOf(observer(page))).y < (await boxOf(card)).y)
+      .toBe(true);
+
+    const sheet = await openPill(page, 'Time');
+    await expect.poll(async () => (await boxOf(sheet)).height).toBeLessThanOrEqual(0.5 * 844 + 1);
+    await expect
+      .poll(async () => (await centreOf(observer(page))).y < (await boxOf(sheet)).y)
+      .toBe(true);
+  });
+
+  test('the place panel sends the grown card away: the observer stays in view below it', async ({
+    page,
+  }) => {
+    await page.goto(PARIS_NOON);
+    await showMore(page);
+    const panel = await openPill(page, 'Place');
+    await expect(moonCard(page)).toBeHidden();
+    await expect
+      .poll(async () => {
+        const [marker, box] = await Promise.all([centreOf(observer(page)), boxOf(panel)]);
+        return marker.y > box.y + box.height && marker.y < 844;
+      })
+      .toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(moonCard(page).getByRole('button', { name: 'Show less' })).toBeVisible();
+  });
+});
+
+test.describe('on an iPad', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+
+  test('a tap opens a panel without focusing a field: no keyboard or calendar pops up', async ({
+    page,
+  }) => {
+    await page.goto(PARIS_NOON);
+    await pill(page, 'Time').tap();
+    const time = pillPanel(page, 'Time');
+    await expect(time).toBeVisible();
+    await expect(time.getByLabel('Date', { exact: true })).not.toBeFocused();
+
+    await pill(page, 'Place').tap();
+    const place = pillPanel(page, 'Place');
+    await expect(place).toBeVisible();
+    await expect(place.getByRole('searchbox', { name: 'Find a place' })).not.toBeFocused();
+  });
 });

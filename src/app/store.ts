@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import type { Observer } from '../core/types';
+import { paddingOf, type MapCover, type Padding } from './mapCover';
+import type { PanelName } from './panels';
 import { parseUrlState, roundObserver, type UrlState } from './urlState';
 
 const DEFAULT_PLACE: Pick<UrlState, 'observer' | 'elevationKnown' | 'placeName'> = {
@@ -18,12 +20,8 @@ export type ObserverSource = 'map' | 'other';
 export type Units = 'metric' | 'imperial';
 const UNITS_KEY = 'moon-map:units';
 
-/** The collapsible result panels. Which are open is a view preference too, kept like the units. */
-export const PANEL_IDS = ['moon'] as const;
-export type PanelId = (typeof PANEL_IDS)[number];
-export type PanelState = Record<PanelId, boolean>;
-const PANELS_KEY = 'moon-map:panels';
-const DEFAULT_PANELS: PanelState = { moon: true };
+/** Which pill's panel is open (at most one); never remembered. */
+export type OpenPanel = PanelName | null;
 
 /** On/off view preferences, kept like the units; both default to on. */
 const VERDICT_KEY = 'moon-map:verdict';
@@ -39,16 +37,15 @@ export interface AppStore extends UrlState {
    */
   externalMoves: number;
   units: Units;
-  /** Which result panels are open (the others show only their header). */
-  panels: PanelState;
-  /** The viewing verdict line above the Moon panel is shown. */
+  /** The viewing verdict is shown (a headline over the map; on phones, atop the Moon card). */
   showVerdict: boolean;
   /** The moonlight effect (map glow, lit panel edges) is on. */
   moonlight: boolean;
-  /** The timeline sits in Place and time, or (tablets and up) in its own wide panel. */
-  timelineExpanded: boolean;
-  /** Map pixels covered from the left by the Place and time panel: the map pads its camera by it. */
-  mapInsetLeft: number;
+  openPanel: OpenPanel;
+  /** The Moon card shows its full details ("Show more"); never remembered. */
+  detailsOpen: boolean;
+  /** What covers the map's edges, by id (see mapCover.ts). */
+  mapCovers: Record<string, MapCover>;
   /**
    * Move the observer (rounded to URL precision); clears any elevation lookup status. Pass
    * `elevationKnown: false` when `observer.elevationM` is a placeholder awaiting a lookup, and
@@ -65,11 +62,12 @@ export interface AppStore extends UrlState {
   setInstantToNow: () => void;
   setRefraction: (refraction: boolean) => void;
   setUnits: (units: Units) => void;
-  setPanelOpen: (id: PanelId, open: boolean) => void;
   setShowVerdict: (show: boolean) => void;
   setMoonlight: (on: boolean) => void;
-  setTimelineExpanded: (expanded: boolean) => void;
-  setMapInsetLeft: (px: number) => void;
+  setOpenPanel: (panel: OpenPanel) => void;
+  setDetailsOpen: (open: boolean) => void;
+  /** Reports (or, with null, withdraws) what one element covers of the map. */
+  setMapCover: (id: string, cover: MapCover | null) => void;
   dismissNotices: () => void;
 }
 
@@ -111,33 +109,17 @@ const parseUnits = (raw: string | null): Units => (raw === 'imperial' ? 'imperia
 const parseOn = (raw: string | null): boolean => raw !== 'off';
 const storeOn = (key: string, on: boolean) => writeStored(key, on ? 'on' : 'off');
 
-function parsePanels(raw: string | null): PanelState {
-  const panels = { ...DEFAULT_PANELS };
-  let stored: unknown;
-  try {
-    stored = raw === null ? null : JSON.parse(raw);
-  } catch {
-    return panels;
-  }
-  if (typeof stored !== 'object' || stored === null) return panels;
-  for (const id of PANEL_IDS) {
-    const open: unknown = (stored as Record<string, unknown>)[id];
-    if (typeof open === 'boolean') panels[id] = open;
-  }
-  return panels;
-}
-
 export const useAppStore = create<AppStore>()((set) => ({
   ...initial.state,
   notices: initial.notices,
   elevationStatus: { state: 'idle' },
   externalMoves: 0,
   units: readStored(UNITS_KEY, parseUnits),
-  panels: readStored(PANELS_KEY, parsePanels),
   showVerdict: readStored(VERDICT_KEY, parseOn),
   moonlight: readStored(MOONLIGHT_KEY, parseOn),
-  timelineExpanded: false,
-  mapInsetLeft: 0,
+  openPanel: null,
+  detailsOpen: false,
+  mapCovers: {},
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
     set((s) => ({
       observer: roundObserver(observer),
@@ -160,12 +142,6 @@ export const useAppStore = create<AppStore>()((set) => ({
     writeStored(UNITS_KEY, units);
     set({ units });
   },
-  setPanelOpen: (id, open) =>
-    set((s) => {
-      const panels = { ...s.panels, [id]: open };
-      writeStored(PANELS_KEY, JSON.stringify(panels));
-      return { panels };
-    }),
   setShowVerdict: (showVerdict) => {
     storeOn(VERDICT_KEY, showVerdict);
     set({ showVerdict });
@@ -174,7 +150,18 @@ export const useAppStore = create<AppStore>()((set) => ({
     storeOn(MOONLIGHT_KEY, moonlight);
     set({ moonlight });
   },
-  setTimelineExpanded: (timelineExpanded) => set({ timelineExpanded }),
-  setMapInsetLeft: (mapInsetLeft) => set({ mapInsetLeft }),
+  setOpenPanel: (openPanel) => set({ openPanel }),
+  setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
+  setMapCover: (id, cover) =>
+    set((s) => {
+      // Unchanged (a resize that moved nothing, a hidden panel withdrawing again): no update.
+      const current = s.mapCovers[id];
+      if (cover ? current?.side === cover.side && current.px === cover.px : !current) return s;
+      const { [id]: _withdrawn, ...others } = s.mapCovers;
+      return { mapCovers: cover ? { ...others, [id]: cover } : others };
+    }),
   dismissNotices: () => set({ notices: [] }),
 }));
+
+/** The map's camera padding: what covers each edge. Select it with useShallow (a new object). */
+export const selectMapPadding = (s: AppStore): Padding => paddingOf(s.mapCovers);

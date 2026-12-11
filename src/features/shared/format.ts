@@ -116,6 +116,7 @@ const clockFormats = new Map<string, Intl.DateTimeFormat>();
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 const shortDateFormats = new Map<string, Intl.DateTimeFormat>();
 const weekdayDayFormats = new Map<string, Intl.DateTimeFormat>();
+const dayMonthFormats = new Map<string, Intl.DateTimeFormat>();
 
 function cachedFormat(
   cache: Map<string, Intl.DateTimeFormat>,
@@ -161,6 +162,27 @@ export function formatShortDate(instant: Date, timeZone: string): string {
   })
     .format(instant)
     .replace(',', '');
+}
+
+/**
+ * The time pill's text in `timeZone`: weekday "Wed" apart from moment "23 Dec, 21:00", so that a
+ * narrow screen can leave the weekday out.
+ */
+export function formatPillTime(
+  instant: Date,
+  timeZone: string,
+): { weekday: string; moment: string } {
+  const parts = cachedFormat(dayMonthFormats, timeZone, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    weekday: part('weekday'),
+    moment: `${part('day')} ${part('month')}, ${formatClock(instant, timeZone)}`,
+  };
 }
 
 /** "Tue 8" in `timeZone`: a day on the week chart. */

@@ -5,7 +5,7 @@ import { useAppStore } from './store';
 
 /**
  * Sets the moonlight variables the glass surfaces use (GlassPanel.module.css) on the root, so
- * every panel, the sheet and tooltips see them. Its own component: a time step re-renders only
+ * every card, panel, pill and tooltip sees them. Its own component: a time step re-renders only
  * this, not the app shell. Rounded to what a 1.5 px edge can show (hundredths, whole degrees),
  * so most slider steps leave the page's styles alone. Switched off in the settings: no light.
  */

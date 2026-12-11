@@ -13,19 +13,18 @@
   --line: rgb(255 255 255 / 0.14);
   --line-strong: rgb(255 255 255 / 0.24);
   --field: rgb(5 7 13 / 0.45); /* inputs on glass */
-  --solid: #171d30; /* small solid surfaces: legend, map controls, mobile bar */
+  --solid: #171d30; /* small solid surfaces: notices, tooltips, map messages */
 
   /* Glass (GlassPanel). Text contrast is checked against the brightest backdrop pixel. */
-  --glass-fill: rgb(15 20 35 / 0.55); /* cards, over the darkened photo */
-  --glass-fill-overlay: rgb(15 20 35 / 0.6); /* settings panel and sheet, over the map */
+  --glass-fill: rgb(15 20 35 / 0.55); /* the verdict headline */
+  --glass-fill-overlay: rgb(15 20 35 / 0.6); /* the Moon card, the pill panels, settings */
   --glass-fill-solid: #171d30; /* no backdrop-filter, or reduced transparency */
   --glass-blur: blur(20px) saturate(140%);
   --glass-border: 1px solid var(--line);
   --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --photo-overlay: rgb(5 7 13 / 0.5);
 
   /* Radii by hierarchy. */
-  --radius-surface: 20px; /* map, settings panel, sheet */
+  --radius-surface: 20px; /* the Moon card, the pill panels, settings */
   --radius-card: 16px;
   --radius-control: 10px;
   --radius-pill: 999px;
@@ -37,11 +36,9 @@
   --space-3: 24px;
   --space-4: 32px;
   --space-6: 48px;
-  --gutter: 16px;
-  --panel-width: 340px;
-  --rail-width: 56px;
   --target: 44px; /* touch area */
   --control: 32px; /* a button's visible size */
+  --side-width: 22rem; /* the Moon card and the pill panels, from tablets up */
 
   /* Type: Inter only, one scale. */
   --font-sans: 'Inter Variable', system-ui, sans-serif;
@@ -51,23 +48,6 @@
   --text-lg: 1.25rem; /* 20 */
   --text-xl: 1.75rem; /* 28 */
   --text-2xl: 2.5rem; /* 40 */
-}
-
-@media (max-width: 767px) {
-  :root {
-    --gutter: 8px;
-  }
-
-  /* Keyboard focus never lands under the fixed settings bar. */
-  html {
-    scroll-padding-bottom: 6rem;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  :root {
-    --panel-width: 320px;
-  }
 }
 
 *,

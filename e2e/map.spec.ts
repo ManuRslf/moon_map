@@ -8,6 +8,7 @@ import {
   MAP_STYLE_URL,
   mapRegion,
   markerOffsetFromCentre,
+  openPill,
   PARIS,
   placeName,
   test,
@@ -35,7 +36,8 @@ test('shows the observer, the Moon with its phase and the day’s rise/set direc
   await expect(map.getByRole('img', { name: /^Moon: Moon \d+\.\d° E, .+ lit$/ })).toBeVisible();
   await expect(map.getByText('Moonset 08:26', { exact: true })).toBeVisible();
   await expect(map.getByText('Moonrise 15:56', { exact: true })).toBeVisible();
-  const legend = map.getByRole('list', { name: 'Map legend' });
+  // The key sits in the Moon card, beside the map.
+  const legend = page.getByRole('list', { name: 'Map legend' });
   await expect(legend).toContainText('Moonset 08:26, 314.4° NW');
   await expect(legend).toContainText('Moonrise 15:56, 45.5° NE');
   await expect(legend).toContainText(/Moon now, \d+\.\d° E, above the horizon/);
@@ -88,16 +90,18 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await expect(map.getByRole('img', { name: 'Observer' })).toBeVisible();
   const canvas = map.locator('canvas');
   const box = await boxOf(canvas);
-  // Upper right of the view: clear of Place and time (left) and the legend (bottom left).
+  // Upper right of the free map: clear of the card (left) and the verdict (top).
   await canvas.click({ position: { x: box.width / 2 + 220, y: box.height / 2 - 130 } });
   await expect(page).not.toHaveURL(/place=/);
   expect(await markerOffsetFromCentre(page)).toBeGreaterThan(100);
 
-  await page.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
-  await page.getByRole('button', { name: 'Search' }).click();
-  await page.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
+  const panel = await openPill(page, 'Place');
+  await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
+  await panel.getByRole('button', { name: 'Search' }).click();
+  await panel.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
   await expect(placeName(page)).toHaveText('Paris, Île-de-France, France');
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
+  await page.keyboard.press('Escape');
 
   // Pan away by dragging the map, then pick the same place again: it recentres once more.
   const panFrom = await centreOf(canvas);
@@ -106,9 +110,10 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await page.mouse.move(panFrom.x + 350, panFrom.y - 20, { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => markerOffsetFromCentre(page)).toBeGreaterThan(100);
-  await page.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
-  await page.getByRole('button', { name: 'Search' }).click();
-  await page.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
+  await openPill(page, 'Place');
+  await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
+  await panel.getByRole('button', { name: 'Search' }).click();
+  await panel.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 });
 
@@ -160,7 +165,7 @@ test('a map tile that fails to load gives a notice, not the whole-map failure', 
   await expect(map.getByText("The map couldn't be loaded. Everything else works.")).toHaveCount(0);
 });
 
-test('a map that cannot load says so, and the results still work', async ({
+test('a map that cannot load says so, and the pills and the card still work', async ({
   page,
   allowConsoleError,
 }) => {
@@ -172,5 +177,9 @@ test('a map that cannot load says so, and the results still work', async ({
     mapRegion(page).getByText("The map couldn't be loaded. Everything else works."),
   ).toBeVisible();
   await expect(placeName(page)).toHaveText('Paris');
-  await expect(page.getByTestId('azimuth')).toContainText('E');
+  await expect(page.getByTestId('moon-glance')).toContainText('° E');
+  const time = await openPill(page, 'Time');
+  await time.getByRole('slider', { name: 'Time on the timeline' }).focus();
+  await page.keyboard.press('End');
+  await expect(page).toHaveURL(/t=2026-12-23T22%3A59%3A00Z/);
 });

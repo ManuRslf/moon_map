@@ -3,6 +3,10 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  // Reachable from other devices on the same Wi-Fi (an iPad): `pnpm dev` and `pnpm preview`
+  // listen on every network interface, not only on this computer.
+  server: { host: true },
+  preview: { host: true },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

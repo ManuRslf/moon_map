@@ -1,0 +1,32 @@
+/* The slot, title bar and scrolling body are the overlays' (overlay.module.css). */
+.slot {
+  composes: slot from './overlay.module.css';
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.header {
+  composes: header from './overlay.module.css';
+}
+
+.title {
+  composes: title from './overlay.module.css';
+}
+
+.body {
+  composes: body from './overlay.module.css';
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+/* Above the map (and its controls), below the cards and panels. */
+.scrim {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}

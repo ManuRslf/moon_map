@@ -10,6 +10,7 @@ import {
   formatDistance,
   formatDistanceKm,
   formatElevation,
+  formatPillTime,
   formatLocalDate,
   formatPercent,
   formatRa,
@@ -115,5 +116,20 @@ describe('directionWord', () => {
     expect(directionWord(135)).toBe('south-east');
     expect(directionWord(337.6)).toBe('north');
     expect(directionWord(-45)).toBe('north-west');
+  });
+});
+
+describe('formatPillTime', () => {
+  it('gives the weekday apart from the day, month and clock, in the place’s zone', () => {
+    const instant = new Date('2026-12-23T20:00:00Z');
+    expect(formatPillTime(instant, 'Europe/Paris')).toEqual({
+      weekday: 'Wed',
+      moment: '23 Dec, 21:00',
+    });
+    // Already the next morning in Auckland.
+    expect(formatPillTime(instant, 'Pacific/Auckland')).toEqual({
+      weekday: 'Thu',
+      moment: '24 Dec, 09:00',
+    });
   });
 });

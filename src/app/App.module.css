@@ -1,64 +1,78 @@
-.shell {
-  display: grid;
-  align-content: start;
-  gap: var(--gutter);
-  min-height: 100dvh;
-  padding: var(--gutter) max(var(--gutter), env(safe-area-inset-right))
-    calc(var(--gutter) + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
-}
-
-.main {
-  display: grid;
-  gap: var(--gutter);
-  min-width: 0;
-}
-
 /*
- * Top 60 % of the viewport: the map, with Place and time floating over its left side and the
- * settings gear at its top right, above the map's own controls (--map-top-inset moves them down).
+ * The map fills the screen; the page never scrolls. The settings gear sits at its top right,
+ * above the map's own controls (--map-top-inset moves them down).
  */
 .mapRegion {
   --map-top-inset: calc(var(--control) + var(--space-1));
 
-  position: relative;
-  height: calc(60dvh - var(--gutter));
-  min-height: 20rem;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
 }
 
-/* Below the map: the verdict line, then the Moon panel. The page scrolls. */
-.panels {
+/*
+ * Everything over the map, on a grid: the bar on top; below it on the left, the Moon card and the
+ * pill panels (one cell: a panel covers the card); notices beside them. The right edge stays clear
+ * for the gear and the map's controls. Only the cards and controls take clicks.
+ */
+.overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--gutter);
-  scroll-margin-top: var(--gutter);
+  grid-template-columns: var(--side-width) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'bar bar'
+    'side notices';
+  gap: var(--space-2);
+  padding: max(var(--space-2), env(safe-area-inset-top))
+    calc(var(--control) + 2 * var(--space-2) + env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.bar {
+  grid-area: bar;
+}
+
+/* As tall as their content, at most the cell (they scroll inside). */
+.cardSlot,
+.placeSlot,
+.timeSlot {
+  grid-area: side;
+  align-self: start;
+  max-height: 100%;
+}
+
+/* A panel drops over the card. */
+.placeSlot,
+.timeSlot {
+  z-index: 1;
+}
+
+.noticesSlot {
+  grid-area: notices;
+  align-self: start;
+  justify-self: center;
 }
 
 .notices {
-  position: absolute;
-  z-index: 3;
-  top: var(--space-2);
-  right: calc(var(--control) + 2 * var(--space-2));
-  left: calc(var(--map-inset, 0px) + var(--space-2));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  max-width: 36rem;
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-left: 3px solid var(--amber);
   border-radius: var(--radius-control);
   background: var(--solid);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  pointer-events: auto;
 }
 
 .notice {
   margin: 0;
-}
-
-/* Place and time's content, hosted by the panel or the sheet. */
-.placeTime {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
 }
 
 /* The search and its Manual location drawer belong together. */
@@ -68,9 +82,8 @@
 }
 
 /*
- * The timeline's content, hosted by Place and time or the expanded timeline panel. The column is
- * the container's width, never the chart's: otherwise a chart drawn wide (expanded) would hold the
- * column wide after moving back into the narrow panel, and be measured and drawn wide again.
+ * The timeline's column is the panel's width, never the chart's: a chart drawn wide would
+ * otherwise hold the column wide and be measured and drawn wide again.
  */
 .timeline {
   display: grid;
@@ -79,18 +92,49 @@
   min-width: 0;
 }
 
-/* Phone: one scrolling column in reading order; room at the bottom for the Place and time bar. */
+/*
+ * Phones: the bar on top; the place panel drops down from it; the Moon card and the time panel
+ * share the bottom (the card steps aside while either panel is open). Between them, the map.
+ */
 @media (max-width: 767px) {
-  .shell {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  .overlay {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'bar'
+      'top'
+      'bottom';
+    gap: var(--space-1);
+    padding: max(var(--space-1), env(safe-area-inset-top))
+      max(var(--space-1), env(safe-area-inset-right))
+      max(var(--space-1), env(safe-area-inset-bottom))
+      max(var(--space-1), env(safe-area-inset-left));
   }
 
-  .mapRegion {
-    height: auto;
+  .placeSlot,
+  .noticesSlot {
+    grid-area: top;
   }
 
-  /* Still clear of the settings gear on the right (see .notices above). */
-  .notices {
-    left: var(--space-1);
+  /* Clear of the gear and the map's controls on the right. */
+  .noticesSlot {
+    justify-self: stretch;
+    margin-right: calc(var(--control) + var(--space-1));
+  }
+
+  .cardSlot,
+  .timeSlot {
+    grid-area: bottom;
+    align-self: end;
+  }
+
+  /* Each leaves the map in view: half the screen for a panel, two thirds for the grown card. */
+  .placeSlot,
+  .timeSlot {
+    max-height: 50dvh;
+  }
+
+  .cardSlot {
+    max-height: 66dvh;
   }
 }

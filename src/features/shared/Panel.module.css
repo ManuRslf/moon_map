@@ -1,90 +1,4 @@
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.heading {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-/* The whole header is the disclosure button: title, summary while collapsed, chevron. */
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: calc(var(--target) + 4px);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.toggle:hover {
-  background: rgb(255 255 255 / 0.05);
-}
-
-/* Wraps rather than widen the page: it can hold a long place name ("Moon over …"). */
-.title {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* Collapsed, the one-line summary keeps some room beside a long title. */
-.summary {
-  flex: 1 0 8rem;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--regolith);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chevron,
-.chevronOpen {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-inline-start: auto;
-  color: var(--regolith);
-}
-
-.chevronOpen {
-  transform: rotate(180deg);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .chevron,
-  .chevronOpen {
-    transition: transform 160ms ease-out;
-  }
-}
-
-/* A size container, so panel contents lay out by the panel's width, not the window's. */
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0 var(--space-2) var(--space-2);
-  container: panel / inline-size;
-}
-
-.body[hidden] {
-  display: none;
-}
-
+/* Shared pieces of the result cards: an error line, term/value pairs, notes, a status bar. */
 .error {
   margin: 0;
   color: var(--amber);
@@ -113,16 +27,6 @@
   margin: 0;
   color: var(--regolith);
   font-size: var(--text-sm);
-}
-
-@media (min-width: 1024px) {
-  .toggle {
-    padding-inline-start: var(--space-3);
-  }
-
-  .body {
-    padding: 0 var(--space-3) var(--space-3);
-  }
 }
 
 /* A state line with a bar: moonlight while the Moon can be seen, dashed grey while not. */

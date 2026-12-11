@@ -1,0 +1,26 @@
+/* The map's key, as a plain list: the Moon card places it. */
+.key {
+  display: grid;
+  gap: var(--space-half);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.swatch {
+  flex: none;
+  width: 1.75rem;
+  height: 0.625rem;
+}
+
+.none {
+  padding-left: calc(1.75rem + var(--space-1));
+  color: var(--regolith);
+}

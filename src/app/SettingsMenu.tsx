@@ -7,7 +7,6 @@ import { IconClose, IconSettings } from '../features/shared/icons';
 import { IconButton } from '../features/shared/Tip';
 import styles from './SettingsMenu.module.css';
 import { useAppStore } from './store';
-import { useIsTabletUp } from './useIsTabletUp';
 
 const MENU_ID = 'settings-menu';
 const BUTTON_ID = 'settings-button';
@@ -16,7 +15,7 @@ const MARGIN = 8;
 /** Below this the menu scrolls inside the page rather than shrink further. */
 const MIN_HEIGHT = 240;
 
-/** Puts the menu under the gear, right edges aligned, in page coordinates (it scrolls with it). */
+/** Puts the menu under the gear, right edges aligned, in page coordinates. */
 function place(menu: HTMLElement) {
   const button = document.getElementById(BUTTON_ID);
   if (!button) return;
@@ -51,12 +50,9 @@ function Switch({
   );
 }
 
-/** Which panels show, and how: the same states as the panels' own controls. */
+/** What shows over the map, and the moonlight effect. */
 function PanelOptions() {
-  const tabletUp = useIsTabletUp();
   const showVerdict = useAppStore((s) => s.showVerdict);
-  const moonOpen = useAppStore((s) => s.panels.moon);
-  const timelineExpanded = useAppStore((s) => s.timelineExpanded);
   const moonlight = useAppStore((s) => s.moonlight);
   const store = useAppStore.getState;
   return (
@@ -69,19 +65,6 @@ function PanelOptions() {
             checked={showVerdict}
             onChange={(on) => store().setShowVerdict(on)}
           />
-          <Switch
-            label="Moon panel open"
-            checked={moonOpen}
-            onChange={(on) => store().setPanelOpen('moon', on)}
-          />
-          {/* Phones have no room beside the map: the timeline always sits in Place and time. */}
-          {tabletUp ? (
-            <Switch
-              label="Wide timeline below the map"
-              checked={timelineExpanded}
-              onChange={(on) => store().setTimelineExpanded(on)}
-            />
-          ) : null}
         </div>
       </fieldset>
       <fieldset className={controls.group}>
@@ -129,7 +112,10 @@ export function SettingsMenu() {
         role="dialog"
         aria-labelledby="settings-heading"
         onBeforeToggle={(e: ToggleEvent<HTMLElement>) => {
-          if (e.newState === 'open') place(e.currentTarget);
+          if (e.newState !== 'open') return;
+          // One thing open at a time: the gear closes a pill's panel.
+          useAppStore.getState().setOpenPanel(null);
+          place(e.currentTarget);
         }}
       >
         <div className={styles.header}>

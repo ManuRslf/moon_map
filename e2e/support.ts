@@ -78,19 +78,46 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-/** The place in the Moon panel's title ("Moon over Paris"), or the coordinates when unnamed. */
+/** The place on the place pill ("Paris"), or the coordinates when unnamed. */
 export function placeName(page: Page): Locator {
   return page.getByTestId('place-name');
 }
 
-/** A result panel's header button ("Moon over Paris"): opens and collapses it. */
-export function panelToggle(page: Page, title: string): Locator {
-  return page.getByRole('button', { name: new RegExp(`^${title}`) });
+export type PillName = 'Place' | 'Time';
+
+/** The place or time pill at the top left ("Place: Paris", "Time: Wed 23 Dec, 21:00"). */
+export function pill(page: Page, name: PillName): Locator {
+  return page.getByRole('button', { name: new RegExp(`^${name}:`) });
+}
+
+/** The panel a pill opens. */
+export function pillPanel(page: Page, name: PillName): Locator {
+  return page.getByRole('dialog', { name, exact: true });
+}
+
+/** Opens a pill's panel (unless already open) and returns it. */
+export async function openPill(page: Page, name: PillName): Promise<Locator> {
+  const button = pill(page, name);
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  const panel = pillPanel(page, name);
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+/** The Moon card: the glance, the map key and, after "Show more", the full details. */
+export function moonCard(page: Page): Locator {
+  return page.getByRole('region', { name: 'Moon', exact: true });
+}
+
+/** Grows the Moon card into the full details. */
+export async function showMore(page: Page): Promise<void> {
+  await moonCard(page).getByRole('button', { name: 'Show more' }).click();
+  await expect(moonCard(page).getByRole('button', { name: 'Show less' })).toBeVisible();
 }
 
 /**
- * Opens a closed `<details>` by its summary: "Manual location" in Place and time, "About" in the
- * Settings menu, or the Moon panel's "More details".
+ * Opens a closed `<details>` by its summary: "Manual location" in the place panel, "About" in the
+ * Settings menu, or "More details" in the Moon card's details.
  */
 export async function openDrawer(page: Page, name: string): Promise<void> {
   await page.locator('summary', { hasText: name }).click();
@@ -122,21 +149,33 @@ export async function centreOf(locator: Locator): Promise<{ x: number; y: number
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/** How far the covers on one side reach into the page (hidden ones have no box). */
+async function coverEdge(page: Page, side: 'left' | 'top'): Promise<number> {
+  const covers = await page.locator(`[data-map-cover="${side}"]`).all();
+  const boxes = await Promise.all(covers.map((cover) => cover.boundingBox()));
+  return Math.max(
+    0,
+    ...boxes.map((b) => (b ? (side === 'left' ? b.x + b.width : b.y + b.height) : 0)),
+  );
+}
+
 /**
- * Pixel distance between the observer marker and the centre of the map's visible part: right of
- * the Place and time panel floating over the map's left side.
+ * Pixel distance between the observer marker and the centre of the map's free part (from tablets
+ * up): below the pills, right of the Moon card or the pill panel over it.
  */
 export async function markerOffsetFromCentre(page: Page): Promise<number> {
   const map = mapRegion(page);
-  const [marker, canvas, panel] = await Promise.all([
+  const [marker, canvas, left, top] = await Promise.all([
     centreOf(map.getByRole('img', { name: 'Observer' })),
     boxOf(map.locator('canvas')),
-    boxOf(page.getByRole('complementary', { name: 'Place and time' })),
+    coverEdge(page, 'left'),
+    coverEdge(page, 'top'),
   ]);
-  const visibleLeft = panel.x + panel.width;
+  const freeLeft = Math.max(canvas.x, left);
+  const freeTop = Math.max(canvas.y, top);
   const centre = {
-    x: (visibleLeft + canvas.x + canvas.width) / 2,
-    y: canvas.y + canvas.height / 2,
+    x: (freeLeft + canvas.x + canvas.width) / 2,
+    y: (freeTop + canvas.y + canvas.height) / 2,
   };
   return Math.hypot(marker.x - centre.x, marker.y - centre.y);
 }

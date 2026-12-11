@@ -1,6 +1,5 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
-import { MapLegend } from './MapLegend';
 import styles from './MapPanel.module.css';
 import { MAP_UNAVAILABLE } from './mapStyle';
 
@@ -40,7 +39,6 @@ export function MapPanel({ elevation }: Props) {
           </Suspense>
         </MapBoundary>
       </div>
-      <MapLegend />
     </section>
   );
 }

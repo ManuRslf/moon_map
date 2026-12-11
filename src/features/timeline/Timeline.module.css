@@ -1,4 +1,4 @@
-/* One row when wide; in the settings panel the span control takes a row of its own. */
+/* One row when wide; in the narrow time panel the span control takes a row of its own. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;

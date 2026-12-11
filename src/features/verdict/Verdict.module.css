@@ -1,9 +1,8 @@
-/* One glass strip: the line, and the info icon at its end. */
-.strip {
+/* The line, and the info icon at its end. Whoever places it gives it a surface. */
+.verdict {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 12px var(--space-2);
 }
 
 /* The line, larger: a moonlight bar when the Moon can be seen, a dashed grey one when not. */
