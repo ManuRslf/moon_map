@@ -71,6 +71,27 @@
   white-space: nowrap;
 }
 
+/* The summit the Moon is around now: its name above its glow. */
+.summit {
+  display: grid;
+  justify-items: center;
+  padding: 2px var(--space-1);
+  border: 1px solid #f3e6b8;
+  border-radius: var(--radius-card);
+  background: rgb(15 20 35 / 0.88);
+  color: var(--moonlight);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateY(calc(-50% - 22px));
+}
+
+.summitNote {
+  color: var(--regolith);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
 /* Messages over the map keep clear of the cards (--map-inset, --map-inset-bottom: the shell). */
 .failed {
   composes: message from './MapPanel.module.css';

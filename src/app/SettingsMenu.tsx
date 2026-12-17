@@ -1,4 +1,5 @@
 import { useEffect, type ToggleEvent } from 'react';
+import { AlpsOptions } from '../features/alps/AlpsOptions';
 import { About } from '../features/settings/About';
 import { ViewOptions } from '../features/settings/ViewOptions';
 import controls from '../features/shared/controls.module.css';
@@ -128,6 +129,7 @@ export function SettingsMenu() {
         </div>
         <div className={styles.body}>
           <PanelOptions />
+          <AlpsOptions />
           <ViewOptions />
           <About />
         </div>

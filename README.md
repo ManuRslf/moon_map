@@ -244,20 +244,60 @@ everyone on that network, so use it on a network you trust.
 Initial bundle: 198 kB JS gzipped (was 202 kB), 6.3 kB CSS (was 7.0 kB): the Moon photo
 background and the old panels are gone.
 
+## Demo (Alps alignments)
+
+Screenshots (desktop and phone: Geneva by Mont Blanc, the arrow from Lyon, the framed view,
+Settings): [docs/screenshots/alps/](docs/screenshots/alps/). Design and plan:
+[docs/plans/alps-design.md](docs/plans/alps-design.md),
+[docs/plans/alps-plan.md](docs/plans/alps-plan.md).
+
+1. Open `/?lat=46.2096&lon=6.1503&elev=375&place=Geneva&t=2026-03-15T04:50:00Z`.
+2. **The key reads "Moon by Mont Blanc / Monte Bianco now"**: the Moon passes 0.08° from its
+   summit at that minute, and the summit is in plain sight from Geneva.
+3. **The heat map** (gold, over the Alps) shows every summit the Moon passes around today,
+   seen from your place, brighter the closer it passes. Each spot carries its summit's name;
+   where names would overlap, the closer pass keeps its name, and zooming in shows more. The
+   summit the Moon is by right now glows and carries a highlighted name. Summits that terrain hides are left out; ones that the terrain
+   data can't settle within its error are dimmer and say "may be hidden". A pass doesn't count
+   when the Moon is lower than the summit by more than half its width: it is behind the mountain.
+   A rising or setting Moon that passes just below a summit still counts from the moment it is
+   level beside it.
+4. **Zoomed in, the arrow** at the map's edge points to that summit (or to the day's best one)
+   and names it: "Crête de la Charmille, 1627 m, lines up at 05:32". A tap moves time to that
+   minute and frames you and the summit.
+5. **Settings › Map**: "Alps alignments" on or off (remembered), and **How close**: Close 1°
+   (Moon touching the summit), Around 3° (the default), Nearby 6° (Moon in the same view). The
+   heat fades out at twice the chosen distance.
+6. **Out of range** (Paris, Greenwich): nothing is computed and no terrain is fetched.
+
+How it works: 46,411 named Alpine summits from OpenStreetMap ship with the app (loaded only
+when the feature runs). A worker finds the summits the Moon passes within twice the chosen
+distance today, seen from the ground under you (the terrain data's, if your place's elevation is
+lower). It then walks each sight line over AWS Terrain Tiles (finer tiles near you, coarser far
+away, with Earth curvature and refraction). The walk stops at the first ridge that surely hides
+the summit. Tiles are cached on the device for a year.
+
+First visit, production build, real tiles (three runs): Zermatt 2.5–3.0 s, Saas-Fee 2.5–4.0 s,
+Geneva 3.3–6.1 s, Lyon 5.1–6.0 s, 7–22 tiles (1.0–2.8 MB). Revisits: 0.3–1.5 s, nothing
+fetched. Places far from the Alps wait longest: the tiles come from one US server, and each
+batch of tiles takes 0.4–1.7 s.
+
 ## Scripts
 
-| Command                  | What it does                                                            |
-| ------------------------ | ----------------------------------------------------------------------- |
-| `pnpm dev`               | Vite dev server                                                         |
-| `pnpm build`             | Type-check (`tsc -b`) and production build                              |
-| `pnpm preview`           | Serve the production build                                              |
-| `pnpm typecheck`         | TypeScript project references (core / app / node)                       |
-| `pnpm test`              | Unit tests (Vitest)                                                     |
-| `pnpm test:cov`          | Unit tests with coverage. `src/core` must stay ≥ 95 % (currently 100 %) |
-| `pnpm e2e`               | Playwright smoke tests: builds, serves on :4173, runs Chromium          |
-| `pnpm lint`              | ESLint (strict type-checked + architecture rules) and Prettier check    |
-| `pnpm format`            | Prettier write                                                          |
-| `pnpm fixtures:horizons` | Regenerate the JPL Horizons reference fixtures (network, run by hand)   |
+| Command                    | What it does                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                 | Vite dev server                                                                                      |
+| `pnpm build`               | Type-check (`tsc -b`) and production build                                                           |
+| `pnpm preview`             | Serve the production build                                                                           |
+| `pnpm typecheck`           | TypeScript project references (core / app / node)                                                    |
+| `pnpm test`                | Unit tests (Vitest)                                                                                  |
+| `pnpm test:cov`            | Unit tests with coverage. `src/core` must stay ≥ 95 % (currently 100 %)                              |
+| `pnpm e2e`                 | Playwright smoke tests: builds, serves on :4173, runs Chromium                                       |
+| `pnpm lint`                | ESLint (strict type-checked + architecture rules) and Prettier check                                 |
+| `pnpm format`              | Prettier write                                                                                       |
+| `pnpm fixtures:horizons`   | Regenerate the JPL Horizons reference fixtures (network, run by hand)                                |
+| `pnpm data:alps-peaks`     | Re-extract the Alpine summits and their 1° cells from OpenStreetMap (Overpass; network, run by hand) |
+| `pnpm fixtures:sightlines` | Regenerate the real-terrain sight-line fixtures (AWS Terrain Tiles; network, run by hand)            |
 
 The first `pnpm e2e` needs a Playwright browser: `pnpm exec playwright install chromium`.
 
@@ -319,6 +359,11 @@ and conventions are in [CLAUDE.md](CLAUDE.md). The milestone design and plan are
   [GeographicLib](https://geographiclib.sourceforge.io) by C. F. F. Karney (MIT).
 - Elevation: Copernicus DEM GLO-90 via the [Open-Meteo](https://open-meteo.com) Elevation API
   (CC BY 4.0). The free Open-Meteo API is for non-commercial use.
+- Alps alignments: summits © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  (ODbL), extracted once through the Overpass API. Terrain heights:
+  [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Terrarium), credited as
+  their [attribution page](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+  asks, on the map and in Settings › About.
 - Background: a frame of "Moon Phase and Libration, 2026" by
   [NASA's Scientific Visualization Studio](https://svs.gsfc.nasa.gov/5587) (public domain). Font:
   [Inter](https://rsms.me/inter/) (SIL OFL 1.1). Details in [ASSETS.md](ASSETS.md).

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 const photonParis = readFileSync(
@@ -25,7 +26,46 @@ const stubStyle = JSON.stringify({
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#151a24' } }],
 });
 
+/** AWS Terrain Tiles (stubbed: flat ground at TERRAIN_M everywhere). */
+export const TERRAIN_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/**';
+export const TERRAIN_M = 400;
+
+/** A 256 × 256 Terrarium PNG whose every pixel reads `heightM` ((R·256 + G + B/256) − 32768). */
+function flatTerrariumPng(heightM: number): Buffer {
+  const value = heightM + 32768;
+  const pixel = [Math.floor(value / 256), value % 256, 0];
+  const row = Buffer.from([0, ...Array.from({ length: 256 }, () => pixel).flat()]);
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(256, 0);
+  header.writeUInt32BE(256, 4);
+  header.set([8, 2, 0, 0, 0], 8); // 8-bit RGB, no interlace
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: 256 }, () => row)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+const flatTile = flatTerrariumPng(TERRAIN_M);
+
+interface Terrain {
+  /** Every terrain tile URL the page asked for. */
+  requests: string[];
+  /** From now on, every tile fails (HTTP 503) or, with false, loads again. */
+  fail: (failing: boolean) => void;
+}
+
 interface Fixtures {
+  /** The terrain tiles: flat ground, recorded; tests can make them fail. */
+  terrain: Terrain;
   /**
    * Deterministic network: Photon and Open-Meteo answer from fixtures, the map style is a stub
    * and any other OpenFreeMap request fails the test (tests may re-route).
@@ -58,6 +98,25 @@ export const test = base.extend<Fixtures>({
       );
       await use(undefined);
       expect(unexpectedTiles, 'unstubbed OpenFreeMap requests').toEqual([]);
+    },
+    { auto: true },
+  ],
+  terrain: [
+    async ({ page }, use) => {
+      const requests: string[] = [];
+      let failing = false;
+      await page.route(TERRAIN_URL, (route) => {
+        requests.push(route.request().url());
+        return failing
+          ? route.fulfill({ status: 503 })
+          : route.fulfill({ contentType: 'image/png', body: flatTile });
+      });
+      await use({
+        requests,
+        fail: (on) => {
+          failing = on;
+        },
+      });
     },
     { auto: true },
   ],

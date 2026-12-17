@@ -1,0 +1,163 @@
+import type { Page } from '@playwright/test';
+import { boxOf, expect, moonCard, openSettings, PARIS, pill, test } from './support';
+
+const GENEVA = 'lat=46.2096&lon=6.1503&elev=375';
+// Moments of Sun 15 March 2026 from Geneva, found with the core (moonTrack + closestApproach over
+// every summit placed by placeSummits; the stubbed terrain is flat, so nothing is hidden):
+/** The Moon passes 0.08° from Mont Blanc, the nearest summit to it. */
+const MONT_BLANC_AT = '2026-03-15T04:50:00Z';
+/** The nearest summit to the Moon is Grand Bargy, 1.64° away: around it, but not close. */
+const BARGY_AT = '2026-03-15T04:59:00Z';
+/** No summit within 18° of the Moon. */
+const NONE_AT = '2026-03-15T09:01:00Z';
+
+const legend = (page: Page) => page.getByRole('list', { name: 'Map legend' });
+const credits = (page: Page) => page.locator('.maplibregl-ctrl-attrib');
+const arrow = (page: Page) => page.getByRole('button', { name: /, lines up at \d\d:\d\d/ });
+const HEAT_LINE = 'Summits near the Moon’s path today';
+/** The summits and the worker are computed lazily: allow for the first visit. */
+const READY = { timeout: 20_000 };
+
+test('around Mont Blanc from Geneva: the key names it and the heat is on', async ({
+  page,
+  terrain,
+}) => {
+  await page.goto(`/?${GENEVA}&t=${MONT_BLANC_AT}`);
+  await expect(legend(page)).toContainText(HEAT_LINE, READY);
+  await expect(legend(page)).toContainText('Moon by Mont Blanc / Monte Bianco now');
+  await expect(credits(page)).toContainText('Summits © OpenStreetMap contributors (ODbL)');
+  await expect(credits(page)).toContainText(
+    'SRTM terrain data courtesy of the U.S. Geological Survey',
+  );
+  expect(terrain.requests.length).toBeGreaterThan(0);
+});
+
+test("the arrow points to the day's best summit and its tap goes there", async ({ page }) => {
+  await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
+  await expect(arrow(page)).toBeVisible(READY);
+  const label = await arrow(page).innerText();
+  const match = /^(.+), [\d\s,.]+m, lines up at (\d\d):(\d\d)/.exec(label);
+  if (!match) throw new Error(`Unexpected arrow label: ${label}`);
+  const [, name = '', hours = '', minutes = ''] = match;
+  await arrow(page).click();
+  // Geneva in March is UTC+1: the label's local minute is the link's UTC minute plus one hour.
+  const expected = new Date(`2026-03-15T${hours}:${minutes}:00+01:00`).toISOString();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('t'))
+    .toBe(expected.replace('.000Z', 'Z'));
+  // Framed on the map now: no arrow points at it any more.
+  await expect(arrow(page).filter({ hasText: `${name}, ` })).toHaveCount(0);
+});
+
+test('the switch turns it all off, remembered; no tile is fetched while off', async ({
+  page,
+  terrain,
+}) => {
+  await page.goto(`/?${GENEVA}&t=${MONT_BLANC_AT}`);
+  await expect(legend(page)).toContainText(HEAT_LINE, READY);
+  const menu = await openSettings(page);
+  await menu.getByRole('switch', { name: 'Alps alignments' }).click();
+  await expect(legend(page)).not.toContainText(HEAT_LINE);
+  await expect(legend(page)).not.toContainText('Moon by');
+  await expect(credits(page)).not.toContainText('Summits ©');
+  await expect(menu.getByRole('radio', { name: /Around/ })).toBeDisabled();
+
+  const fetched = terrain.requests.length;
+  await page.reload();
+  await expect(legend(page)).toContainText('Moon now');
+  const reopened = await openSettings(page);
+  await expect(reopened.getByRole('switch', { name: 'Alps alignments' })).not.toBeChecked();
+  await expect(legend(page)).not.toContainText('Finding summits');
+  expect(terrain.requests).toHaveLength(fetched);
+});
+
+test('"How close" changes what counts as around, and fetches nothing', async ({
+  page,
+  terrain,
+}) => {
+  await page.goto(`/?${GENEVA}&t=${BARGY_AT}`);
+  await expect(legend(page)).toContainText('Moon by Grand Bargy now', READY);
+  const fetched = terrain.requests.length;
+  const menu = await openSettings(page);
+  await menu.getByRole('radio', { name: /Close/ }).check();
+  await expect(legend(page)).not.toContainText('Moon by');
+  await expect(legend(page)).toContainText(HEAT_LINE);
+  await menu.getByRole('radio', { name: /Around/ }).check();
+  await expect(legend(page)).toContainText('Moon by Grand Bargy now');
+  expect(terrain.requests).toHaveLength(fetched);
+});
+
+test('Paris is out of range: no summits, no worker, no tile, no key line', async ({
+  page,
+  terrain,
+}) => {
+  const lazy: string[] = [];
+  page.on('request', (request) => {
+    if (/alps\.worker|alpsPeaks/.test(request.url())) lazy.push(request.url());
+  });
+  await page.goto(`/?${PARIS}`);
+  await expect(legend(page)).toContainText('Moon now');
+  await expect(legend(page)).not.toContainText('Summits');
+  await expect(legend(page)).not.toContainText('Finding summits');
+  expect(terrain.requests).toEqual([]);
+  expect(lazy).toEqual([]);
+});
+
+test('a failing tile shows the notice, never a partial heat map', async ({
+  page,
+  terrain,
+  allowConsoleError,
+}) => {
+  allowConsoleError('Failed to load resource');
+  terrain.fail(true);
+  await page.goto(`/?${GENEVA}&t=${MONT_BLANC_AT}`);
+  await expect(
+    page.getByRole('status').filter({ hasText: "Mountain heights couldn't load" }),
+  ).toContainText('Alps alignments are unavailable for now.', READY);
+  await expect(legend(page)).not.toContainText(HEAT_LINE);
+  await expect(credits(page)).not.toContainText('Summits ©');
+});
+
+type Box = Awaited<ReturnType<typeof boxOf>>;
+const apart = (a: Box, b: Box) =>
+  a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the arrow stays clear of the pills and the card', async ({ page }) => {
+    await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
+    await expect(arrow(page)).toBeVisible(READY);
+    const a = await boxOf(arrow(page));
+    for (const other of [pill(page, 'Place'), pill(page, 'Time'), moonCard(page)]) {
+      expect(apart(a, await boxOf(other))).toBe(true);
+    }
+    expect(a.x).toBeGreaterThanOrEqual(0);
+    expect(a.x + a.width).toBeLessThanOrEqual(390);
+  });
+
+  test('a tap frames the summit: its name in full view, clear of the credits and the card', async ({
+    page,
+  }) => {
+    await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
+    await expect(arrow(page)).toBeVisible(READY);
+    const name = /^(.+), [\d\s,.]+m, lines up/.exec(await arrow(page).innerText())?.[1] ?? '';
+    await arrow(page).click();
+    const label = page.locator('.maplibregl-marker').filter({ hasText: name });
+    // The frame animates in: judge where it settles.
+    await expect
+      .poll(
+        async () => {
+          const box = await boxOf(label);
+          return (
+            box.x >= 0 &&
+            box.x + box.width <= 390 &&
+            apart(box, await boxOf(credits(page))) &&
+            apart(box, await boxOf(moonCard(page)))
+          );
+        },
+        { timeout: 5000 },
+      )
+      .toBe(true);
+  });
+});

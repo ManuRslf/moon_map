@@ -19,21 +19,35 @@ export function createTtlCache<T>(options: {
   ttlMs: number;
   now?: () => number;
   persist?: boolean;
+  /** At most this many entries in memory, the least recently used dropped first (all by default). */
+  maxMemory?: number;
 }): TtlCache<T> {
-  const { name, ttlMs, now = Date.now, persist = true } = options;
+  const { name, ttlMs, now = Date.now, persist = true, maxMemory = Infinity } = options;
   const memory = new Map<string, Entry<T>>();
+  // A Map keeps insertion order: re-inserting marks an entry used; the first is the oldest.
+  const remember = (key: string, entry: Entry<T>) => {
+    memory.delete(key);
+    memory.set(key, entry);
+    for (const oldest of memory.keys()) {
+      if (memory.size <= maxMemory) break;
+      memory.delete(oldest);
+    }
+  };
   const store: UseStore | null =
     persist && typeof indexedDB !== 'undefined' ? createStore(`moon-map-${name}`, 'entries') : null;
 
   return {
     async get(key) {
       const inMemory = memory.get(key);
-      if (inMemory && inMemory.expiresAt > now()) return inMemory.value;
+      if (inMemory && inMemory.expiresAt > now()) {
+        remember(key, inMemory);
+        return inMemory.value;
+      }
       if (!store) return undefined;
       try {
         const stored = await idbGet<Entry<T>>(key, store);
         if (!stored || stored.expiresAt <= now()) return undefined;
-        memory.set(key, stored);
+        remember(key, stored);
         return stored.value;
       } catch {
         return undefined;
@@ -41,7 +55,7 @@ export function createTtlCache<T>(options: {
     },
     async set(key, value) {
       const entry: Entry<T> = { value, expiresAt: now() + ttlMs };
-      memory.set(key, entry);
+      remember(key, entry);
       if (!store) return;
       try {
         await idbSet(key, entry, store);

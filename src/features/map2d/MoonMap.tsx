@@ -17,6 +17,18 @@ import { formatPercent, phaseLabel } from '../shared/format';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { useMoonSky } from '../shared/moonSky';
 import { PhaseDisk } from '../shared/PhaseDisk';
+import { AlpsArrow } from './AlpsArrow';
+import {
+  ALPS_ATTRIBUTION,
+  ALPS_GLOW_LAYER,
+  ALPS_LAYERS,
+  ALPS_NAMES,
+  ALPS_NAMES_LAYER,
+  ALPS_SOURCE,
+  alpsFeatures,
+  alpsGlowFilter,
+  alpsNamesFilter,
+} from './alpsLayer';
 import { MapControls } from './MapControls';
 import { directionLines, toFeatureCollection, viewLengths, type ViewBounds } from './mapData';
 import { MapMarker } from './MapMarker';
@@ -29,12 +41,14 @@ import {
   STYLE_URL,
 } from './mapStyle';
 import styles from './MoonMap.module.css';
+import { useAlpsNow } from './useAlpsNow';
 
 setWorkerUrl(workerUrl);
 
 const NO_WEBGL =
   "The map needs WebGL 2, which this browser doesn't provide. Everything else works.";
 const PART_FAILED = "Part of the map couldn't be loaded.";
+const ALPS_FAILED = "Mountain heights couldn't load: Alps alignments are unavailable for now.";
 const EMPTY = { type: 'FeatureCollection', features: [] } as const;
 /** A transparent pixel for sprite images a style names but doesn't ship (e.g. "wood-pattern"). */
 const BLANK_IMAGE = { width: 1, height: 1, data: new Uint8Array(4) };
@@ -66,6 +80,7 @@ export function MoonMap({ elevation }: Props) {
 
   const observer = useAppStore((s) => s.observer);
   const sky = useMoonSky();
+  const alps = useAlpsNow();
 
   const moveObserver = ({ latitude, longitude }: GeoPoint) => {
     const { observer: current, setObserver } = useAppStore.getState();
@@ -156,6 +171,53 @@ export function MoonMap({ elevation }: Props) {
     void source?.setData(toFeatureCollection(lines));
   }, [state, lines]);
 
+  // The Alps heat and glow exist only while the alignments are ready: their credit line with them.
+  const alpsData = useMemo(
+    () => (alps.status === 'ready' ? alpsFeatures(alps.summits) : null),
+    [alps.status, alps.summits],
+  );
+  useEffect(() => {
+    if (state.status !== 'ready') return;
+    const { map } = state;
+    const source = map.getSource<GeoJSONSource>(ALPS_SOURCE);
+    if (!alpsData) {
+      if (!source) return;
+      for (const layer of ALPS_LAYERS) map.removeLayer(layer.id);
+      if (map.getLayer(ALPS_NAMES_LAYER)) map.removeLayer(ALPS_NAMES_LAYER);
+      map.removeSource(ALPS_SOURCE);
+    } else if (source) {
+      void source.setData(alpsData);
+    } else {
+      map.addSource(ALPS_SOURCE, {
+        type: 'geojson',
+        data: alpsData,
+        attribution: ALPS_ATTRIBUTION,
+      });
+      // Under the direction lines, so the heat never hides them.
+      for (const layer of ALPS_LAYERS) map.addLayer(layer, DIRECTION_LAYERS[0]?.id);
+      // Names on top, so no line crosses them. They need the style's glyphs (the e2e stub has none).
+      if (map.getStyle().glyphs) map.addLayer(ALPS_NAMES);
+    }
+  }, [state, alpsData]);
+  // The glow and the names pick the summits the Moon is around by id. Keyed by the ids, not the list: scrubbing
+  // time changes nothing until they change, and the heat's data is never sent again for it.
+  const aroundKey = alps.around.map((s) => s.id).join(',');
+  useEffect(() => {
+    if (state.status !== 'ready' || !alpsData) return;
+    const ids = aroundKey ? aroundKey.split(',').map(Number) : [];
+    state.map.setFilter(ALPS_GLOW_LAYER, alpsGlowFilter(ids));
+    // The summit the Moon is around now is named by its marker: not twice.
+    if (state.map.getLayer(ALPS_NAMES_LAYER)) {
+      state.map.setFilter(ALPS_NAMES_LAYER, alpsNamesFilter(ids[0]));
+    }
+  }, [state, alpsData, aroundKey]);
+  // The arrow points at the summit the Moon is around now, else at the day's best, if out of view.
+  const [aroundNow] = alps.around;
+  const alpsTargets = useMemo(
+    () => [...new Set([aroundNow, alps.best])].filter((s) => s !== undefined && s !== null),
+    [aroundNow, alps.best],
+  );
+
   // Cards and panels cover parts of the map: pad the camera so the centre (the observer after a
   // recentre) stays in the visible part. Covers report one at a time (a card hides as a panel
   // shows, each in its own callback), so the padding settles on the next frame, once all have:
@@ -229,6 +291,22 @@ export function MoonMap({ elevation }: Props) {
               </MapMarker>
             ),
           )}
+          {aroundNow ? (
+            <MapMarker
+              key={`alps-${String(aroundNow.id)}`}
+              map={state.map}
+              at={aroundNow}
+              className={styles.passive}
+            >
+              <span className={styles.summit}>
+                {aroundNow.name}
+                {aroundNow.visibility === 'borderline' ? (
+                  <span className={styles.summitNote}>may be hidden</span>
+                ) : null}
+              </span>
+            </MapMarker>
+          ) : null}
+          {alpsTargets.length > 0 ? <AlpsArrow map={state.map} targets={alpsTargets} /> : null}
           <MapMarker map={state.map} at={observer} onDragEnd={moveObserver}>
             <span className={styles.observer} role="img" aria-label="Observer" />
           </MapMarker>
@@ -240,9 +318,11 @@ export function MoonMap({ elevation }: Props) {
           {state.message}
         </p>
       ) : null}
-      {partFailed && state.status === 'ready' ? (
+      {state.status === 'ready' && (partFailed || alps.status === 'failed') ? (
         <p className={styles.notice} role="status">
-          {PART_FAILED}
+          {[partFailed && PART_FAILED, alps.status === 'failed' && ALPS_FAILED]
+            .filter(Boolean)
+            .join(' ')}
         </p>
       ) : null}
     </div>

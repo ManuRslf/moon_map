@@ -1,0 +1,42 @@
+/* A pill at the edge of the free map, pointing at a summit out of view. Placed from its measured
+   size (AlpsArrow.tsx) so it stays inside the free map. */
+.arrow {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: min(26rem, calc(100% - 16px));
+  min-height: var(--target);
+  padding: 0 14px 0 10px;
+  border: var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--solid);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  color: var(--moonlight);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.arrow:hover {
+  border-color: var(--line-strong);
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--earthshine-strong);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: #f3e6b8;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

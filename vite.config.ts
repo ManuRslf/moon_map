@@ -7,6 +7,8 @@ export default defineConfig({
   // listen on every network interface, not only on this computer.
   server: { host: true },
   preview: { host: true },
+  // Module workers: the Alps worker loads the summits as a chunk of its own, which needs 'es'.
+  worker: { format: 'es' },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

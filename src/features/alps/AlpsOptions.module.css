@@ -1,0 +1,73 @@
+/* "How close": three rows, each a radio, a small picture of the Moon by a peak, and its words. */
+.closeness {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.title {
+  margin-bottom: var(--space-half);
+  padding: 0;
+  color: var(--regolith);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: auto 48px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.choice input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--earthshine);
+}
+
+.choice:hover:not(:has(:disabled)) {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.choice:has(:checked) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.choice:has(:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.preview {
+  width: 48px;
+  height: 32px;
+}
+
+.peak {
+  fill: var(--regolith);
+  opacity: 0.7;
+}
+
+.moon {
+  fill: var(--moonlight);
+}
+
+.name {
+  display: block;
+  font-weight: 600;
+}
+
+.meaning {
+  display: block;
+  color: var(--regolith);
+  font-size: var(--text-sm);
+}

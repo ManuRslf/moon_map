@@ -12,15 +12,16 @@ decisions made along the way, open issues, next step. Update it after every task
 
 ## Current status
 
-**Task:** UI refinement, rounds 1–3 (brief: `instructions.md`, then the user's feedback; see
+**Task:** Alps alignments (the user's request between refinement round 3 and M4): on the branch
+`alps-alignments` from `ui-refinement` at 5672710, one commit, not merged, not pushed. Design
+`docs/plans/alps-design.md` and plan `docs/plans/alps-plan.md` approved ("Lock in", closeness
+as a setting); native execution ("yes go native"). `ui-refinement` itself is still unmerged:
+the user answered "Perfect" to merge/push/keep without choosing.
+
+Earlier: UI refinement, rounds 1–3 (brief: `instructions.md`, then the user's feedback; see
 the round 2 and round 3 logs), on the branch `ui-refinement` (from `main` at cce8bd0), three
-commits, not merged, not pushed. Round 3 (map first, from the user's hand-drawn mock) is
-described in `docs/plans/refinement-3-design.md` (approved: "ok") and
-`docs/plans/refinement-3-plan.md` (approved; native execution). M1, M2, the glass redesign and M3
-are on `main`; ea4e4b2, 8bb91f4 and cce8bd0 are local only (push needs the user's OK).
-**Execution:** native. The user said "Ok it resets, please do it everything task NOW." and did
-not answer the four open questions, so they are Claude's calls (refinement-design.md). The
-design is **not yet reviewed** by the user.
+commits, not merged, not pushed. M1, M2, the glass redesign and M3 are on `main`; ea4e4b2,
+8bb91f4 and cce8bd0 are local only (push needs the user's OK).
 
 | Refinement task (refinement-plan.md)               | Status              |
 | -------------------------------------------------- | ------------------- |
@@ -398,8 +399,47 @@ design is **not yet reviewed** by the user.
   iPad, scrim touch-action, phone notices under the place panel, weekday hidden from readers.
   Unit 444, e2e 43.
 
+## Alps alignments log
+
+- 2026-12-17. Map highlight when the Moon lines up with an Alpine summit in direct line of
+  sight, a heat map of the day's alignments (on by default, a switch in Settings › Map), an
+  edge arrow when zoomed in, and "How close" (Close 1°, Around 3° default, Nearby 6°; heat
+  fades at 2×).
+- Data: 46,411 named summits (OSM via Overpass, `pnpm data:alps-peaks`, 1.3 MB / 499 kB gz,
+  lazy) + 38 one-degree cells (`alpsCells.json`, 475 B, in the entry) that decide "out of
+  range" before anything loads. Terrain: AWS Terrain Tiles (Terrarium PNG) through
+  `providers/terrain` (binary PNG, so size and decode checks instead of zod; `ProviderError`s;
+  IndexedDB cache, a year).
+- Engine: worker (`features/alps/alps.worker.ts`) runs `placeSummits` → `moonTrack` →
+  `dayCandidates` → `createSightRun`; the main thread fetches tiles (6 at a time). Sight lines:
+  zoom 12 → 8 by distance, Earth curvature + refraction (k = 0.13), eye on max(URL elevation,
+  DEM) + 1.7 m, ±30 m terrain error ramped in over 5 km (borderline = "may be hidden"), crown
+  rule (the summit's own top within 300 m never hides it), early exit at the first ridge that
+  surely hides it, tiles asked two zoom bands at a time (`tilesAlong`: every tile a segment may
+  read). The runner reads the ground under the observer first and places summits from there.
+- Calls (rulings in the plan ledger, listed in the final message): mayReach in `reach.ts`
+  (GeographicLib out of the entry chunk); crown rule; two-band tile lookahead; arrow framing in
+  the free map (credits excluded).
+- Numbers: first visit (prod, real tiles) Zermatt 2.5–3.0 s, Saas-Fee 2.5–4.0 s, Geneva
+  3.3–6.1 s, Lyon 5.1–6.0 s (budget 3 s: met in the Alps on good runs, missed farther out; S3
+  us-east-1 latency 0.4–1.7 s a round), 7–22 tiles, ≤ 2.8 MB; revisit 0.3–1.5 s. Entry +3.6 kB gz.
+  Screenshots `docs/screenshots/alps/`.
+- To tell the user: summits file 499 kB gz (over the 400 kB mark); terrain error model and
+  crown rule are judgement calls; the near field assumes a clear view (no buildings/trees);
+  verbatim terrain credits make the phone credit line 6 lines until the first pan (offer: short
+  credit + full text in About); pnpm relinked node_modules once (temporary base worktree): the
+  dev server may need a restart.
+
+- 2026-12-18. Summit names on the heat spots (user request): `alps-names` symbol layer on the
+  same source, on top of every layer, strongest pass wins collisions (`symbol-sort-key`), the
+  summit with the HTML marker left out; only when the style has glyphs (the e2e stub has none).
+- Final review (fresh Opus): fixed "Moon behind" judged only at the nearest pass (it dropped
+  passes on the summit's lower side): `closestApproach(track, target, inFront)` now takes the
+  nearest pass while the Moon is in front. Moved `ALPS_CREDITS` to `features/shared/alpsCredits.ts`
+  (features don't import each other). Deferred minors: no test that switching off stops tile
+  requests; a failed round's other tiles still download.
+
 ## Next step
 
-The UI refinement is three commits on `ui-refinement` (rounds 1–3). The user checks round 3 on
-the iPad (and the round 2 date/time fix), then merge into `main`. Push only with the user's OK.
-After that: M4 (weather + ensemble).
+Alps alignments done (one commit). The user decides merge/push for `ui-refinement` and
+`alps-alignments`. After that: M4 (weather + ensemble).

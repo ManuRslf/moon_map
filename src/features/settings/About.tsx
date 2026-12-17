@@ -1,3 +1,4 @@
+import { ALPS_CREDITS } from '../shared/alpsCredits';
 import controls from '../shared/controls.module.css';
 import { IconInfo } from '../shared/icons';
 import styles from './ViewOptions.module.css';
@@ -33,6 +34,18 @@ export function About() {
           <li>
             Elevation: Copernicus DEM GLO-90 via{' '}
             <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
+          </li>
+          <li>
+            Alps alignments, with terrain heights from{' '}
+            <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">
+              AWS Terrain Tiles
+            </a>
+            :
+            <ul>
+              {ALPS_CREDITS.map((credit) => (
+                <li key={credit}>{credit}</li>
+              ))}
+            </ul>
           </li>
         </ul>
       </div>

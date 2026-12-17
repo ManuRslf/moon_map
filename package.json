@@ -18,7 +18,9 @@
     "e2e": "playwright test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "fixtures:horizons": "node scripts/fetch-horizons.mjs"
+    "fixtures:horizons": "node scripts/fetch-horizons.mjs",
+    "data:alps-peaks": "node scripts/fetch-alps-peaks.mjs",
+    "fixtures:sightlines": "playwright test --config scripts/fixtures.playwright.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.7",

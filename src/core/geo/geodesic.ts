@@ -1,5 +1,6 @@
 import { Geodesic } from 'geographiclib-geodesic';
 import type { GeoPoint } from '../types';
+import { normalizeAngle } from './angles';
 
 /** Default spacing between path points, km. */
 const DEFAULT_MAX_SEGMENT_KM = 10;
@@ -64,6 +65,18 @@ export function geodesicDestination(
 export function geodesicDistanceKm(a: GeoPoint, b: GeoPoint): number {
   const { s12 } = Geodesic.WGS84.Inverse(a.latitude, a.longitude, b.latitude, b.longitude);
   return required(s12) / M_PER_KM;
+}
+
+/**
+ * Distance (km) along the geodesic from `a` to `b`, and the azimuth to set off at (degrees from
+ * true north, clockwise, [0, 360)).
+ */
+export function geodesicInverse(
+  a: GeoPoint,
+  b: GeoPoint,
+): { distanceKm: number; azimuthDeg: number } {
+  const { s12, azi1 } = Geodesic.WGS84.Inverse(a.latitude, a.longitude, b.latitude, b.longitude);
+  return { distanceKm: required(s12) / M_PER_KM, azimuthDeg: normalizeAngle(required(azi1)) };
 }
 
 /** GeographicLib types its outputs optional; the default/STANDARD outmasks always set them. */

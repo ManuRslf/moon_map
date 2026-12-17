@@ -1,7 +1,7 @@
 import { Geodesic } from 'geographiclib-geodesic';
 import { describe, expect, it } from 'vitest';
 import type { GeoPoint } from '../types';
-import { geodesicDestination, geodesicDistanceKm, geodesicPath } from './geodesic';
+import { geodesicDestination, geodesicDistanceKm, geodesicInverse, geodesicPath } from './geodesic';
 
 /**
  * Reference cases copied from GeographicLib's own test suite
@@ -157,5 +157,20 @@ describe('geodesicDestination', () => {
   it('zero distance gives the start point (lat/lon only)', () => {
     const start = { latitude: 10, longitude: 20, elevationM: 5 };
     expect(geodesicDestination(start, 33, 0)).toEqual({ latitude: 10, longitude: 20 });
+  });
+});
+
+describe('geodesicInverse', () => {
+  const paris = { latitude: 48.8566, longitude: 2.3522 };
+  const geneva = { latitude: 46.2044, longitude: 6.1432 };
+
+  it('gives the distance and the initial azimuth, normalised to [0, 360)', () => {
+    const { distanceKm, azimuthDeg } = geodesicInverse(paris, geneva);
+    expect(distanceKm).toBeCloseTo(geodesicDistanceKm(paris, geneva), 9);
+    const { azi1 } = Geodesic.WGS84.Inverse(48.8566, 2.3522, 46.2044, 6.1432);
+    expect(azimuthDeg).toBeCloseTo(azi1 ?? NaN, 9);
+    // Westward: GeographicLib says negative, the core says [0, 360).
+    expect(geodesicInverse(geneva, paris).azimuthDeg).toBeGreaterThan(180);
+    expect(geodesicInverse(geneva, paris).azimuthDeg).toBeLessThan(360);
   });
 });

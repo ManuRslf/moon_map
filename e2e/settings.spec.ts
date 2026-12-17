@@ -132,7 +132,7 @@ test('the gear’s Settings hide the verdict and the moonlight, remembered on th
   await expect.poll(moonLight).toMatch(/^0\.[1-9]|^1$/);
 
   const menu = await openSettings(page);
-  await expect(menu.getByRole('switch')).toHaveCount(3);
+  await expect(menu.getByRole('switch')).toHaveCount(4); // verdict, moonlight, Alps, refraction
   await menu.getByRole('switch', { name: 'Viewing verdict' }).uncheck();
   await expect(verdict).toHaveCount(0);
   await menu.getByRole('switch', { name: 'Moonlight' }).uncheck();

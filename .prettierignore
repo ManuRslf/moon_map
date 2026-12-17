@@ -4,3 +4,6 @@ coverage
 playwright-report
 test-results
 src/core/astro/fixtures/*.json
+src/features/alps/alpsPeaks.json
+src/features/alps/alpsCells.json
+src/core/alps/fixtures/*.json

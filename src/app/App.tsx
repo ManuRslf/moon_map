@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { AlpsAlignments } from '../features/alps/AlpsAlignments';
 import { MapPanel } from '../features/map2d/MapPanel';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
 import { PlaceSearch } from '../features/place/PlaceSearch';
@@ -82,6 +83,7 @@ export function App() {
       <ComputeBoundary fallback={null}>
         <MoonLight />
       </ComputeBoundary>
+      <AlpsAlignments terrain={services.terrain} />
       <a href="#moon-card" className="skip-link" onClick={revealMoonCard}>
         Skip to the Moon
       </a>

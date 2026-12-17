@@ -49,6 +49,22 @@ describe('createTtlCache', () => {
     const second = createTtlCache<string>({ name: 'ttl-memory', ttlMs: 10_000, persist: false });
     expect(await second.get('k')).toBeUndefined();
   });
+
+  it('keeps at most maxMemory entries in memory, dropping the least recently used', async () => {
+    const cache = createTtlCache<number>({
+      name: 'lru',
+      ttlMs: 1000,
+      persist: false,
+      maxMemory: 2,
+    });
+    await cache.set('a', 1);
+    await cache.set('b', 2);
+    expect(await cache.get('a')).toBe(1); // a is now the most recent
+    await cache.set('c', 3);
+    expect(await cache.get('b')).toBeUndefined();
+    expect(await cache.get('a')).toBe(1);
+    expect(await cache.get('c')).toBe(3);
+  });
 });
 
 describe('cached', () => {

@@ -1,0 +1,172 @@
+import type { Map as MapLibreMap } from 'maplibre-gl';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAppStore } from '../../app/store';
+import type { DaySummit } from '../../core/alps/types';
+import { formatClock, formatElevation } from '../shared/format';
+import { useTimeZone } from '../shared/useTimeZone';
+import styles from './AlpsArrow.module.css';
+import { edgeArrow, type EdgeArrow } from './edgeArrow';
+
+/** How far in from the free map's edge the arrow sits. */
+const INSET = 28;
+/** Room above and below the observer and the summit when the map frames them (the name's height). */
+const FRAME_MARGIN = 72;
+/** Room to their sides: the summit's name is centred on it, up to about 240 px wide. */
+const FRAME_SIDE_MARGIN = 120;
+/** Map left between the margins, at the least. */
+const FRAME_MIN = 64;
+
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+interface Placed extends EdgeArrow {
+  summit: DaySummit;
+  rect: Rect;
+}
+
+const GAP = 8;
+const clamp = (value: number, low: number, high: number) =>
+  high < low ? low : Math.min(high, Math.max(low, value));
+
+/**
+ * The pill's top-left: its outer end at the arrow point, then kept inside the free map whatever
+ * its measured size (a narrow phone, a long name).
+ */
+function pillAt({ x, y, side, rect }: Placed, width: number, height: number) {
+  let cx = x;
+  let cy = y;
+  if (side === 'left') cx += width / 2;
+  else if (side === 'right') cx -= width / 2;
+  else if (side === 'top') cy += height / 2;
+  else cy -= height / 2;
+  cx = clamp(cx, rect.left + width / 2 + GAP, rect.right - width / 2 - GAP);
+  cy = clamp(cy, rect.top + height / 2 + GAP, rect.bottom - height / 2 - GAP);
+  return { left: cx - width / 2, top: cy - height / 2 };
+}
+
+/**
+ * The map the panels and the credit line leave free (canvas pixels). The credit line is two
+ * lines on a desktop and, until the map first moves, six on a phone.
+ */
+function freeRect(map: MapLibreMap): Rect {
+  const canvas = map.getCanvas();
+  const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding();
+  const credits = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
+  const creditsTop =
+    credits instanceof HTMLElement && credits.offsetHeight > 0 ? credits.offsetTop : Infinity;
+  return {
+    left,
+    top,
+    right: canvas.clientWidth - right,
+    bottom: Math.min(canvas.clientHeight - bottom, creditsTop),
+  };
+}
+
+/** The first of `targets` out of view, and where its arrow goes; null when all are in view. */
+function place(map: MapLibreMap, targets: readonly DaySummit[]): Placed | null {
+  const rect = freeRect(map);
+  for (const summit of targets) {
+    const at = map.project([summit.longitude, summit.latitude]);
+    const arrow = edgeArrow(at, rect, INSET);
+    if (arrow) return { ...arrow, summit, rect };
+  }
+  return null;
+}
+
+/**
+ * Points from the edge of the free map at a summit out of view (the one the Moon is around now,
+ * else the day's best), and names it. A tap moves time to the alignment and frames the observer
+ * and the summit.
+ */
+export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonly DaySummit[] }) {
+  const [placed, setPlaced] = useState<Placed | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const units = useAppStore((s) => s.units);
+  const timeZone = useTimeZone();
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setPlaced(place(map, targets));
+    };
+    const schedule = () => {
+      frame ||= requestAnimationFrame(update);
+    };
+    schedule();
+    map.on('move', schedule);
+    map.on('resize', schedule);
+    // The credit line grows and shrinks on its own (its "i" button): keep clear of it.
+    const credits = new ResizeObserver(schedule);
+    const line = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
+    if (line) credits.observe(line);
+    return () => {
+      map.off('move', schedule);
+      map.off('resize', schedule);
+      credits.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [map, targets]);
+
+  // Measured before paint, so the pill never shows outside the map.
+  useLayoutEffect(() => {
+    const element = button.current;
+    if (!element || !placed) return;
+    const { left, top } = pillAt(placed, element.offsetWidth, element.offsetHeight);
+    element.style.left = `${String(left)}px`;
+    element.style.top = `${String(top)}px`;
+  }, [placed]);
+
+  if (!placed) return null;
+  const { summit, angleDeg } = placed;
+  // To the minute, like every instant the app sets: the label and the jump agree.
+  const linesUpAt = new Date(Math.round(summit.approach.time.getTime() / 60_000) * 60_000);
+  const name =
+    `${summit.name}, ${formatElevation(summit.heightM, units)}, ` +
+    `lines up at ${formatClock(linesUpAt, timeZone)}` +
+    (summit.visibility === 'borderline' ? ', may be hidden' : '');
+
+  const frameIt = () => {
+    const { observer, setInstant } = useAppStore.getState();
+    setInstant(linesUpAt);
+    // Frame them in the free map. MapLibre adds this padding to the map's own (the panels): pass
+    // what the credit line covers beyond it, plus margins kept to what fits.
+    const rect = freeRect(map);
+    const creditsM = map.getCanvas().clientHeight - (map.getPadding().bottom ?? 0) - rect.bottom;
+    const margin = (wanted: number, free: number) =>
+      Math.max(0, Math.min(wanted, (free - FRAME_MIN) / 2));
+    const y = margin(FRAME_MARGIN, rect.bottom - rect.top);
+    const x = margin(FRAME_SIDE_MARGIN, rect.right - rect.left);
+    map.fitBounds(
+      [
+        [
+          Math.min(observer.longitude, summit.longitude),
+          Math.min(observer.latitude, summit.latitude),
+        ],
+        [
+          Math.max(observer.longitude, summit.longitude),
+          Math.max(observer.latitude, summit.latitude),
+        ],
+      ],
+      { padding: { top: y, bottom: creditsM + y, left: x, right: x } },
+    );
+  };
+
+  return (
+    <button type="button" ref={button} className={styles.arrow} onClick={frameIt}>
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className={styles.icon}
+        style={{ transform: `rotate(${String(angleDeg)}deg)` }}
+      >
+        <path d="M8 2 L13 9 H9.5 V14 H6.5 V9 H3 Z" />
+      </svg>
+      <span className={styles.text}>{name}</span>
+    </button>
+  );
+}

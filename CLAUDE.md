@@ -19,8 +19,9 @@ pnpm fixtures:horizons   # regenerate JPL Horizons fixtures (network, run by han
 ## Stack (decided — ask before changing)
 
 TypeScript strict · React 19 · Vite 8 · pnpm · Vitest · Playwright · ESLint + Prettier ·
-MapLibre GL + OpenFreeMap · CesiumJS + World Terrain + OSM Buildings (lazy) · Zustand · zod ·
-astronomy-engine · Temporal (temporal-polyfill) · @photostructure/tz-lookup · idb-keyval.
+MapLibre GL + OpenFreeMap · AWS Terrain Tiles + OSM summits extract (Alps) · CesiumJS + World
+Terrain + OSM Buildings (lazy) · Zustand · zod · astronomy-engine · Temporal (temporal-polyfill) ·
+@photostructure/tz-lookup · idb-keyval.
 TypeScript pinned ~6.0 until typescript-eslint supports 7.x.
 Don't take packages published in the last 24 h (pnpm release-age policy) — pin the previous release.
 

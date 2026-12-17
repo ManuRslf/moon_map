@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import { parseCloseness, type Closeness } from '../core/alps/alignment';
 import type { Observer } from '../core/types';
+import type { AlpsState } from '../features/alps/alpsEngine';
 import { paddingOf, type MapCover, type Padding } from './mapCover';
 import type { PanelName } from './panels';
 import { parseUrlState, roundObserver, type UrlState } from './urlState';
@@ -26,6 +28,9 @@ export type OpenPanel = PanelName | null;
 /** On/off view preferences, kept like the units; both default to on. */
 const VERDICT_KEY = 'moon-map:verdict';
 const MOONLIGHT_KEY = 'moon-map:moonlight';
+/** The Alps alignments (default on) and how close the Moon must pass (default 'around'). */
+const ALPS_KEY = 'moon-map:alps';
+const ALPS_CLOSENESS_KEY = 'moon-map:alps-closeness';
 
 export interface AppStore extends UrlState {
   /** Messages about things the app corrected (e.g. bad URL params). */
@@ -41,6 +46,11 @@ export interface AppStore extends UrlState {
   showVerdict: boolean;
   /** The moonlight effect (map glow, lit panel edges) is on. */
   moonlight: boolean;
+  /** The Alps alignments are on (heat, glow and arrow on the map). */
+  alpsAlignments: boolean;
+  alpsCloseness: Closeness;
+  /** The Alps alignments for the place and day (set by AlpsAlignments, never remembered). */
+  alps: AlpsState;
   openPanel: OpenPanel;
   /** The Moon card shows its full details ("Show more"); never remembered. */
   detailsOpen: boolean;
@@ -64,6 +74,9 @@ export interface AppStore extends UrlState {
   setUnits: (units: Units) => void;
   setShowVerdict: (show: boolean) => void;
   setMoonlight: (on: boolean) => void;
+  setAlpsAlignments: (on: boolean) => void;
+  setAlpsCloseness: (closeness: Closeness) => void;
+  setAlps: (alps: AlpsState) => void;
   setOpenPanel: (panel: OpenPanel) => void;
   setDetailsOpen: (open: boolean) => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
@@ -117,6 +130,9 @@ export const useAppStore = create<AppStore>()((set) => ({
   units: readStored(UNITS_KEY, parseUnits),
   showVerdict: readStored(VERDICT_KEY, parseOn),
   moonlight: readStored(MOONLIGHT_KEY, parseOn),
+  alpsAlignments: readStored(ALPS_KEY, parseOn),
+  alpsCloseness: readStored(ALPS_CLOSENESS_KEY, parseCloseness),
+  alps: { status: 'off' },
   openPanel: null,
   detailsOpen: false,
   mapCovers: {},
@@ -150,6 +166,15 @@ export const useAppStore = create<AppStore>()((set) => ({
     storeOn(MOONLIGHT_KEY, moonlight);
     set({ moonlight });
   },
+  setAlpsAlignments: (alpsAlignments) => {
+    storeOn(ALPS_KEY, alpsAlignments);
+    set({ alpsAlignments });
+  },
+  setAlpsCloseness: (alpsCloseness) => {
+    writeStored(ALPS_CLOSENESS_KEY, alpsCloseness);
+    set({ alpsCloseness });
+  },
+  setAlps: (alps) => set({ alps }),
   setOpenPanel: (openPanel) => set({ openPanel }),
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
   setMapCover: (id, cover) =>
