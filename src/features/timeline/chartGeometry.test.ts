@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TrackPoint } from '../../core/astro/track';
+import type { PlaceForecast } from '../../core/weather/types';
 import {
+  cloudBand,
   linePath,
   msAt,
   nearestPoint,
@@ -76,5 +78,69 @@ describe('chart geometry', () => {
     expect(hours(252)).toEqual([0, 3]); // 180 px
     expect(hours(92)).toEqual([0]);
     expect(thinLabels(frame, [])).toEqual([]);
+  });
+});
+
+describe('cloudBand', () => {
+  const HOUR = 3_600_000;
+  // Four hours over 390 px: 97.5 px an hour. 180 px high from y = 10.
+  const fourHours: ChartFrame = { ...frame, endMs: 4 * HOUR };
+  /** Two runs an hour: their lower and higher cover are the range. */
+  const forecast = (perHour: ([number, number] | null)[], firstMs = 0): PlaceForecast => {
+    const none = perHour.map(() => null);
+    return {
+      hours: perHour.map((_, k) => firstMs + k * HOUR),
+      members: [0, 1].map((run) => perHour.map((pair) => pair?.[run] ?? null)),
+      layers: { low: none, mid: none, high: none, rainMm: none, visibilityM: none },
+      runAt: new Date(0),
+      layersRunAt: new Date(0),
+    };
+  };
+
+  it('puts 0% at the bottom of the plot, 50% in the middle and 100% at the top', () => {
+    const { band, middle } = cloudBand(
+      fourHours,
+      forecast([
+        [0, 0],
+        [50, 50],
+        [100, 100],
+      ]),
+    );
+    expect(middle).toBe('M62,190 L159.5,100 L257,10');
+    expect(band).toBe('M62,190 L159.5,100 L257,10 L257,10 L159.5,100 L62,190 Z');
+  });
+
+  it('spans the range of the runs', () => {
+    const { band } = cloudBand(
+      fourHours,
+      forecast([
+        [0, 100],
+        [0, 50],
+      ]),
+    );
+    expect(band).toBe('M62,10 L159.5,100 L159.5,190 L62,190 Z');
+  });
+
+  it('leaves a gap where the forecast has none', () => {
+    const { band, middle } = cloudBand(fourHours, forecast([[0, 0], [0, 0], null, [0, 0], [0, 0]]));
+    expect(middle).toBe('M62,190 L159.5,190 M354.5,190 L452,190');
+    expect(band.match(/Z/g)).toHaveLength(2);
+  });
+
+  it('is empty when the window has no forecast, and keeps to the window', () => {
+    expect(cloudBand(fourHours, forecast([[0, 0]], 5 * HOUR))).toEqual({ band: '', middle: '' });
+    expect(cloudBand(fourHours, null)).toEqual({ band: '', middle: '' });
+    const { middle } = cloudBand(
+      fourHours,
+      forecast(
+        [
+          [0, 0],
+          [0, 0],
+          [0, 0],
+        ],
+        3 * HOUR,
+      ),
+    );
+    expect(middle).toBe('M354.5,190 L452,190');
   });
 });

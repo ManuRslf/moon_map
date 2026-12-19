@@ -5,7 +5,8 @@ import type { DaySummit } from '../../core/alps/types';
 import { formatClock, formatElevation } from '../shared/format';
 import { useTimeZone } from '../shared/useTimeZone';
 import styles from './AlpsArrow.module.css';
-import { edgeArrow, type EdgeArrow } from './edgeArrow';
+import { freeRect, type Rect } from './freeRect';
+import { edgeArrow, keepClear, type EdgeArrow, type Obstacle } from './edgeArrow';
 
 /** How far in from the free map's edge the arrow sits. */
 const INSET = 28;
@@ -15,13 +16,6 @@ const FRAME_MARGIN = 72;
 const FRAME_SIDE_MARGIN = 120;
 /** Map left between the margins, at the least. */
 const FRAME_MIN = 64;
-
-interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
 
 interface Placed extends EdgeArrow {
   summit: DaySummit;
@@ -49,21 +43,23 @@ function pillAt({ x, y, side, rect }: Placed, width: number, height: number) {
 }
 
 /**
- * The map the panels and the credit line leave free (canvas pixels). The credit line is two
- * lines on a desktop and, until the map first moves, six on a phone.
+ * What stands over the free map without narrowing it, marked by `data-arrow-moves`: the verdict
+ * (the arrow goes below it) and the map's buttons (it stays left of them). In canvas pixels.
  */
-function freeRect(map: MapLibreMap): Rect {
-  const canvas = map.getCanvas();
-  const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding();
-  const credits = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
-  const creditsTop =
-    credits instanceof HTMLElement && credits.offsetHeight > 0 ? credits.offsetTop : Infinity;
-  return {
-    left,
-    top,
-    right: canvas.clientWidth - right,
-    bottom: Math.min(canvas.clientHeight - bottom, creditsTop),
-  };
+function obstacles(map: MapLibreMap): Obstacle[] {
+  const origin = map.getCanvas().getBoundingClientRect();
+  return (['down', 'left'] as const).flatMap((move) =>
+    Array.from(document.querySelectorAll(`[data-arrow-moves="${move}"]`), (element) => {
+      const box = element.getBoundingClientRect();
+      return {
+        left: box.left - origin.left,
+        top: box.top - origin.top,
+        right: box.right - origin.left,
+        bottom: box.bottom - origin.top,
+        move,
+      };
+    }),
+  );
 }
 
 /** The first of `targets` out of view, and where its arrow goes; null when all are in view. */
@@ -116,10 +112,14 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
   useLayoutEffect(() => {
     const element = button.current;
     if (!element || !placed) return;
-    const { left, top } = pillAt(placed, element.offsetWidth, element.offsetHeight);
+    const { offsetWidth: width, offsetHeight: height } = element;
+    const { left, top } = keepClear(
+      { ...pillAt(placed, width, height), width, height },
+      obstacles(map),
+    );
     element.style.left = `${String(left)}px`;
     element.style.top = `${String(top)}px`;
-  }, [placed]);
+  }, [map, placed]);
 
   if (!placed) return null;
   const { summit, angleDeg } = placed;

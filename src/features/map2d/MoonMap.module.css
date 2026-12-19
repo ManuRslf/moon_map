@@ -115,6 +115,11 @@
   font-size: var(--text-sm);
 }
 
+/* MapLibre sets its own font on everything inside the map. */
+.map :global(.maplibregl-map) {
+  font-family: inherit;
+}
+
 /* The credit line stays visible: above the Moon card when the card sits at the bottom. */
 .map :global(.maplibregl-ctrl-bottom-right) {
   bottom: var(--map-inset-bottom, 0px);

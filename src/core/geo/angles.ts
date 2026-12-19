@@ -15,3 +15,7 @@ export function centralAngleDeg(latA: number, lonA: number, latB: number, lonB: 
     Math.cos(latA * DEG) * Math.cos(latB * DEG) * Math.sin(((lonB - lonA) * DEG) / 2) ** 2;
   return (2 * Math.asin(Math.min(1, Math.sqrt(h)))) / DEG;
 }
+
+/** How far to turn from one direction to another, the short way: [−180, 180), clockwise positive. */
+export const turnBetween = (fromDeg: number, toDeg: number) =>
+  normalizeAngle(toDeg - fromDeg + 180) - 180;

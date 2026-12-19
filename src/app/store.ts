@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { parseCloseness, type Closeness } from '../core/alps/alignment';
 import type { Observer } from '../core/types';
 import type { AlpsState } from '../features/alps/alpsEngine';
+import type { WeatherState } from '../features/weather/weatherEngine';
 import { paddingOf, type MapCover, type Padding } from './mapCover';
 import type { PanelName } from './panels';
 import { parseUrlState, roundObserver, type UrlState } from './urlState';
@@ -31,6 +32,8 @@ const MOONLIGHT_KEY = 'moon-map:moonlight';
 /** The Alps alignments (default on) and how close the Moon must pass (default 'around'). */
 const ALPS_KEY = 'moon-map:alps';
 const ALPS_CLOSENESS_KEY = 'moon-map:alps-closeness';
+/** The clouds on the map (default on). */
+const CLOUDS_KEY = 'moon-map:clouds';
 
 export interface AppStore extends UrlState {
   /** Messages about things the app corrected (e.g. bad URL params). */
@@ -51,6 +54,10 @@ export interface AppStore extends UrlState {
   alpsCloseness: Closeness;
   /** The Alps alignments for the place and day (set by AlpsAlignments, never remembered). */
   alps: AlpsState;
+  /** The forecast for the place (set by Weather, never remembered). */
+  weather: WeatherState;
+  /** The clouds are drawn on the map. */
+  showClouds: boolean;
   openPanel: OpenPanel;
   /** The Moon card shows its full details ("Show more"); never remembered. */
   detailsOpen: boolean;
@@ -77,6 +84,8 @@ export interface AppStore extends UrlState {
   setAlpsAlignments: (on: boolean) => void;
   setAlpsCloseness: (closeness: Closeness) => void;
   setAlps: (alps: AlpsState) => void;
+  setWeather: (weather: WeatherState) => void;
+  setShowClouds: (show: boolean) => void;
   setOpenPanel: (panel: OpenPanel) => void;
   setDetailsOpen: (open: boolean) => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
@@ -133,6 +142,8 @@ export const useAppStore = create<AppStore>()((set) => ({
   alpsAlignments: readStored(ALPS_KEY, parseOn),
   alpsCloseness: readStored(ALPS_CLOSENESS_KEY, parseCloseness),
   alps: { status: 'off' },
+  weather: { status: 'loading' },
+  showClouds: readStored(CLOUDS_KEY, parseOn),
   openPanel: null,
   detailsOpen: false,
   mapCovers: {},
@@ -175,6 +186,11 @@ export const useAppStore = create<AppStore>()((set) => ({
     set({ alpsCloseness });
   },
   setAlps: (alps) => set({ alps }),
+  setWeather: (weather) => set({ weather }),
+  setShowClouds: (showClouds) => {
+    storeOn(CLOUDS_KEY, showClouds);
+    set({ showClouds });
+  },
   setOpenPanel: (openPanel) => set({ openPanel }),
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
   setMapCover: (id, cover) =>

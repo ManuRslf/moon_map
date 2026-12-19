@@ -45,11 +45,6 @@
   color: var(--earthshine-strong);
 }
 
-.pill svg [opacity] {
-  fill: var(--earthshine);
-  opacity: 0.5;
-}
-
 /* The place name gives way first: the time keeps its width. */
 .place {
   flex: 0 1 auto;
@@ -84,6 +79,27 @@
   margin-inline: auto;
   padding: 12px var(--space-2);
   pointer-events: auto;
+}
+
+/*
+ * Laptops: the headline is centred on the screen, between two equal columns. The bar reaches over
+ * the strip the overlay keeps for the gear, so its middle is the screen's. The headline leaves each
+ * side at least 24rem: enough for the pills with a place name like "Grenoble".
+ */
+@media (min-width: 1280px) {
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    margin-right: calc(-1 * (var(--control) + var(--space-1)));
+  }
+
+  .pills {
+    max-width: none;
+  }
+
+  .headline {
+    max-width: min(40rem, 100vw - 52rem);
+  }
 }
 
 /* Phones: the pills share the bar with the gear; the verdict heads the Moon card. */

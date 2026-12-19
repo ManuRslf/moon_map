@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   directionWord,
+  formatClouds,
   formatAltitude,
   formatAngularSize,
   formatClock,
@@ -14,8 +15,10 @@ import {
   formatLocalDate,
   formatPercent,
   formatRa,
+  formatRain,
   formatShortDate,
   formatUtcOffset,
+  formatVisibility,
   formatWeekdayDay,
   phaseLabel,
 } from './format';
@@ -132,4 +135,27 @@ describe('formatPillTime', () => {
       moment: '24 Dec, 09:00',
     });
   });
+});
+
+describe('formatRain', () => {
+  it('gives tenths of a millimetre, or hundredths of an inch', () => {
+    expect(formatRain(0, 'metric')).toBe('0.0\u00a0mm');
+    expect(formatRain(0.44, 'metric')).toBe('0.4\u00a0mm');
+    expect(formatRain(12.7, 'imperial')).toBe('0.50\u00a0in');
+  });
+});
+
+describe('formatVisibility', () => {
+  it('keeps a decimal only under 10', () => {
+    expect(formatVisibility(24_140, 'metric')).toBe('24\u00a0km');
+    expect(formatVisibility(1_240, 'metric')).toBe('1.2\u00a0km');
+    expect(formatVisibility(9_960, 'metric')).toBe('10\u00a0km');
+    expect(formatVisibility(24_140, 'imperial')).toBe('15\u00a0mi');
+  });
+});
+
+it('formatClouds gives the middle and the range', () => {
+  expect(formatClouds({ clearChance: 0.1, median: 81.4, low10: 39, high90: 100 })).toBe(
+    '81% (39–100%)',
+  );
 });

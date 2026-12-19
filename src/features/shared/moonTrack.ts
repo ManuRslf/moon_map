@@ -11,6 +11,24 @@ export const DAY_TRACK_STEP_MINUTES = 10;
 export const TRACK_CACHE_SIZE = 10;
 const cache = new Map<string, readonly TrackPoint[]>();
 
+const HOUR_MS = 3_600_000;
+/** The Moon goes round in under 25 hours: this far either way it passes every direction it can. */
+const HALF_TURN_MS = 13 * HOUR_MS;
+/** Paths around an instant start on such marks, so that nearby instants share one. */
+const BLOCK_MS = 6 * HOUR_MS;
+
+/** The Moon's path at least half a turn either side of `instant`. */
+export function cachedTrackAround(
+  observer: Observer,
+  instant: Date,
+  refraction: boolean,
+): readonly TrackPoint[] {
+  const block = Math.floor(instant.getTime() / BLOCK_MS) * BLOCK_MS;
+  const startMs = block - HALF_TURN_MS;
+  const endMs = block + BLOCK_MS + HALF_TURN_MS;
+  return cachedMoonTrack(observer, startMs, endMs, DAY_TRACK_STEP_MINUTES, refraction);
+}
+
 /**
  * `moonTrack` remembered for the last few windows (least recently used goes first), so scrubbing
  * the time inside a window never recomputes its path.

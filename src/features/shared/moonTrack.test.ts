@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cachedMoonTrack, TRACK_CACHE_SIZE } from './moonTrack';
+import { cachedMoonTrack, TRACK_CACHE_SIZE, cachedTrackAround } from './moonTrack';
 
 const PARIS = { latitude: 48.8566, longitude: 2.3522, elevationM: 35 };
 const HOUR = 3_600_000;
@@ -22,5 +22,21 @@ describe('cachedMoonTrack', () => {
     windowAt(100 + TRACK_CACHE_SIZE); // one too many: B goes
     expect(windowAt(100)).toBe(a);
     expect(windowAt(101)).not.toBe(b);
+  });
+});
+
+describe('cachedTrackAround', () => {
+  const observer = { latitude: 46.2, longitude: 6.15, elevationM: 0 };
+  const HOUR = 3_600_000;
+
+  it('reaches 13 hours either way, and is shared by nearby instants', () => {
+    for (const time of ['2026-12-23T18:00:00Z', '2026-12-23T20:00:00Z', '2026-12-23T23:59:00Z']) {
+      const instant = new Date(time);
+      const track = cachedTrackAround(observer, instant, true);
+      const [first, last] = [track[0], track.at(-1)].map((point) => point?.time.getTime() ?? 0);
+      expect(instant.getTime() - (first ?? 0)).toBeGreaterThanOrEqual(13 * HOUR);
+      expect((last ?? 0) - instant.getTime()).toBeGreaterThanOrEqual(13 * HOUR);
+      expect(track).toBe(cachedTrackAround(observer, new Date('2026-12-23T21:30:00Z'), true));
+    }
   });
 });

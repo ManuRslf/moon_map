@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
+import type { WeatherProvider } from '../../providers/weather/WeatherProvider';
 import styles from './MapPanel.module.css';
 import { MAP_UNAVAILABLE } from './mapStyle';
 
@@ -27,15 +28,16 @@ class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }
 
 interface Props {
   elevation: ElevationProvider;
+  weather: WeatherProvider;
 }
 
-export function MapPanel({ elevation }: Props) {
+export function MapPanel({ elevation, weather }: Props) {
   return (
     <section className={styles.panel} aria-label="Moon directions map">
       <div className={styles.frame}>
         <MapBoundary>
           <Suspense fallback={<p className={styles.message}>Loading map…</p>}>
-            <MoonMap elevation={elevation} />
+            <MoonMap elevation={elevation} weather={weather} />
           </Suspense>
         </MapBoundary>
       </div>

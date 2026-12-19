@@ -63,7 +63,68 @@ interface Terrain {
   fail: (failing: boolean) => void;
 }
 
+/** Open-Meteo's hosts for weather (stubbed). */
+const WEATHER_URLS =
+  /^https:\/\/(ensemble-api\.open-meteo\.com\/|api\.open-meteo\.com\/(v1\/forecast|data\/))/;
+/** The stubbed forecast: hourly from here, 16 days, the last 21 hours without data. */
+const FORECAST_START = Date.parse('2026-12-20T00:00:00Z') / 1000;
+const FORECAST_HOURS = 384;
+const FORECAST_DATA = 363;
+const RUNS = 51;
+
+/** Cloud cover (percent) of one run at one time. */
+type Cover = (time: Date, run: number) => number;
+/** A sky that is clear in `clear` of the 51 runs. */
+export const clearIn =
+  (clear: number): Cover =>
+  (_, run) =>
+    run < clear ? 10 : 90;
+
+interface Weather {
+  /** Every weather URL the page asked for. */
+  requests: string[];
+  /** From the next request on. All 51 runs clear by default. */
+  cover: (cover: Cover) => void;
+  /** From now on, every weather request gets this status (0: answers again). */
+  status: (status: number) => void;
+}
+
+function weatherAnswer(url: URL, cover: Cover): unknown {
+  if (url.pathname.startsWith('/data/')) {
+    return { last_run_initialisation_time: FORECAST_START + 6 * 3600 };
+  }
+  const time = Array.from({ length: FORECAST_HOURS }, (_, k) => FORECAST_START + k * 3600);
+  const series = (value: (time: Date) => number) =>
+    time.map((t, k) => (k < FORECAST_DATA ? value(new Date(t * 1000)) : null));
+  if (url.pathname === '/v1/forecast') {
+    return {
+      hourly: {
+        time,
+        cloud_cover_low: series(() => 12),
+        cloud_cover_mid: series(() => 34),
+        cloud_cover_high: series(() => 56),
+        precipitation: series(() => 0.4),
+        visibility: series(() => 24_000),
+      },
+    };
+  }
+  if (url.searchParams.get('models') === 'ecmwf_ifs025') {
+    const runs = Array.from({ length: RUNS }, (_, run): [string, (number | null)[]] => [
+      run === 0 ? 'cloud_cover' : `cloud_cover_member${String(run).padStart(2, '0')}`,
+      series((t) => cover(t, run)),
+    ]);
+    return { hourly: { time, ...Object.fromEntries(runs) } };
+  }
+  const mean = (t: Date) =>
+    Array.from({ length: RUNS }, (_, run) => cover(t, run)).reduce((a, b) => a + b) / RUNS;
+  const point = { hourly: { time, cloud_cover: series(mean) } };
+  const points = (url.searchParams.get('latitude') ?? '').split(',').length;
+  return points === 1 ? point : Array.from({ length: points }, () => point);
+}
+
 interface Fixtures {
+  /** The weather: clear by default, recorded; tests can change the clouds or make it fail. */
+  weather: Weather;
   /** The terrain tiles: flat ground, recorded; tests can make them fail. */
   terrain: Terrain;
   /**
@@ -96,8 +157,15 @@ export const test = base.extend<Fixtures>({
       await page.route(MAP_STYLE_URL, (route) =>
         route.fulfill({ contentType: 'application/json', body: stubStyle }),
       );
+      const unexpectedWeather: string[] = [];
+      page.on('request', (request) => {
+        const url = request.url();
+        const stubbed = WEATHER_URLS.test(url) || url.startsWith(ELEVATION_URL);
+        if (url.includes('open-meteo.com/') && !stubbed) unexpectedWeather.push(url);
+      });
       await use(undefined);
       expect(unexpectedTiles, 'unstubbed OpenFreeMap requests').toEqual([]);
+      expect(unexpectedWeather, 'unstubbed Open-Meteo requests').toEqual([]);
     },
     { auto: true },
   ],
@@ -115,6 +183,33 @@ export const test = base.extend<Fixtures>({
         requests,
         fail: (on) => {
           failing = on;
+        },
+      });
+    },
+    { auto: true },
+  ],
+  weather: [
+    async ({ page }, use) => {
+      const requests: string[] = [];
+      let cover: Cover = clearIn(RUNS);
+      let status = 0;
+      await page.route(WEATHER_URLS, (route) => {
+        const url = route.request().url();
+        requests.push(url);
+        return status
+          ? route.fulfill({ status })
+          : route.fulfill({
+              contentType: 'application/json',
+              body: JSON.stringify(weatherAnswer(new URL(url), cover)),
+            });
+      });
+      await use({
+        requests,
+        cover: (next) => {
+          cover = next;
+        },
+        status: (next) => {
+          status = next;
         },
       });
     },

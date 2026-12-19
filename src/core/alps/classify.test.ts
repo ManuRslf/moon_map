@@ -324,6 +324,20 @@ describe('createSightRun', () => {
     expect(kinds).toContain('visible');
   });
 
+  it('fails on a damaged tile, at the observer or on the way, rather than judging without it', () => {
+    const run = () =>
+      createSightRun({ observer, refraction: true, targets: [due(0, 40, 2500, 1)] });
+    const first = run().advance(new Map());
+    const keys = 'need' in first ? first.need.map(tileId) : [];
+    const [eye, ...further] = keys;
+    const whole = new Float32Array(TILE_SIZE ** 2).fill(400);
+    const damaged = new Float32Array(10);
+    expect(further.length).toBeGreaterThan(0);
+    expect(() => run().advance(new Map([[eye ?? '', damaged]]))).toThrow(/Short terrain tile/);
+    const onTheWay = new Map(keys.map((key) => [key, key === eye ? whole : damaged]));
+    expect(() => run().advance(onTheWay)).toThrow(/Short terrain tile/);
+  });
+
   it('finishes at once with no targets', () => {
     const run = createSightRun({ observer, refraction: true, targets: [] });
     expect(run.advance(new Map())).toEqual({ visibility: new Map() });

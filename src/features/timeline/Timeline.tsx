@@ -16,6 +16,7 @@ import { memoizeLast } from '../shared/memoizeLast';
 import { useMoonSky } from '../shared/moonSky';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from '../shared/moonTrack';
 import { IconButton } from '../shared/Tip';
+import { useWeatherNow } from '../shared/useWeatherNow';
 import { AltitudeChart, CHART_HEIGHT, type ChartEvent } from './AltitudeChart';
 import { AltitudeTable } from './AltitudeTable';
 import { AXIS_GUTTER_REM, type AxisLabel } from './chartGeometry';
@@ -128,6 +129,7 @@ export function Timeline() {
   const instant = useAppStore((s) => s.instant);
   const refraction = useAppStore((s) => s.refraction);
   const { timeZone, position, day } = useMoonSky();
+  const { forecast } = useWeatherNow();
   const option = SPANS[span];
 
   const { start, end } = timeWindow(instant, span, timeZone);
@@ -200,6 +202,7 @@ export function Timeline() {
             timeZone={timeZone}
             instantMs={instant.getTime()}
             altitudeDeg={position.altitudeDeg}
+            forecast={forecast}
             gridMs={axis.gridMs}
             labels={axis.labels}
             onPick={pick}
@@ -223,6 +226,7 @@ export function Timeline() {
         refraction={refraction}
         timeZone={timeZone}
         withDay={span === '7d'}
+        forecast={forecast}
       />
     </>
   );

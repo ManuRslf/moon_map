@@ -125,11 +125,13 @@ const apart = (a: Box, b: Box) =>
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('the arrow stays clear of the pills and the card', async ({ page }) => {
-    await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
+  test('the arrow stays clear of the pills, the card and the zoom buttons', async ({ page }) => {
+    // Grenoble: the summit lies to the right, where the buttons are.
+    await page.goto('/?lat=45.19&lon=5.72&elev=212&t=2026-12-21T20:00:00Z');
     await expect(arrow(page)).toBeVisible(READY);
     const a = await boxOf(arrow(page));
-    for (const other of [pill(page, 'Place'), pill(page, 'Time'), moonCard(page)]) {
+    const zoom = page.getByRole('button', { name: 'Zoom out' });
+    for (const other of [pill(page, 'Place'), pill(page, 'Time'), moonCard(page), zoom]) {
       expect(apart(a, await boxOf(other))).toBe(true);
     }
     expect(a.x).toBeGreaterThanOrEqual(0);

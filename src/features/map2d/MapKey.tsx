@@ -1,5 +1,7 @@
-import { formatBearing } from '../shared/format';
+import { formatBearing, formatClouds } from '../shared/format';
 import { useMoonSky } from '../shared/moonSky';
+import { Term } from '../shared/Tip';
+import { useWeatherNow } from '../shared/useWeatherNow';
 import { directions, type Direction } from './directions';
 import styles from './MapKey.module.css';
 import { ALPS_GLOW_COLOR, ALPS_HEAT_RAMP } from './alpsLayer';
@@ -71,6 +73,36 @@ function AlpsKey() {
   );
 }
 
+function CloudSwatch() {
+  return (
+    <svg className={styles.swatch} viewBox="0 0 28 10" aria-hidden="true">
+      <path
+        d="M7 9.5a3 3 0 0 1 .4-5.97A4.8 4.8 0 0 1 16 2.6a3.6 3.6 0 0 1 4.6 2.2 2.4 2.4 0 0 1 .4 4.7z"
+        fill="var(--cloud)"
+      />
+    </svg>
+  );
+}
+
+const CLOUDS_TIP =
+  'The middle of 51 ECMWF forecasts; 8 in 10 of them fall in the range. On the map the shapes are drawn to cover as much sky as forecast: where each cloud will be, nobody knows.';
+
+/** How much cloud, with the range: the uncertainty is always part of the figure. */
+function CloudKey() {
+  const { status, clouds } = useWeatherNow();
+  if (status === 'loading') return <li className={styles.none}>Checking the clouds…</li>;
+  if (status === 'failed') {
+    return <li className={styles.none}>Clouds: the forecast couldn’t load</li>;
+  }
+  if (!clouds) return <li className={styles.none}>Clouds: no forecast available</li>;
+  return (
+    <li>
+      <CloudSwatch />
+      <Term tip={CLOUDS_TIP}>{`Clouds ${formatClouds(clouds)}`}</Term>
+    </li>
+  );
+}
+
 /** The key ("Moonset 08:26") and the rest of the sentence (", 314.4° NW"). */
 function describe({ kind, aboveHorizon, azimuthDeg, label }: Direction): [string, string] {
   const bearing = formatBearing(azimuthDeg);
@@ -100,6 +132,7 @@ export function MapKey() {
         );
       })}
       {list.length === 1 ? <li className={styles.none}>No moonrise or moonset that day.</li> : null}
+      <CloudKey />
       <AlpsKey />
     </ul>
   );

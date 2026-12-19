@@ -131,6 +131,12 @@ describe('summitsAround', () => {
     expect(summitsAround(moon, [far, tieLow, near, tieHigh], 3).map((s) => s.id)).toEqual([1, 3]);
     expect(summitsAround(moon, [far, tieLow, near, tieHigh], 1).map((s) => s.id)).toEqual([1]);
   });
+
+  it('puts the highest first among summits as far from the Moon', () => {
+    const [low, high] = [seen(1, 99, 2, 2000), seen(2, 101, 2, 4000)];
+    const moon = { azimuthDeg: 100, altitudeDeg: 2 };
+    expect(summitsAround(moon, [low, high], 3).map((s) => s.id)).toEqual([2, 1]);
+  });
 });
 
 describe('summitsAround and the mountain', () => {

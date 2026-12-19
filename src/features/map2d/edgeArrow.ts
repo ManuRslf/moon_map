@@ -37,3 +37,30 @@ export function edgeArrow(
   const angleDeg = normalizeAngle((Math.atan2(dx, -dy) * 180) / Math.PI);
   return { x: cx + dx * scale, y: cy + dy * scale, angleDeg, side };
 }
+
+/** Something over the map, and the way an arrow's pill moves to stay off it. */
+export interface Obstacle {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  move: 'left' | 'down';
+}
+
+const GAP = 8;
+
+/** Where the pill goes so it covers none of `obstacles`, taken in order. */
+export function keepClear(
+  pill: { left: number; top: number; width: number; height: number },
+  obstacles: readonly Obstacle[],
+): { left: number; top: number } {
+  let { left, top } = pill;
+  for (const o of obstacles) {
+    const meets =
+      left < o.right && left + pill.width > o.left && top < o.bottom && top + pill.height > o.top;
+    if (!meets) continue;
+    if (o.move === 'left') left = o.left - GAP - pill.width;
+    else top = o.bottom + GAP;
+  }
+  return { left, top };
+}

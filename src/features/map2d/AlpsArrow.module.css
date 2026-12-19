@@ -6,11 +6,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  max-width: min(26rem, calc(100% - 16px));
+  /* Room for the map's buttons beside it. */
+  max-width: min(26rem, calc(100% - 5rem));
   min-height: var(--target);
-  padding: 0 14px 0 10px;
+  padding: 4px 14px 4px 10px;
   border: var(--glass-border);
-  border-radius: var(--radius-pill);
+  border-radius: calc(var(--target) / 2);
   background: var(--solid);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
   color: var(--moonlight);
@@ -36,7 +37,6 @@
 }
 
 .text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: left;
+  text-wrap: balance;
 }

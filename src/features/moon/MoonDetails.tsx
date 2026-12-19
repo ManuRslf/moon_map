@@ -182,10 +182,10 @@ function MoreDetails({ rows }: { rows: ReactNode }) {
 
 /**
  * Where the Moon is, how lit, when it rises and sets, how far: everything behind the Moon card's
- * "Show more". `details` are more rows for "More details" (the place and the moment, composed by
- * the app).
+ * "Show more". The app composes the rest: `weather`, then `details`, more rows for "More details"
+ * (the place and the moment).
  */
-export function MoonDetails({ details }: { details: ReactNode }) {
+export function MoonDetails({ weather, details }: { weather: ReactNode; details: ReactNode }) {
   return (
     <>
       <div className={styles.grid}>
@@ -194,6 +194,7 @@ export function MoonDetails({ details }: { details: ReactNode }) {
         <Distance />
         <Events />
       </div>
+      {weather}
       <MoreDetails rows={details} />
     </>
   );

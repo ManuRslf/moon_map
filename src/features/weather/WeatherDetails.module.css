@@ -1,0 +1,9 @@
+/* As many columns as fit, like the card's other figures. */
+.rows {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.rows > :last-child {
+  grid-column: 1 / -1;
+}

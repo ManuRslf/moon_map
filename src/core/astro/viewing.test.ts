@@ -111,4 +111,53 @@ describe('nextGoodTime', () => {
   it('returns null when the sky never darkens (midnight sun)', () => {
     expect(nextGoodTime(TROMSO, new Date('2026-06-10T12:00:00Z'), true)).toBeNull();
   });
+
+  describe('with clouds', () => {
+    const first = nextGoodTime(PARIS, noon, true)?.time ?? noon;
+    const forecastEnd = noon.getTime() + 10 * 24 * HOUR;
+    const within = (time: Date) => time.getTime() <= forecastEnd;
+
+    it('says the clouds are unknown without a forecast', () => {
+      expect(nextGoodTime(PARIS, noon, true)).toEqual({
+        time: first,
+        quality: 'great',
+        clouds: 'unknown',
+      });
+    });
+
+    it('skips a cloudy evening for the next clear one', () => {
+      const clearsAt = first.getTime() + 30 * HOUR;
+      const next = nextGoodTime(PARIS, noon, true, (t) => t.getTime() >= clearsAt);
+      expect(next).toMatchObject({ quality: 'great', clouds: 'clear' });
+      if (!next) throw new Error('expected a time');
+      expect(next.time.getTime()).toBeGreaterThanOrEqual(clearsAt);
+      expect(next.time.getTime()).toBeLessThan(clearsAt + 24 * HOUR);
+      expect(quality(PARIS, next.time)).toBe('great');
+    });
+
+    it('starts at the first clear 10 minutes, not on the hour before', () => {
+      const clearsAt = first.getTime() + 2 * HOUR + 20 * 60_000;
+      const next = nextGoodTime(PARIS, noon, true, (t) => t.getTime() >= clearsAt);
+      expect(next?.time.getTime()).toBe(clearsAt);
+    });
+
+    it('prefers a clear good time in the forecast to a great one after it', () => {
+      // Clear only while the Moon is merely good (low, before the first great time).
+      const next = nextGoodTime(PARIS, noon, true, (t) =>
+        within(t) ? t.getTime() < first.getTime() : null,
+      );
+      expect(next).toMatchObject({ quality: 'good', clouds: 'clear' });
+      expect(next?.time.getTime()).toBeLessThan(first.getTime());
+    });
+
+    it('looks past the forecast when every evening in it is cloudy', () => {
+      const next = nextGoodTime(PARIS, noon, true, (t) => (within(t) ? false : null));
+      expect(next).toMatchObject({ clouds: 'unknown' });
+      expect(next?.time.getTime()).toBeGreaterThan(forecastEnd);
+    });
+
+    it('finds nothing when every hour is cloudy', () => {
+      expect(nextGoodTime(PARIS, noon, true, () => false)).toBeNull();
+    });
+  });
 });

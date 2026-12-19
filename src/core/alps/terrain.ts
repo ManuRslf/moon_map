@@ -1,3 +1,4 @@
+import { toMercator } from '../geo/mercator';
 import type { GeoPoint } from '../types';
 
 /**
@@ -26,11 +27,8 @@ const EQUATOR_RESOLUTION_M = 156_543.03392;
 /** A point's position in the whole world's pixels at zoom `z`. */
 export function worldPixel(point: GeoPoint, z: number): { x: number; y: number } {
   const size = TILE_SIZE * 2 ** z;
-  const phi = point.latitude * DEG;
-  return {
-    x: ((point.longitude + 180) / 360) * size,
-    y: ((1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2) * size,
-  };
+  const { x, y } = toMercator(point);
+  return { x: x * size, y: y * size };
 }
 
 /** Metres of ground one pixel spans at `latitude` and zoom `z`. */

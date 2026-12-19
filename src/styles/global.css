@@ -9,6 +9,10 @@
   --earthshine-strong: #b3d0ea; /* focus ring, hover */
   --dusk: #e0a5b4; /* moonset */
   --amber: #e2c06b; /* notices, errors */
+  --good: #7fd1a0; /* the verdict's arrow: up, sideways, down */
+  --unsure: #e2c06b;
+  --poor: #f0938a;
+  --cloud: #ced8ee; /* the clouds in the key and on the timeline; shaded on the map */
   --moon-dark: #2a3150; /* unlit part of the phase disk */
   --line: rgb(255 255 255 / 0.14);
   --line-strong: rgb(255 255 255 / 0.24);

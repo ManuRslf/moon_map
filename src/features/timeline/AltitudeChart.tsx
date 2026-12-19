@@ -1,8 +1,11 @@
 import { memo, useId, useMemo, useState, type MouseEvent } from 'react';
 import type { TrackPoint } from '../../core/astro/track';
-import { formatAltitude, formatClock } from '../shared/format';
+import { cloudsAt } from '../../core/weather/clouds';
+import type { PlaceForecast } from '../../core/weather/types';
+import { formatAltitude, formatClock, formatClouds } from '../shared/format';
 import styles from './AltitudeChart.module.css';
 import {
+  cloudBand,
   linePath,
   msAt,
   nearestPoint,
@@ -31,6 +34,9 @@ const EVENT_LABEL = { rise: 'Rise', set: 'Set' } as const;
 /** Room an event label needs beside its dot (estimated, like the axis labels). */
 const EVENT_LABEL_PX = 34;
 
+/** Half the hover readout's width, with the clouds in it (estimated). */
+const READOUT_PX = 150;
+
 interface LayerProps {
   clipId: string;
   frame: ChartFrame;
@@ -41,6 +47,8 @@ interface LayerProps {
   /** Vertical gridlines (local hours or midnights). */
   gridMs: readonly number[];
   labels: readonly AxisLabel[];
+  /** The clouds behind the curve; null when there is no forecast. */
+  forecast: PlaceForecast | null;
 }
 
 /**
@@ -55,6 +63,7 @@ const ChartLayers = memo(function ChartLayers({
   eventLabels,
   gridMs,
   labels,
+  forecast,
 }: LayerProps) {
   const horizonY = yOf(frame, 0);
   const line = linePath(frame, track);
@@ -62,6 +71,7 @@ const ChartLayers = memo(function ChartLayers({
   const right = xOf(frame, frame.endMs);
   const area = line ? `${line} L${right},${horizonY} L${left},${horizonY} Z` : '';
   const labelX = frame.gutter - 4;
+  const clouds = cloudBand(frame, forecast);
   return (
     <>
       <defs>
@@ -72,6 +82,13 @@ const ChartLayers = memo(function ChartLayers({
           <rect x={0} y={horizonY} width={frame.width} height={CHART_HEIGHT - horizonY} />
         </clipPath>
       </defs>
+
+      {clouds.band ? (
+        <>
+          <path d={clouds.band} className={styles.clouds} data-testid="cloud-band" />
+          <path d={clouds.middle} className={styles.cloudsMiddle} />
+        </>
+      ) : null}
 
       {gridMs.map((ms) => {
         const x = xOf(frame, ms);
@@ -97,6 +114,16 @@ const ChartLayers = memo(function ChartLayers({
       <text x={labelX} y={horizonY} className={styles.axisLabel}>
         Horizon
       </text>
+      {clouds.band ? (
+        <>
+          <text x={right} y={PLOT_TOP + 10} className={styles.cloudsLabel}>
+            Clouds 100%
+          </text>
+          <text x={right} y={PLOT_BOTTOM - 4} className={styles.cloudsLabel}>
+            0%
+          </text>
+        </>
+      ) : null}
       {events.map(({ kind, ms }) => {
         const x = xOf(frame, ms);
         // The label sits on the empty side: left of a rise (the Moon is still down before it),
@@ -150,8 +177,8 @@ interface Props extends Omit<LayerProps, 'clipId' | 'frame'> {
 /**
  * The Moon's altitude across the window: solid above the horizon, dashed below (as on the map),
  * a soft wash while it is up, moonrise and moonset dots in their map colours, and the current
- * instant as a hairline and a dot. Pointer-only
- * extras (crosshair, click to set the time) duplicate the slider, which is the accessible
+ * instant as a hairline and a dot. Behind it the forecast clouds, on their own scale, labelled on
+ * the right. Pointer-only extras (crosshair, click to set the time) duplicate the slider, which is the accessible
  * control, so the SVG is hidden from assistive technology.
  */
 export function AltitudeChart({
@@ -167,6 +194,7 @@ export function AltitudeChart({
   altitudeDeg,
   gridMs,
   labels,
+  forecast,
   onPick,
 }: Props) {
   const clipId = useId();
@@ -184,8 +212,10 @@ export function AltitudeChart({
     return nearestPoint(track, msAt(frame, x));
   }
 
+  const hoverClouds = hovered && forecast && cloudsAt(forecast, hovered.time);
   const hoverX = hovered ? xOf(frame, hovered.time.getTime()) : 0;
-  const readoutAnchor = hoverX > width - 96 ? 'end' : hoverX < 96 ? 'start' : 'middle';
+  const readoutAnchor =
+    hoverX > width - READOUT_PX ? 'end' : hoverX < READOUT_PX ? 'start' : 'middle';
   const readoutX =
     readoutAnchor === 'end' ? hoverX - 6 : readoutAnchor === 'start' ? hoverX + 6 : hoverX;
 
@@ -215,6 +245,7 @@ export function AltitudeChart({
         eventLabels={eventLabels}
         gridMs={gridMs}
         labels={labels}
+        forecast={forecast}
       />
 
       {hovered ? (
@@ -227,6 +258,7 @@ export function AltitudeChart({
             className={styles.readout}
           >
             {formatClock(hovered.time, timeZone)}, {formatAltitude(hovered.altitudeDeg)}
+            {hoverClouds ? `, clouds ${formatClouds(hoverClouds)}` : ''}
           </text>
         </g>
       ) : null}

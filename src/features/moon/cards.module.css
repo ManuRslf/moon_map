@@ -134,7 +134,9 @@
   display: grid;
   align-content: start;
   padding-left: 12px;
-  border-left: 3px solid;
+  /* Not the colour: this rule outranks each event's own, below. */
+  border-left-width: 3px;
+  border-left-style: solid;
 }
 
 .eventName {

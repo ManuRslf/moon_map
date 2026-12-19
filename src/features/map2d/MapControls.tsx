@@ -1,8 +1,8 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
-import { IconLocate, IconMinus, IconPlus } from '../shared/icons';
+import { IconLocate, IconMinus, IconMoon, IconNorth, IconPlus } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { IconButton } from '../shared/Tip';
 import styles from './MapControls.module.css';
@@ -18,14 +18,18 @@ function locationError(error: GeolocationPositionError): string {
 interface Props {
   map: MapLibreMap;
   elevation: ElevationProvider;
+  /** Whether the Moon can be dragged on the map, and the button that turns it on and off. */
+  movingMoon: boolean;
+  onMoveMoon: (on: boolean) => void;
+  moonButton: RefObject<HTMLButtonElement | null>;
 }
 
 /**
- * Zoom, "use my location" and a north mark (the map is locked north-up, so there is nothing for a
- * compass to reset). 44 px targets. The location is asked for only on click and never leaves the
- * browser: it becomes the observer like any other place.
+ * Zoom, "use my location", "move the Moon" and a north mark (the map is locked north-up, so there is nothing for a
+ * compass to reset). 44 px targets. The location is asked for only on click, and
+ * becomes the observer like any other place.
  */
-export function MapControls({ map, elevation }: Props) {
+export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton }: Props) {
   const [status, setStatus] = useState('');
   const canLocate = 'geolocation' in navigator;
 
@@ -53,7 +57,7 @@ export function MapControls({ map, elevation }: Props) {
   }
 
   return (
-    <div className={styles.controls}>
+    <div className={styles.controls} data-arrow-moves="left">
       <div className={styles.group}>
         <IconButton label="Zoom in" className={styles.button} onClick={() => map.zoomIn()}>
           <IconPlus />
@@ -74,8 +78,19 @@ export function MapControls({ map, elevation }: Props) {
           </IconButton>
         </div>
       ) : null}
+      <div className={styles.group}>
+        <IconButton
+          ref={moonButton}
+          label="Move the Moon"
+          className={styles.button}
+          aria-pressed={movingMoon}
+          onClick={() => onMoveMoon(!movingMoon)}
+        >
+          <IconMoon />
+        </IconButton>
+      </div>
       <span className={styles.north} role="img" aria-label="North is up">
-        N
+        <IconNorth />N
       </span>
       <p className={styles.status} aria-live="polite">
         {status}

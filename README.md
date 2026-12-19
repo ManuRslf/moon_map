@@ -4,11 +4,14 @@ Pick a place, a date and a local time to see where the Moon is in the sky: azimu
 distance, phase, illumination, and that day's moonrise, transit and moonset. Everything is
 computed in the browser. There is no backend.
 
-Status: **M1** (core Moon calculations checked against JPL Horizons, minimal UI). Coming next:
-2D map (M2), time slider and sky path (M3), weather with ensemble uncertainty (M4), 3D street
-view (M5), photo planning (M6), deploy/PWA/accessibility (M7).
+It also says whether tonight is a good time to look, clouds included, and draws the forecast
+clouds on the map.
 
-![Desktop, Sydney](docs/screenshots/M1/desktop-sydney.png)
+Status: **M4** done (Moon calculations checked against JPL Horizons, 2D map, time slider and sky
+path, Alps alignments, weather with its uncertainty). Coming next: 3D street view (M5), photo
+planning (M6), deploy/PWA/accessibility (M7).
+
+![Nice under broken clouds](docs/screenshots/M4/1440-uncertain.png)
 
 ## Run it
 
@@ -25,7 +28,7 @@ Production build:
 pnpm build && pnpm preview   # http://localhost:4173
 ```
 
-M1 needs no API keys. `.env.example` lists the variables later milestones will use. Copy it to
+No API keys are needed so far. `.env.example` lists the variables later milestones will use. Copy it to
 `.env`, which is gitignored.
 
 ## Demo (M1)
@@ -92,10 +95,10 @@ Screenshots at 1440×900, 1024×768 and 390×844, settings open and collapsed:
 3. **Phone (< 768 px)**: a bar at the bottom keeps the place and time in view; **Settings** opens
    them in a bottom sheet (Esc, ✕ or a tap outside closes it). Cards in one column.
 4. **Map controls** (top right): zoom, **use my location** (asks for permission only when
-   pressed; the position stays in the browser) and a north mark (the map is always north-up).
+   pressed; the position is only used to set the place) and a north mark (the map is always north-up).
 5. **Units**: "km, m" or "mi, ft". Remembered on this device, not put in the link.
-6. **Not built yet**, shown honestly: 3D view, buildings and clouds layers (disabled, with the
-   reason), the weather card (empty state).
+6. **Not built yet**, shown honestly: the 3D view and the buildings layer (disabled, with the
+   reason).
 7. **Readability**: text contrast was measured on real screenshots against the brightest
    backdrop pixel behind each text: all ≥ 4.5:1 (lowest 5.6:1). Without `backdrop-filter`, or with
    `prefers-reduced-transparency`, panels are solid. Reduced motion: no slide or fade.
@@ -135,7 +138,7 @@ the user was away) and plan: [docs/plans/M3-design.md](docs/plans/M3-design.md),
 6. **Sky path**: the position card's dial now draws the Moon's path across the sky for the day.
    It is clipped at the horizon; the compass letters sit just outside the rim.
 7. **Show as a table**: the same altitudes and azimuths, every hour (every 6 hours for a week).
-8. Cloud cover joins the chart with the weather forecast (M4).
+8. Cloud cover joined the chart in M4 (see below).
 
 Cost of one slider step: about 1.4 ms of React work (median, production build). The map's
 repaint is on top of that; headless Chromium renders it in software, so judge the feel on a real
@@ -151,7 +154,7 @@ away; not yet reviewed) and plan: [docs/plans/refinement-design.md](docs/plans/r
 1. Open
    `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
 2. **Viewing verdict** (top panel): "Great night to see the Moon: 43° up in the east, 100% lit."
-   It uses the Moon's altitude and phase and whether the Sun is up; clouds come with M4. Set the
+   It uses the Moon's altitude and phase and whether the Sun is up (and, since M4, the clouds). Set the
    time to 12:00: "Poor time to see the Moon: it is below the horizon." The **Try …** button jumps
    to the next good time in the next 30 days.
 3. **Panels**: Viewing verdict, Moon, Location and Time. Each header opens and closes its panel
@@ -282,6 +285,47 @@ Geneva 3.3–6.1 s, Lyon 5.1–6.0 s, 7–22 tiles (1.0–2.8 MB). Revisits: 0.3
 fetched. Places far from the Alps wait longest: the tiles come from one US server, and each
 batch of tiles takes 0.4–1.7 s.
 
+## Demo (M4: weather and clouds)
+
+Screenshots (1440, 1280 and 390 px): [docs/screenshots/M4/](docs/screenshots/M4/). Design and
+plan: [docs/plans/M4-design.md](docs/plans/M4-design.md),
+[docs/plans/M4-plan.md](docs/plans/M4-plan.md). Forecasts reach about 15 days ahead, so pick a
+date in the next two weeks.
+
+1. Open the app, choose a place and a time when the Moon is up. **The verdict** now counts the
+   clouds and carries an arrow:
+   - **green, up**: the Moon is well placed and at least 60% of the forecast runs have a clear sky
+     (less than 30% cloud);
+   - **amber, sideways**: not sure. Between 30% and 60% of the runs are clear, the Moon is up in
+     daylight, or the clouds aren't known;
+   - **red, down**: the Moon is badly placed, or fewer than 30% of the runs are clear.
+
+   The **Try …** button looks for the next good time under the same rules. Beyond the forecast it
+   says "clouds not known yet".
+
+2. **Clouds on the map**: as much cloud as forecast, for the hour shown, drawn under the place
+   names. Their amount is the forecast; their shapes and shading are invented (the forecast has one value about
+   every 25 km). Move the slider: the clouds follow hour by hour. Zoom out to see the weather
+   around you. Settings › Map › **Clouds** turns them off (remembered on this device).
+3. **The key** reads "Clouds 25% (0–70%)": the middle forecast run, then the range that eight runs
+   in ten fall in. **Show more** adds the chance of a clear sky, low/mid/high cloud, rain, visibility,
+   the model and when its runs started.
+4. **The timeline** shows the same range as a grey band behind the Moon's curve, and the table has
+   a Clouds column.
+5. **Move the Moon**: press the moon button on the right of the map, then drag the Moon round the
+   place. Time follows it, day after day if you keep turning. In the tropics there are directions the
+   Moon never takes: there it stays where it is. With the keyboard: arrows step 10
+   minutes, Page Up/Down an hour.
+6. **No forecast**: pick a date next month, or one in the past. The map has no clouds and the card
+   says so; nothing is extrapolated.
+
+Quota: the free Open-Meteo service allows 600 calls a minute. A view of the map costs at most 80,
+once for all its hours, and answers are kept for 3 hours. If the quota runs out, the app waits for
+it to reset and keeps the clouds it has.
+
+Drawing the clouds runs in a worker: about 0.2 s for a new view, under 20 ms for another hour.
+Initial bundle: 208 kB JS gzipped, 6.8 kB CSS.
+
 ## Scripts
 
 | Command                    | What it does                                                                                         |
@@ -291,7 +335,7 @@ batch of tiles takes 0.4–1.7 s.
 | `pnpm preview`             | Serve the production build                                                                           |
 | `pnpm typecheck`           | TypeScript project references (core / app / node)                                                    |
 | `pnpm test`                | Unit tests (Vitest)                                                                                  |
-| `pnpm test:cov`            | Unit tests with coverage. `src/core` must stay ≥ 95 % (currently 100 %)                              |
+| `pnpm test:cov`            | Unit tests with coverage. `src/core` must stay ≥ 95 % (branches: 97 %)                               |
 | `pnpm e2e`                 | Playwright smoke tests: builds, serves on :4173, runs Chromium                                       |
 | `pnpm lint`                | ESLint (strict type-checked + architecture rules) and Prettier check                                 |
 | `pnpm format`              | Prettier write                                                                                       |
@@ -333,10 +377,11 @@ The first `pnpm e2e` needs a Playwright browser: `pnpm exec playwright install c
 
 ```
 src/core/       pure TypeScript: astronomy, time zones, geometry (no DOM, no fetch, no clock)
-src/providers/  geocoding (Photon) and elevation (Open-Meteo): zod-validated, typed errors,
-                TTL cache in memory + IndexedDB
-src/features/   UI per feature: place, timeline, moon, map2d (MapLibre, lazy-loaded), settings,
-                weather; shared/ holds GlassPanel, Card, formatters, icons
+src/providers/  geocoding (Photon), elevation and weather (Open-Meteo): zod-validated, typed
+                errors, TTL cache in memory + IndexedDB
+src/features/   UI per feature: place, timeline, moon, verdict, weather, map2d (MapLibre,
+                lazy-loaded; draws the clouds in a worker), alps, settings; shared/ holds what
+                several features use (panels, formatters, icons, hooks)
 src/app/        shell and layout (full-screen map; pills, their panels, the Moon card, the
                 camera padding they report), Zustand store, URL ⇄ store sync, composition
                 root (services.ts)
@@ -359,6 +404,9 @@ and conventions are in [CLAUDE.md](CLAUDE.md). The milestone design and plan are
   [GeographicLib](https://geographiclib.sourceforge.io) by C. F. F. Karney (MIT).
 - Elevation: Copernicus DEM GLO-90 via the [Open-Meteo](https://open-meteo.com) Elevation API
   (CC BY 4.0). The free Open-Meteo API is for non-commercial use.
+- Weather: ECMWF's IFS model (its 51-run ensemble, the ensemble mean and the single forecast) via
+  [Open-Meteo](https://open-meteo.com) (CC BY 4.0), credited on the map, in the Weather details and
+  in Settings › About.
 - Alps alignments: summits © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
   (ODbL), extracted once through the Overpass API. Terrain heights:
   [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Terrarium), credited as

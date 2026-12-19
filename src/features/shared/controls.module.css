@@ -1,9 +1,9 @@
 /* Shared form controls on glass. Every target is at least 44 px. */
 
 /*
- * Buttons are just their icon or text: no box, no outline. Icons are two-tone (a moonlight
- * outline over an earthshine fill) with a tooltip (Tip). Hover lights them up: earthshine, and a
- * soft glow behind; the keyboard focus ring is the global one.
+ * Buttons are just their icon or text: no box, no outline. Icons are moonlight, with a tooltip
+ * (Tip). Hover lights them up: earthshine, and a soft glow behind; the keyboard focus ring is the
+ * global one.
  */
 .button {
   position: relative;
@@ -26,19 +26,9 @@
     color 120ms ease-out;
 }
 
-/* The duotone layer of a Phosphor icon. */
-.button svg [opacity] {
-  fill: var(--earthshine);
-  opacity: 0.5;
-}
-
 .button:hover:not(:disabled) {
   background: rgb(143 184 222 / 0.14);
   color: var(--earthshine-strong);
-}
-
-.button:hover:not(:disabled) svg [opacity] {
-  opacity: 0.85;
 }
 
 /* On touch screens the tap area stays 44 px: an invisible margin around the 32 px button. */
@@ -245,15 +235,10 @@
   transform: rotate(45deg);
 }
 
-/* Each drawer's icon, two-tone like the buttons'. */
+/* Each drawer's icon. */
 .drawer > summary svg {
   flex: none;
   color: var(--earthshine-strong);
-}
-
-.drawer > summary svg [opacity] {
-  fill: var(--earthshine);
-  opacity: 0.5;
 }
 
 .drawerBody {

@@ -12,16 +12,12 @@ decisions made along the way, open issues, next step. Update it after every task
 
 ## Current status
 
-**Task:** Alps alignments (the user's request between refinement round 3 and M4): on the branch
-`alps-alignments` from `ui-refinement` at 5672710, one commit, not merged, not pushed. Design
-`docs/plans/alps-design.md` and plan `docs/plans/alps-plan.md` approved ("Lock in", closeness
-as a setting); native execution ("yes go native"). `ui-refinement` itself is still unmerged:
-the user answered "Perfect" to merge/push/keep without choosing.
+**Task:** M4 (weather, clouds in the verdict and on the map, "Move the Moon") is finished on the
+branch `m4-weather` (from `main` at 500a93e), one commit, not merged, not pushed. Everything up to
+the Alps alignments is on `main`, locally and on GitHub. Next milestone: M5 (3D view).
 
 Earlier: UI refinement, rounds 1–3 (brief: `instructions.md`, then the user's feedback; see
-the round 2 and round 3 logs), on the branch `ui-refinement` (from `main` at cce8bd0), three
-commits, not merged, not pushed. M1, M2, the glass redesign and M3 are on `main`; ea4e4b2,
-8bb91f4 and cce8bd0 are local only (push needs the user's OK).
+the round 2 and round 3 logs), merged into `main`.
 
 | Refinement task (refinement-plan.md)               | Status              |
 | -------------------------------------------------- | ------------------- |
@@ -128,7 +124,6 @@ commits, not merged, not pushed. M1, M2, the glass redesign and M3 are on `main`
 
 - Context7 needs `/mcp` authorization; new session needed for plugin skills to appear.
 - Open-Meteo free API is non-commercial only (matters for M7).
-- Push: ea4e4b2 + 8bb91f4 on `main`, and the `m3-time-slider` branch, wait for the user's OK.
 - fps / scrub smoothness must be checked on a real laptop (headless is software GL).
 - `@types/geojson` question from the redesign still open.
 - `instructions.md` is the user's file: never reformatted, never committed.
@@ -145,6 +140,8 @@ commits, not merged, not pushed. M1, M2, the glass redesign and M3 are on `main`
 - Verdict search: scrubbing backward, or through a stretch with no good time (midnight sun),
   repeats the 30-day search on each new 10-minute mark (≈ 0.7–2.5 ms desktop). Fine on a laptop;
   check on a phone.
+- Two older notes for M4 were not in its approved plan and are not done: cross-checking the time
+  zone with Open-Meteo (`timezone=auto`), and twilight shading on the altitude chart.
 
 ## M2 log
 
@@ -439,7 +436,45 @@ commits, not merged, not pushed. M1, M2, the glass redesign and M3 are on `main`
   (features don't import each other). Deferred minors: no test that switching off stops tile
   requests; a failed round's other tiles still download.
 
+## M4 log
+
+- 2026-12-19. Branch `m4-weather`. Design `docs/plans/M4-design.md` (approved in chat, with the
+  user's adjustments), plan `docs/plans/M4-plan.md` (waits for the user's OK). Icons restyled on
+  this branch, not committed: Phosphor bold for actions, solid for things (duotone tiled plus,
+  minus, cross and check); "Use my location" is a target; unused icons removed. 574 unit and 51
+  e2e pass.
+- Open-Meteo quota, measured: 600 calls a minute; a grid point costs 1 for up to 16 days, the 51
+  runs of one place 5.8. Its own MapLibre layer is GPL-2.0: not used.
+- All 11 tasks done natively. What the user asked for beyond the weather itself: clouds that read as
+  clouds (drawn shapes, forecast amount), the verdict centred on laptops, its green/amber/red
+  arrow, the "Move the Moon" button (dragging moves time), better icons.
+- Verdict limits (user's choice): 60% of the 51 runs clear → up, under 30% → down, else sideways;
+  a run is clear under 30% cloud. Past or beyond the forecast: "clouds not known yet", never red
+  for that.
+- Clouds on the map: `core/weather/lattice.ts` picks at most 80 world-fixed points, so panning
+  reuses answers; `cloudTexture.ts` ranks noise so that c% cloud paints c% of the map (checked
+  within 3 points); drawn in `clouds.worker.ts`. A running grid request is never cancelled by a
+  moving map: Open-Meteo counts every point asked for, so the same ones were paid twice.
+- Cloud look, second version (user: "too bright and too flat"): the light was computed backwards
+  (slopes facing the upper left were dark), which the eye reads as flat. `relief()` now lights
+  large and small shapes from the upper left, in dark tones (`SHADE`, `LIT`), the same at every zoom.
+- Final review (fresh Opus): fixed, each with a test that failed first: the dragged Moon could stay
+  where the Moon isn't; time leapt 13–18 h in the tropics (`timeAtAzimuth` now returns null out of
+  reach); a fast clock turned a 429 into a request loop (298 requests in 30 s); the quota hold is now
+  shared by map and place; the old hour's clouds stayed while a new place loaded; a false clear band
+  when fully zoomed out; no clouds centred on exactly 180°; failed map clouds never retried; daylight
+  headline ignored the clouds; a failed drawing stopped the clouds.
+- Deferred minors: a forecast can be up to 6 h old (3 h in the cache, then 3 h on screen; the run time
+  is shown); the Moon slider has no Home/End and its value falls with ArrowRight in the southern
+  hemisphere; expired IndexedDB entries are never deleted.
+- `?? 0` in the pixel loops replaced with explained `!`: a shared checked reader made the drawing
+  4× slower (measured 83 → 309 ms).
+- Branch coverage of `src/core` had slipped to 87.9% (short since the Alps milestone, where
+  `test:cov` wasn't run): back to 96.9%, threshold untouched. Run `pnpm test:cov`, not only
+  `pnpm test`, before a milestone commit.
+- e2e: `support.ts` stubs the weather and fails any Open-Meteo call without a stub.
+
 ## Next step
 
-Alps alignments done (one commit). The user decides merge/push for `ui-refinement` and
-`alps-alignments`. After that: M4 (weather + ensemble).
+The user tries M4 and decides on merge and push. Then M5 (3D view): brainstorm the scope first. It
+needs a Cesium ion token in `.env` (restricted by domain).

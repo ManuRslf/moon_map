@@ -12,13 +12,41 @@ function requestError(error: unknown, message: string, signal?: AbortSignal): Pr
     : new ProviderError('network', message, { cause: error });
 }
 
-/** GET a URL; a failure to get any answer becomes a ProviderError ('aborted' or 'network'). */
+/** The wait before asking again after a 429: never none, and a minute at most. */
+const MIN_RETRY_MS = 10_000;
+const MAX_RETRY_MS = 60_000;
+
+/**
+ * When a 429 answer allows the next request: its delay, its reset time, or a minute from now. The
+ * reset time is by the server's clock: if this one runs ahead it has already passed, and asking
+ * at once would be refused at once, again and again.
+ */
+function retryTime(headers: Headers): Date {
+  const now = Date.now();
+  const delay = Number(headers.get('retry-after'));
+  if (delay > 0) return new Date(now + delay * 1000);
+  const reset = Number(headers.get('x-ratelimit-reset'));
+  const wait = reset > 0 ? reset * 1000 - now : MAX_RETRY_MS;
+  return new Date(now + Math.min(MAX_RETRY_MS, Math.max(MIN_RETRY_MS, wait)));
+}
+
+/**
+ * GET a URL. No answer at all becomes a ProviderError ('aborted' or 'network'), and so does a
+ * used-up quota ('rate-limited').
+ */
 async function request(fetchFn: typeof fetch, url: URL, signal?: AbortSignal): Promise<Response> {
+  let response: Response;
   try {
-    return await fetchFn(url, signal ? { signal } : {});
+    response = await fetchFn(url, signal ? { signal } : {});
   } catch (error) {
     throw requestError(error, `Could not reach ${url.host}`, signal);
   }
+  if (response.status === 429) {
+    throw new ProviderError('rate-limited', `${url.host} is getting too many requests`, {
+      retryAt: retryTime(response.headers),
+    });
+  }
+  return response;
 }
 
 /**

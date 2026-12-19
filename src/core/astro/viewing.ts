@@ -48,7 +48,12 @@ type Target = 'great' | 'good';
 export interface GoodTime {
   time: Date;
   quality: Target;
+  /** A clear sky is forecast, or there is no forecast for it. */
+  clouds: 'clear' | 'unknown';
 }
+
+/** Is a clear sky forecast (true), clouds (false), or is there no forecast (null)? */
+export type ClearAt = (time: Date) => boolean | null;
 
 /**
  * The quality at `at` outside daylight, or null in daylight or when poor. Cheapest test first:
@@ -75,31 +80,51 @@ export function viewingSearchStart(from: Date): number {
 /**
  * The first time after `from`, within 30 days and on a 10-minute grid, with a great view outside
  * daylight; failing that, the first good one outside daylight; null if neither exists (e.g. the
- * midnight sun). Hourly search, then refined inside the hour it lands in. Depends on `from` only
- * through `viewingSearchStart(from)`.
+ * midnight sun). Cloudy times are skipped, and a time forecast clear, even a merely good one,
+ * beats any later time without a forecast. Hourly search, then refined inside the hour it lands in.
+ * Depends on `from` only through `viewingSearchStart(from)`.
  */
-export function nextGoodTime(observer: Observer, from: Date, refraction: boolean): GoodTime | null {
+export function nextGoodTime(
+  observer: Observer,
+  from: Date,
+  refraction: boolean,
+  clearAt: ClearAt = () => null,
+): GoodTime | null {
   const firstMs = viewingSearchStart(from);
-  const refine = (coarseMs: number, target: Target): GoodTime => {
+  const refine = (coarseMs: number, quality: Target, clouds: GoodTime['clouds']): GoodTime => {
+    const wanted = clouds === 'clear' ? true : null;
     let time = new Date(coarseMs);
     for (
       let t = Math.max(firstMs, coarseMs - COARSE_MS + VIEWING_STEP_MS);
       t < coarseMs;
       t += VIEWING_STEP_MS
     ) {
-      if (meets(darkQuality(observer, new Date(t), refraction), target)) {
-        time = new Date(t);
+      const at = new Date(t);
+      if (clearAt(at) === wanted && meets(darkQuality(observer, at, refraction), quality)) {
+        time = at;
         break;
       }
     }
-    return { time, quality: target };
+    return { time, quality, clouds };
   };
 
-  let firstGoodMs: number | null = null;
+  let clearMs: number | null = null;
+  let unknownMs: number | null = null;
   for (let t = firstMs; t < firstMs + SEARCH_MS; t += COARSE_MS) {
-    const quality = darkQuality(observer, new Date(t), refraction);
-    if (quality === 'great') return refine(t, 'great');
-    if (quality === 'good' && firstGoodMs === null) firstGoodMs = t;
+    const at = new Date(t);
+    const clear = clearAt(at);
+    if (clear === false) continue;
+    const quality = darkQuality(observer, at, refraction);
+    if (quality === null) continue;
+    if (clear) {
+      if (quality === 'great') return refine(t, 'great', 'clear');
+      clearMs ??= t;
+    } else {
+      if (clearMs !== null) break;
+      if (quality === 'great') return refine(t, 'great', 'unknown');
+      unknownMs ??= t;
+    }
   }
-  return firstGoodMs === null ? null : refine(firstGoodMs, 'good');
+  if (clearMs !== null) return refine(clearMs, 'good', 'clear');
+  return unknownMs === null ? null : refine(unknownMs, 'good', 'unknown');
 }

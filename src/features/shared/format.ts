@@ -3,7 +3,8 @@ import type { MoonEventKind } from '../../core/astro/moonEvents';
 import type { PhaseName } from '../../core/astro/phase';
 import { normalizeAngle } from '../../core/geo/angles';
 import { compassPoint } from '../../core/geo/compass';
-import { kmToMiles, metresToFeet } from './units';
+import type { Clouds } from '../../core/weather/types';
+import { kmToMiles, metresToFeet, MM_PER_IN } from './units';
 
 const MINUS = '−';
 
@@ -102,6 +103,20 @@ export function formatElevation(m: number, units: Units): string {
   return `${value < 0 ? MINUS : ''}${Math.abs(value)}${NBSP}${units === 'metric' ? 'm' : 'ft'}`;
 }
 
+/** "0.4 mm" / "0.02 in": rain and snow, as water. */
+export function formatRain(mm: number, units: Units): string {
+  return units === 'metric'
+    ? `${mm.toFixed(1)}${NBSP}mm`
+    : `${(mm / MM_PER_IN).toFixed(2)}${NBSP}in`;
+}
+
+/** "24 km" / "15 mi", with a decimal under 10. */
+export function formatVisibility(m: number, units: Units): string {
+  const value = units === 'metric' ? m / 1000 : kmToMiles(m / 1000);
+  // 9.96 rounds to 10, which has no decimal.
+  return `${value.toFixed(value < 9.95 ? 1 : 0)}${NBSP}${units === 'metric' ? 'km' : 'mi'}`;
+}
+
 /** "0.518°, 31.1′" — an apparent size in degrees and arcminutes. */
 export function formatAngularSize(deg: number): string {
   return `${deg.toFixed(3)}°, ${(deg * 60).toFixed(1)}′`;
@@ -110,6 +125,11 @@ export function formatAngularSize(deg: number): string {
 /** "45.3%" — a fraction as a percentage. */
 export function formatPercent(fraction: number, digits = 1): string {
   return `${(fraction * 100).toFixed(digits)}%`;
+}
+
+/** "81% (39–100%)": the middle of the forecasts, and the range that holds 8 in 10 of them. */
+export function formatClouds({ median, low10, high90 }: Clouds): string {
+  return `${median.toFixed(0)}% (${low10.toFixed(0)}–${high90.toFixed(0)}%)`;
 }
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>();

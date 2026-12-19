@@ -15,6 +15,7 @@ import styles from './App.module.css';
 import { MoonCard } from './MoonCard';
 import { MoonLight } from './MoonLight';
 import { PillPanel, Scrim } from './PillPanel';
+import { Weather } from '../features/weather/Weather';
 import { services } from './services';
 import { SettingsMenu } from './SettingsMenu';
 import { selectMapPadding, useAppStore } from './store';
@@ -84,6 +85,7 @@ export function App() {
         <MoonLight />
       </ComputeBoundary>
       <AlpsAlignments terrain={services.terrain} />
+      <Weather weather={services.weather} />
       <a href="#moon-card" className="skip-link" onClick={revealMoonCard}>
         Skip to the Moon
       </a>
@@ -116,7 +118,7 @@ export function App() {
             </PillPanel>
           </div>
           <SettingsMenu />
-          <MapPanel elevation={services.elevation} />
+          <MapPanel elevation={services.elevation} weather={services.weather} />
         </MapRegion>
       </main>
     </>

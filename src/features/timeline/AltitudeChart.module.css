@@ -6,6 +6,19 @@
   user-select: none;
 }
 
+/* The clouds, behind everything: the range as a veil, the middle as a thin line in it. */
+.clouds {
+  fill: var(--cloud);
+  fill-opacity: 0.13;
+}
+
+.cloudsMiddle {
+  fill: none;
+  stroke: var(--cloud);
+  stroke-opacity: 0.5;
+  stroke-width: 1.25;
+}
+
 /* Solid 1 px rules, snapped to the pixel grid. */
 .hairline {
   stroke-width: 1;
@@ -28,6 +41,16 @@
   fill: var(--regolith);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+}
+
+/* The clouds' own scale, inside the plot's right edge. */
+.cloudsLabel {
+  composes: label;
+  text-anchor: end;
+  paint-order: stroke;
+  stroke: var(--night);
+  stroke-linejoin: round;
+  stroke-width: 3px;
 }
 
 /* Altitude labels: right-aligned in the gutter, centred on their line. */

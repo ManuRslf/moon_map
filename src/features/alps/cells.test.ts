@@ -30,24 +30,20 @@ describe('the shipped summit cells', () => {
     expect(mayReach(at(45.7622, 4.8225, 290), true, ALPS_CELLS)).toBe(true);
   });
 
-  it('are never stricter than the summits themselves', () => {
-    // From the Vosges, the Black Forest, the Po plain, Munich, Vienna's hills and the Adriatic.
-    const places = [
-      at(47.9, 7.0, 1400),
-      at(47.9, 8.1, 1490),
-      at(45.07, 7.69, 240),
-      at(48.14, 11.58, 520),
-      at(48.2, 16.3, 480),
-      at(45.44, 12.33, 2),
-      at(44.4, 8.9, 20),
-      at(48.0, 5.0, 400),
-    ];
-    for (const place of places) {
-      if (placeSummits(place, false, summits).length > 0) {
-        expect(mayReach(place, false, ALPS_CELLS), JSON.stringify(place)).toBe(true);
-      }
-      if (placeSummits(place, true, summits).length > 0) {
-        expect(mayReach(place, true, ALPS_CELLS), JSON.stringify(place)).toBe(true);
+  // One case a place: placing every summit is slow enough that eight together near the time limit.
+  it.each([
+    ['the Vosges', at(47.9, 7.0, 1400)],
+    ['the Black Forest', at(47.9, 8.1, 1490)],
+    ['the Po plain', at(45.07, 7.69, 240)],
+    ['Munich', at(48.14, 11.58, 520)],
+    ['Vienna’s hills', at(48.2, 16.3, 480)],
+    ['the Adriatic', at(45.44, 12.33, 2)],
+    ['Genoa', at(44.4, 8.9, 20)],
+    ['the Langres plateau', at(48.0, 5.0, 400)],
+  ])('are never stricter than the summits themselves, from %s', (_, place) => {
+    for (const refraction of [false, true]) {
+      if (placeSummits(place, refraction, summits).length > 0) {
+        expect(mayReach(place, refraction, ALPS_CELLS)).toBe(true);
       }
     }
   });

@@ -12,7 +12,6 @@ const UNIT_CHOICES: { value: Units; label: string }[] = [
 const LATER = {
   view3d: 'The 3D view comes in a later version.',
   buildings: 'Buildings come with the 3D view.',
-  clouds: 'Clouds come with the weather forecast.',
 } as const;
 
 /**
@@ -22,6 +21,7 @@ const LATER = {
 export function ViewOptions() {
   const refraction = useAppStore((s) => s.refraction);
   const units = useAppStore((s) => s.units);
+  const showClouds = useAppStore((s) => s.showClouds);
   return (
     <>
       <fieldset className={controls.group}>
@@ -49,12 +49,15 @@ export function ViewOptions() {
               Buildings
             </label>
           </Tip>
-          <Tip text={LATER.clouds}>
-            <label className={controls.check}>
-              <input type="checkbox" name="clouds" disabled aria-describedby="later-clouds" />
-              Clouds
-            </label>
-          </Tip>
+          <label className={controls.check}>
+            <input
+              type="checkbox"
+              name="clouds"
+              checked={showClouds}
+              onChange={(e) => useAppStore.getState().setShowClouds(e.target.checked)}
+            />
+            Clouds
+          </label>
         </div>
       </fieldset>
 
@@ -96,7 +99,6 @@ export function ViewOptions() {
       <p className="visually-hidden">
         <span id="later-3d">{LATER.view3d}</span>
         <span id="later-buildings">{LATER.buildings}</span>
-        <span id="later-clouds">{LATER.clouds}</span>
       </p>
     </>
   );

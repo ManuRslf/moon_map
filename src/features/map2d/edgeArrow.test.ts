@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeArrow } from './edgeArrow';
+import { edgeArrow, keepClear } from './edgeArrow';
 
 const RECT = { left: 0, top: 0, right: 400, bottom: 200 };
 
@@ -38,5 +38,30 @@ describe('edgeArrow', () => {
     expect(arrow?.x).toBeCloseTo(400, 6);
     expect(arrow?.y).toBeCloseTo(50, 6);
     expect(arrow?.side).toBe('right');
+  });
+});
+
+describe('keepClear', () => {
+  const pill = { left: 300, top: 70, width: 80, height: 40 };
+
+  it('leaves a pill that touches nothing', () => {
+    expect(keepClear(pill, [{ left: 400, top: 0, right: 440, bottom: 300, move: 'left' }])).toEqual(
+      { left: 300, top: 70 },
+    );
+  });
+
+  it('moves left of the map’s buttons', () => {
+    expect(keepClear(pill, [{ left: 340, top: 0, right: 390, bottom: 300, move: 'left' }])).toEqual(
+      { left: 252, top: 70 },
+    );
+  });
+
+  it('moves below the verdict, then clear of the buttons it meets there', () => {
+    expect(
+      keepClear(pill, [
+        { left: 100, top: 10, right: 350, bottom: 120, move: 'down' },
+        { left: 340, top: 120, right: 390, bottom: 300, move: 'left' },
+      ]),
+    ).toEqual({ left: 252, top: 128 });
   });
 });

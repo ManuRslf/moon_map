@@ -1,5 +1,5 @@
 import type { TrackPoint } from '../astro/track';
-import { centralAngleDeg, normalizeAngle } from '../geo/angles';
+import { centralAngleDeg, turnBetween } from '../geo/angles';
 import type { Approach, DaySummit, SeenSummit } from './types';
 
 /** How close the Moon must be to a summit to be "around" it, by the user's setting (degrees). */
@@ -39,7 +39,7 @@ export function heatWeight(separationDeg: number, aroundDeg: number): number {
 function between(a: TrackPoint, b: TrackPoint, timeMs: number): SkyDirection {
   const span = b.time.getTime() - a.time.getTime();
   const f = span > 0 ? (timeMs - a.time.getTime()) / span : 0;
-  const dAz = normalizeAngle(b.azimuthDeg - a.azimuthDeg + 180) - 180;
+  const dAz = turnBetween(a.azimuthDeg, b.azimuthDeg);
   return {
     azimuthDeg: a.azimuthDeg + f * dAz,
     altitudeDeg: a.altitudeDeg + f * (b.altitudeDeg - a.altitudeDeg),
@@ -70,26 +70,24 @@ export function closestApproach(
   target: SkyDirection,
   inFront = false,
 ): Approach {
-  if (track.length === 0) throw new RangeError('The track has no samples');
   const lowest = inFront ? target.altitudeDeg - MOON_RADIUS_DEG : -Infinity;
-  const separations = track.map((point) =>
-    point.altitudeDeg < lowest ? Infinity : skySeparationDeg(point, target),
-  );
+  const separationTo = (point: TrackPoint) =>
+    point.altitudeDeg < lowest ? Infinity : skySeparationDeg(point, target);
   let i = 0;
-  for (let k = 1; k < separations.length; k += 1) {
-    if ((separations[k] ?? Infinity) < (separations[i] ?? Infinity)) i = k;
+  let sample: Approach | undefined;
+  for (const [k, point] of track.entries()) {
+    const separationDeg = separationTo(point);
+    if (!sample || separationDeg < sample.separationDeg) {
+      i = k;
+      sample = { time: point.time, separationDeg };
+    }
   }
-  const at = (k: number): TrackPoint => {
-    const point = track[k];
-    if (!point) throw new RangeError(`No sample ${String(k)}`);
-    return point;
-  };
-  const sample: Approach = { time: at(i).time, separationDeg: separations[i] ?? Infinity };
-  if (i === 0 || i === track.length - 1) return sample;
+  if (!sample) throw new RangeError('The track has no samples');
+  const [p0, p1, p2] = [track[i - 1], track[i], track[i + 1]];
+  if (!p0 || !p1 || !p2) return sample; // at an end of the track
 
-  const [p0, p1, p2] = [at(i - 1), at(i), at(i + 1)];
   const [t0, t1, t2] = [p0.time.getTime(), p1.time.getTime(), p2.time.getTime()];
-  const [s0, s1, s2] = [separations[i - 1] ?? 0, sample.separationDeg, separations[i + 1] ?? 0];
+  const [s0, s1, s2] = [separationTo(p0), sample.separationDeg, separationTo(p2)];
   // Next to where the Moon goes behind: the sample is the nearest it is in front.
   if (!Number.isFinite(s0) || !Number.isFinite(s2)) return sample;
   const num = (t1 - t0) ** 2 * (s1 - s2) - (t1 - t2) ** 2 * (s1 - s0);

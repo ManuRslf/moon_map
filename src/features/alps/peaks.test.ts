@@ -35,12 +35,12 @@ describe('the shipped Alpine summits', () => {
   });
 
   it('lie in the Alps', () => {
-    for (const s of summits) {
-      expect(s.latitude).toBeGreaterThan(43.5);
-      expect(s.latitude).toBeLessThan(48.3);
-      expect(s.longitude).toBeGreaterThan(5.1);
-      expect(s.longitude).toBeLessThan(16.3);
-    }
+    // One assertion, not four for each of 46,000 summits: those took seconds.
+    const outside = summits.filter(
+      ({ latitude, longitude }) =>
+        !(latitude > 43.5 && latitude < 48.3 && longitude > 5.1 && longitude < 16.3),
+    );
+    expect(outside).toEqual([]);
   });
 });
 

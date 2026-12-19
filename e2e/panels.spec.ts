@@ -22,12 +22,11 @@ const PARIS_NOON = `/?${PARIS}&t=2026-12-23T11:00:00Z&refr=1`;
 test('the verdict says when to look instead, and goes there', async ({ page }) => {
   await page.goto(PARIS_NOON);
   const verdict = page.getByTestId('verdict');
-  await expect(verdict).toContainText('Poor time to see the Moon: it is below the horizon.');
+  await expect(verdict).toContainText('Poor time to see the Moon');
   await page.getByRole('button', { name: 'Try Wed 23 Dec 2026, 18:00' }).click();
   await expect(page).toHaveURL(/t=2026-12-23T17%3A00%3A00Z/);
-  await expect(verdict).toHaveText(
-    'Great night to see the Moon: 15° up in the north-east, 100% lit.',
-  );
+  await expect(verdict).toContainText('Great night to see the Moon');
+  await expect(verdict).toContainText('15° up in the north-east, 100% lit');
 });
 
 test('the page lands simple; "Show more" grows the card, and a visit starts simple again', async ({
@@ -170,9 +169,9 @@ test('details wait in drawers; credits are in Settings › About and on the map'
   await openDrawer(page, 'Manual location');
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveValue('48.8566');
 
-  await openSettings(page);
+  const settings = await openSettings(page);
   await openDrawer(page, 'About');
-  await expect(page.getByRole('link', { name: 'Open-Meteo.com' })).toBeVisible();
+  await expect(settings.getByRole('link', { name: 'Open-Meteo.com' })).toHaveCount(2);
   // The map's own credit line stays on the map (the test style has no sources to credit).
   await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('MapLibre');
   await expect(page.locator('.maplibregl-ctrl-attrib')).toBeInViewport();

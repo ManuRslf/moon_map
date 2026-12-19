@@ -10,6 +10,11 @@ interface Props {
   className?: string | undefined;
   /** When set, the marker can be dragged; called with the drop position (longitude may be unwrapped). */
   onDragEnd?: (at: GeoPoint) => void;
+  /**
+   * When set, the marker can be dragged; called with the pointer's place as it moves. The marker
+   * itself stays at `at`, wherever the answer puts that: it never shows a place that isn't so.
+   */
+  onDrag?: (at: GeoPoint) => void;
   children: ReactNode;
 }
 
@@ -17,15 +22,19 @@ interface Props {
  * A MapLibre HTML marker whose content is React: real DOM text, accessible and testable.
  * MapLibre leaves custom marker elements' accessibility to us: label the children.
  */
-export function MapMarker({ map, at, className, onDragEnd, children }: Props) {
+export function MapMarker({ map, at, className, onDragEnd, onDrag, children }: Props) {
   const [element] = useState(() => document.createElement('div'));
   const marker = useRef<Marker | null>(null);
-  const draggable = onDragEnd !== undefined;
+  const draggable = onDragEnd !== undefined || onDrag !== undefined;
   const { latitude, longitude } = at;
   const currentLngLat = useEffectEvent((): [number, number] => [longitude, latitude]);
-  const dropped = useEffectEvent(() => {
+  const report = useEffectEvent((event: 'drag' | 'dragend') => {
     const position = marker.current?.getLngLat();
-    if (position) onDragEnd?.({ latitude: position.lat, longitude: position.lng });
+    if (!position) return;
+    const call = event === 'drag' ? onDrag : onDragEnd;
+    call?.({ latitude: position.lat, longitude: position.lng });
+    // MapLibre has moved it under the pointer; the next `at`, if there is one, comes after this.
+    if (onDrag) marker.current?.setLngLat([longitude, latitude]);
   });
 
   useEffect(() => {
@@ -33,7 +42,10 @@ export function MapMarker({ map, at, className, onDragEnd, children }: Props) {
       .setLngLat(currentLngLat())
       .addTo(map);
     marker.current = created;
-    if (draggable) created.on('dragend', () => dropped());
+    if (draggable) {
+      created.on('drag', () => report('drag'));
+      created.on('dragend', () => report('dragend'));
+    }
     return () => {
       created.remove();
       marker.current = null;

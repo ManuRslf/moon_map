@@ -1,30 +1,69 @@
-/* The line, and the info icon at its end. Whoever places it gives it a surface. */
+/* The arrow, the words, and the info icon at the end. Whoever places it gives it a surface. */
 .verdict {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 12px;
 }
 
-/* The line, larger: a moonlight bar when the Moon can be seen, a dashed grey one when not. */
-.line {
-  composes: bar from '../shared/Panel.module.css';
+/* A disc in the outlook's colour, faint, under its arrow. */
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentcolor 18%, transparent);
 }
 
-.poor {
-  composes: barOff from '../shared/Panel.module.css';
+.arrow svg {
+  width: 26px;
+  height: 26px;
 }
 
-.line,
-.poor {
+.up {
+  color: var(--good);
+}
+
+.side {
+  color: var(--unsure);
+}
+
+.down {
+  color: var(--poor);
+}
+
+.text {
   flex: 1;
   min-width: 0;
+}
+
+.headline,
+.detail {
+  margin: 0;
+}
+
+.headline {
   font-size: var(--text-lg);
-  line-height: 1.4;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.detail {
+  color: var(--regolith);
+  font-size: var(--text-sm);
+}
+
+.later {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
 }
 
 .try {
-  margin-block: 2px;
-  vertical-align: middle;
+  margin-left: -6px;
 }
 
 .info {
@@ -35,8 +74,7 @@
 }
 
 @media (max-width: 767px) {
-  .line,
-  .poor {
+  .headline {
     font-size: var(--text-md);
   }
 }

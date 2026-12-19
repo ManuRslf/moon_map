@@ -8,6 +8,7 @@ import { GlassPanel } from '../features/shared/GlassPanel';
 import { IconChevronDown } from '../features/shared/icons';
 import { TimeDetails } from '../features/timeline/TimeDetails';
 import { Verdict } from '../features/verdict/Verdict';
+import { WeatherDetails } from '../features/weather/WeatherDetails';
 import styles from './MoonCard.module.css';
 import { useAppStore } from './store';
 import { useIsTabletUp } from './useIsTabletUp';
@@ -68,7 +69,7 @@ export function MoonCard({ className }: { className?: string | undefined }) {
         <div id="moon-details" className={styles.details} hidden={!detailsOpen}>
           {detailsOpen ? (
             <ComputeBoundary>
-              <MoonDetails details={DETAILS} />
+              <MoonDetails weather={<WeatherDetails />} details={DETAILS} />
             </ComputeBoundary>
           ) : null}
         </div>

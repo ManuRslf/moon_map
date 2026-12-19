@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centralAngleDeg, normalizeAngle } from './angles';
+import { centralAngleDeg, normalizeAngle, turnBetween } from './angles';
 
 describe('normalizeAngle', () => {
   it.each([
@@ -36,5 +36,15 @@ describe('centralAngleDeg', () => {
     expect(centralAngleDeg(10, 20, -10, -160)).toBeCloseTo(180, 4);
     // Tiny angles keep their precision (one arcsecond).
     expect(centralAngleDeg(46, 7, 46 + 1 / 3600, 7)).toBeCloseTo(1 / 3600, 12);
+  });
+});
+
+describe('turnBetween', () => {
+  it('is the short way round, clockwise positive', () => {
+    expect(turnBetween(10, 30)).toBe(20);
+    expect(turnBetween(350, 10)).toBe(20);
+    expect(turnBetween(10, 350)).toBe(-20);
+    expect(turnBetween(90, 270)).toBe(-180);
+    expect(turnBetween(42, 42)).toBe(0);
   });
 });

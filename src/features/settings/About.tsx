@@ -36,6 +36,10 @@ export function About() {
             <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
           </li>
           <li>
+            Clouds, rain and visibility: ECMWF forecasts via{' '}
+            <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
+          </li>
+          <li>
             Alps alignments, with terrain heights from{' '}
             <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">
               AWS Terrain Tiles

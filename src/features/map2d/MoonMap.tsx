@@ -13,6 +13,7 @@ import { roundObserver } from '../../app/urlState';
 import { normalizeAngle } from '../../core/geo/angles';
 import type { GeoPoint } from '../../core/types';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
+import type { WeatherProvider } from '../../providers/weather/WeatherProvider';
 import { formatPercent, phaseLabel } from '../shared/format';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { useMoonSky } from '../shared/moonSky';
@@ -29,9 +30,12 @@ import {
   alpsGlowFilter,
   alpsNamesFilter,
 } from './alpsLayer';
+import { CloudLayer } from './CloudLayer';
 import { MapControls } from './MapControls';
 import { directionLines, toFeatureCollection, viewLengths, type ViewBounds } from './mapData';
 import { MapMarker } from './MapMarker';
+import { MoonHandle } from './MoonHandle';
+import { freeRect } from './freeRect';
 import {
   DEFAULT_ZOOM,
   DIRECTION_COLORS,
@@ -49,6 +53,7 @@ const NO_WEBGL =
   "The map needs WebGL 2, which this browser doesn't provide. Everything else works.";
 const PART_FAILED = "Part of the map couldn't be loaded.";
 const ALPS_FAILED = "Mountain heights couldn't load: Alps alignments are unavailable for now.";
+const CLOUDS_FAILED = "The clouds couldn't load on the map.";
 const EMPTY = { type: 'FeatureCollection', features: [] } as const;
 /** A transparent pixel for sprite images a style names but doesn't ship (e.g. "wood-pattern"). */
 const BLANK_IMAGE = { width: 1, height: 1, data: new Uint8Array(4) };
@@ -67,16 +72,43 @@ function visibleBounds(map: MapLibreMap): ViewBounds {
   return { north: northWest.lat, west: northWest.lng, south: southEast.lat, east: southEast.lng };
 }
 
+/** Room the Moon needs around the place to be dragged round it, px. */
+const HANDLE_ROOM = 120;
+
+/**
+ * Makes room to drag the Moon: the place in the middle of the free map unless it already has room
+ * on every side, and the credit line folded, as MapLibre does when the map is dragged (on a phone
+ * it lies over half the map until then).
+ */
+function showWhole(map: MapLibreMap) {
+  const state = useAppStore.getState();
+  const { latitude, longitude } = state.observer;
+  map
+    .getContainer()
+    .querySelector<HTMLElement>('.maplibregl-compact-show .maplibregl-ctrl-attrib-button')
+    ?.click();
+  const { x, y } = map.project([longitude, latitude]);
+  const { left, top, right, bottom } = freeRect(map);
+  const room = Math.min(x - left, right - x, y - top, bottom - y);
+  if (room < HANDLE_ROOM) {
+    map.easeTo({ center: [longitude, latitude], padding: selectMapPadding(state) });
+  }
+}
+
 interface Props {
   elevation: ElevationProvider;
+  weather: WeatherProvider;
 }
 
 /** The observer, the Moon's direction now and the day's rise/set directions on a 2D map. */
-export function MoonMap({ elevation }: Props) {
+export function MoonMap({ elevation, weather }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<MapState>({ status: 'loading' });
   const [bounds, setBounds] = useState<ViewBounds | null>(null);
   const [partFailed, setPartFailed] = useState(false);
+  const [cloudsFailed, setCloudsFailed] = useState(false);
+  const [movingMoon, setMovingMoon] = useState(false);
+  const moonButton = useRef<HTMLButtonElement>(null);
 
   const observer = useAppStore((s) => s.observer);
   const sky = useMoonSky();
@@ -254,30 +286,51 @@ export function MoonMap({ elevation }: Props) {
     });
   }, [state, externalMoves]);
 
+  const moveMoon = (on: boolean) => {
+    setMovingMoon(on);
+    if (on && state.status === 'ready') showWhole(state.map);
+  };
+
   const { latitude } = observer;
 
   const { illuminatedFraction, waxing, phaseName } = sky.illumination;
+  const moonDisk = (where: string) => (
+    <PhaseDisk
+      illuminatedFraction={illuminatedFraction}
+      waxing={waxing}
+      southernHemisphere={latitude < 0}
+      label={`Moon: ${where}, ${phaseLabel(phaseName)}, ${formatPercent(illuminatedFraction)} lit`}
+    />
+  );
   return (
-    <div className={styles.map}>
+    <div
+      className={styles.map}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !movingMoon) return;
+        setMovingMoon(false);
+        moonButton.current?.focus();
+      }}
+    >
       <div ref={container} className={styles.canvas} />
       <div className={styles.moonlight} aria-hidden="true" />
       {state.status === 'ready' ? (
         <>
           {lines.map((line) =>
             line.kind === 'moon' ? (
-              <MapMarker
-                key="moon"
-                map={state.map}
-                at={line.labelAt}
-                className={`${styles.passive} ${styles.phase}`}
-              >
-                <PhaseDisk
-                  illuminatedFraction={illuminatedFraction}
-                  waxing={waxing}
-                  southernHemisphere={latitude < 0}
-                  label={`Moon: ${line.label}, ${phaseLabel(phaseName)}, ${formatPercent(illuminatedFraction)} lit`}
-                />
-              </MapMarker>
+              movingMoon ? (
+                <MoonHandle key="moon-handle" map={state.map} at={line.labelAt}>
+                  {moonDisk(line.label)}
+                </MoonHandle>
+              ) : (
+                <MapMarker
+                  key="moon"
+                  map={state.map}
+                  at={line.labelAt}
+                  className={`${styles.passive} ${styles.phase}`}
+                >
+                  {moonDisk(line.label)}
+                </MapMarker>
+              )
             ) : (
               <MapMarker
                 key={line.label}
@@ -310,7 +363,14 @@ export function MoonMap({ elevation }: Props) {
           <MapMarker map={state.map} at={observer} onDragEnd={moveObserver}>
             <span className={styles.observer} role="img" aria-label="Observer" />
           </MapMarker>
-          <MapControls map={state.map} elevation={elevation} />
+          <MapControls
+            map={state.map}
+            elevation={elevation}
+            movingMoon={movingMoon}
+            onMoveMoon={moveMoon}
+            moonButton={moonButton}
+          />
+          <CloudLayer map={state.map} weather={weather} onFailed={setCloudsFailed} />
         </>
       ) : null}
       {state.status === 'failed' ? (
@@ -318,9 +378,13 @@ export function MoonMap({ elevation }: Props) {
           {state.message}
         </p>
       ) : null}
-      {state.status === 'ready' && (partFailed || alps.status === 'failed') ? (
+      {state.status === 'ready' && (partFailed || cloudsFailed || alps.status === 'failed') ? (
         <p className={styles.notice} role="status">
-          {[partFailed && PART_FAILED, alps.status === 'failed' && ALPS_FAILED]
+          {[
+            partFailed && PART_FAILED,
+            cloudsFailed && CLOUDS_FAILED,
+            alps.status === 'failed' && ALPS_FAILED,
+          ]
             .filter(Boolean)
             .join(' ')}
         </p>

@@ -1,4 +1,6 @@
 import type { TrackPoint } from '../../core/astro/track';
+import { cloudsAt } from '../../core/weather/clouds';
+import type { PlaceForecast } from '../../core/weather/types';
 
 /**
  * Width of the left column for the altitude labels ("Horizon" is the longest), in rem so it grows
@@ -56,6 +58,46 @@ export function linePath(frame: ChartFrame, points: readonly TrackPoint[]): stri
       return `${i === 0 ? 'M' : 'L'}${x},${y}`;
     })
     .join(' ');
+}
+
+/**
+ * The forecast clouds across the window, as SVG paths on the plot's full height (0% at its bottom,
+ * 100% at its top): the range that holds 8 runs in 10, and the middle run. Hours without a
+ * forecast are left out.
+ */
+export function cloudBand(
+  frame: ChartFrame,
+  forecast: PlaceForecast | null,
+): { band: string; middle: string } {
+  const y = (percent: number) => round1(frame.top + (1 - percent / 100) * frame.height);
+  const line = (points: readonly string[]) => `M${points.join(' L')}`;
+  const bands: string[] = [];
+  const middles: string[] = [];
+  let top: string[] = [];
+  let bottom: string[] = [];
+  let middle: string[] = [];
+  const endStretch = () => {
+    if (middle.length === 0) return;
+    bands.push(`${line([...top, ...bottom.reverse()])} Z`);
+    middles.push(line(middle));
+    top = [];
+    bottom = [];
+    middle = [];
+  };
+  for (const ms of forecast?.hours ?? []) {
+    if (ms < frame.startMs || ms > frame.endMs) continue;
+    const clouds = forecast && cloudsAt(forecast, new Date(ms));
+    if (!clouds) {
+      endStretch();
+      continue;
+    }
+    const x = round1(xOf(frame, ms));
+    top.push(`${x},${y(clouds.high90)}`);
+    bottom.push(`${x},${y(clouds.low10)}`);
+    middle.push(`${x},${y(clouds.median)}`);
+  }
+  endStretch();
+  return { band: bands.join(' '), middle: middles.join(' ') };
 }
 
 /** The sample closest in time to `ms` (track sorted by time). */

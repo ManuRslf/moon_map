@@ -99,7 +99,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
         </Pill>
       </div>
       {tabletUp && showVerdict ? (
-        <GlassPanel className={styles.headline}>
+        <GlassPanel className={styles.headline} data-arrow-moves="down">
           <Verdict />
         </GlassPanel>
       ) : null}

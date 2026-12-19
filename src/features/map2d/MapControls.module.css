@@ -20,13 +20,39 @@
   composes: iconButton from '../shared/controls.module.css';
 }
 
+.button svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* On: a moonlit disc, so that it reads as pressed over any map. */
+.button[aria-pressed='true'] {
+  border-radius: 50%;
+  background: var(--moonlight);
+  color: var(--night);
+}
+
+.button[aria-pressed='true'] svg {
+  fill: currentcolor;
+  filter: none;
+}
+
+/* A small arrow over an N: not a button, the map is always north-up. */
 .north {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  line-height: 1;
   width: var(--control);
   height: var(--control);
   font-size: var(--text-sm);
   font-weight: 700;
+}
+
+.north svg {
+  width: 14px;
+  height: 14px;
+  margin-bottom: -2px;
 }
 
 /* No box over the map either: a dark halo keeps the icons readable over any tiles. */

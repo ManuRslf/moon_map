@@ -1,4 +1,5 @@
 import { geodesicDestination, geodesicDistanceKm, geodesicPath } from '../../core/geo/geodesic';
+import { MERCATOR_MAX_LATITUDE } from '../../core/geo/mercator';
 import type { GeoPoint, Observer } from '../../core/types';
 import type { MoonSky } from '../shared/moonSkyAt';
 import { directions, type Direction } from './directions';
@@ -19,9 +20,6 @@ export interface ViewLengths {
 /** Point spacing: 10 km close up, coarser when zoomed out (still far below a pixel's span). */
 const MIN_SEGMENT_KM = 10;
 const MAX_SEGMENTS = 200;
-/** Web Mercator's latitude limit: points beyond it all project onto the map's top/bottom edge. */
-const MERCATOR_MAX_LATITUDE = 85.051129;
-
 /** The path up to where it leaves the Mercator world (lines past a pole would smear along its edge). */
 function withinMercator(path: GeoPoint[]): GeoPoint[] {
   const outside = path.findIndex((p) => Math.abs(p.latitude) > MERCATOR_MAX_LATITUDE);
