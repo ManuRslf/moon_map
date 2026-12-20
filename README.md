@@ -32,8 +32,19 @@ are likely to let you see it.
 
 ## Try it
 
-There is no hosted version yet. To run it on your computer you need [Node](https://nodejs.org) 22.18
-or newer and [pnpm](https://pnpm.io) 12. No API keys are needed.
+Open **[moon-map-1hz.pages.dev](https://moon-map-1hz.pages.dev)** in any recent browser, on a
+computer, tablet or phone. Or start with one of these:
+
+- [The crescent Moon beside Mont Blanc, seen from Geneva](https://moon-map-1hz.pages.dev/?lat=46.2096&lon=6.1503&elev=375&place=Geneva&t=2026-03-15T04:50:00Z)
+- [Tromsø on a January day when the Moon never sets](https://moon-map-1hz.pages.dev/?lat=69.65163&lon=18.95586&elev=16&place=Troms%C3%B8&t=2027-01-20T12:00:00Z)
+
+There is more to try, step by step, in the [demo walkthroughs](docs/demo.md). What the site does
+with your data is on its [privacy and terms](https://moon-map-1hz.pages.dev/legal) page.
+
+### On your own computer
+
+You need [Node](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io) 12. No API keys are
+needed.
 
 ```sh
 git clone https://github.com/ManuRslf/moon_map.git
@@ -42,13 +53,8 @@ pnpm install
 pnpm dev
 ```
 
-Then open one of these:
-
-- [The Moon now, from Greenwich](http://localhost:5173)
-- [The crescent Moon beside Mont Blanc, seen from Geneva](http://localhost:5173/?lat=46.2096&lon=6.1503&elev=375&place=Geneva&t=2026-03-15T04:50:00Z)
-- [Tromsø on a January day when the Moon never sets](http://localhost:5173/?lat=69.65163&lon=18.95586&elev=16&place=Troms%C3%B8&t=2027-01-20T12:00:00Z)
-
-There is more to try, step by step, in the [demo walkthroughs](docs/demo.md).
+Then open [localhost:5173](http://localhost:5173). The links above work there too, with
+`localhost:5173` in place of the site's address.
 
 ## Can you trust it?
 
@@ -68,7 +74,8 @@ There is more to try, step by step, in the [demo walkthroughs](docs/demo.md).
 - [x] Weather and clouds, with their uncertainty
 - [ ] 3D view: the Moon above real terrain and buildings
 - [ ] Photo planning: when will the Moon stand behind a landmark?
-- [ ] A hosted version that also works offline
+- [x] Online, free to use
+- [ ] Works offline
 
 ## For developers
 

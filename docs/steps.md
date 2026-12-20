@@ -55,6 +55,11 @@ Then the preparations for going online: a page on privacy, terms and credits (Se
 terms), the notices of every library used, and [strict rules](../public/_headers) for the browser: it
 may only contact the services named on that page. The browser tests run under the same rules.
 
+## 9. Online (20 December)
+
+Moon Map is live at [moon-map-1hz.pages.dev](https://moon-map-1hz.pages.dev), hosted by Cloudflare Pages. Each change to the main branch
+goes online by itself.
+
 ## Next
 
 A 3D view with real terrain and buildings, then photo planning: when will the Moon stand behind a
