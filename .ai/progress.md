@@ -7,14 +7,14 @@ decisions made along the way, open issues, next step. Update it after every task
 
 - Spec: `docs/brief.md` (user's original brief); `instructions.md` = current task (UI refinement pass). Project rules: `CLAUDE.md`.
 - Milestone docs: `docs/plans/M1-design.md` (approved design), `docs/plans/M1-plan.md` (tasks).
-- Remote: https://github.com/ManuRslf/moon_map.git (private), branch `main`, tracking `origin/main`.
+- Remote: https://github.com/ManuRslf/moon_map.git (public), branch `main`, tracking `origin/main`.
   Remote started with one commit (README "# moon_map").
 
 ## Current status
 
-**Task:** M4 (weather, clouds in the verdict and on the map, "Move the Moon") is finished on the
-branch `m4-weather` (from `main` at 500a93e), one commit, not merged, not pushed. Everything up to
-the Alps alignments is on `main`, locally and on GitHub. Next milestone: M5 (3D view).
+**Task:** M4 (weather, clouds in the verdict and on the map, "Move the Moon") is finished and
+merged into local `main` (acea4bd), the user's choice on 2026-12-19; not pushed. Everything up to
+the Alps alignments is also on GitHub. Next milestone: M5 (3D view).
 
 Earlier: UI refinement, rounds 1–3 (brief: `instructions.md`, then the user's feedback; see
 the round 2 and round 3 logs), merged into `main`.
@@ -142,6 +142,9 @@ the round 2 and round 3 logs), merged into `main`.
   check on a phone.
 - Two older notes for M4 were not in its approved plan and are not done: cross-checking the time
   zone with Open-Meteo (`timezone=auto`), and twilight shading on the altitude chart.
+- README rewritten for visitors when the repository went public (2026-12-20). The step-by-step
+  demos are in `docs/demo.md` (add each new milestone's there), accuracy in `docs/accuracy.md`.
+  Never commit private details: no local network address, no email, no personal remarks.
 
 ## M2 log
 
@@ -255,7 +258,7 @@ the round 2 and round 3 logs), merged into `main`.
 
 ## M3 log
 
-- 2026-12-09: the user said "by continue i mean continue the milestone" and was away, so no
+- 2026-12-09: the user asked to continue the milestone without stopping, so no
   questions. Design and plan written as Claude's calls (marked _(my call)_), on a branch.
 - Core (test-first, 100 % coverage):
   - `core/astro/track.ts` `moonTrack(observer, start, end, stepMinutes, {refraction})`, at most
@@ -476,5 +479,5 @@ the round 2 and round 3 logs), merged into `main`.
 
 ## Next step
 
-The user tries M4 and decides on merge and push. Then M5 (3D view): brainstorm the scope first. It
+M5 (3D view): brainstorm the scope first, on a new branch. Push M4 when the user asks. M5
 needs a Cesium ion token in `.env` (restricted by domain).

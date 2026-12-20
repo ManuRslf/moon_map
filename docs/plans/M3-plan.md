@@ -2,8 +2,8 @@
 
 > For agentic workers: follow superpowers:executing-plans, task by task. Steps use checkbox
 > (`- [ ]`) syntax for tracking.
-> Execution: native, in the main session, on the branch `m3-time-slider`. The user is away and
-> approved [M3-design.md](M3-design.md) after the build.
+> Execution: native, in the main session, on the branch `m3-time-slider`.
+> [M3-design.md](M3-design.md) was approved after the build.
 > Where the build departed from this plan (slider `max`, table rows, label gutter, the dial's
 > letters), the design's "Changes made while building" section is the record.
 
