@@ -119,5 +119,6 @@ The free Open-Meteo service is for non-commercial use.
 
 ## License
 
-No license has been chosen yet, so the usual copyright applies to the code: you can read it here, but
-please ask before reusing it. Third-party data and libraries keep their own licenses.
+The code is under the [MIT License](LICENSE): use it, change it and share it, as long as you keep the
+copyright notice. Data and libraries from others keep their own licenses, listed above; in particular
+`src/features/alps/alpsPeaks.json` is under the ODbL.

@@ -13,8 +13,7 @@ decisions made along the way, open issues, next step. Update it after every task
 ## Current status
 
 **Task:** M4 (weather, clouds in the verdict and on the map, "Move the Moon") is finished and
-merged into local `main` (acea4bd), the user's choice on 2026-12-19; not pushed. Everything up to
-the Alps alignments is also on GitHub. Next milestone: M5 (3D view).
+merged into `main` (acea4bd) and on GitHub. The code is under the MIT License (2026-12-20). Next milestone: M5 (3D view).
 
 Earlier: UI refinement, rounds 1–3 (brief: `instructions.md`, then the user's feedback; see
 the round 2 and round 3 logs), merged into `main`.
@@ -479,5 +478,5 @@ the round 2 and round 3 logs), merged into `main`.
 
 ## Next step
 
-M5 (3D view): brainstorm the scope first, on a new branch. Push M4 when the user asks. M5
+M5 (3D view): brainstorm the scope first, on a new branch. It
 needs a Cesium ion token in `.env` (restricted by domain).
