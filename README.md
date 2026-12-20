@@ -111,7 +111,7 @@ The steps that led to today's app are told in [docs/steps.md](docs/steps.md).
 - **Map:** [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org),
   data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), drawn with
   [MapLibre GL JS](https://maplibre.org). Geodesics: [GeographicLib](https://geographiclib.sourceforge.io).
-- **Place search:** [Photon](https://photon.komoot.io) by komoot, data © OpenStreetMap contributors.
+- **Place search:** [GeoNames](https://www.geonames.org) (CC BY 4.0) through [Open-Meteo](https://open-meteo.com).
 - **Weather:** ECMWF models through [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - **Elevation:** Copernicus DEM GLO-90 through Open-Meteo (CC BY 4.0).
 - **Summits:** © OpenStreetMap contributors. `src/features/alps/alpsPeaks.json` is extracted from

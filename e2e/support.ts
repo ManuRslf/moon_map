@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
-const photonParis = readFileSync(
-  new URL('../src/providers/geocoding/fixtures/photon-paris.json', import.meta.url),
+const placesParis = readFileSync(
+  new URL('../src/providers/geocoding/fixtures/open-meteo-paris.json', import.meta.url),
   'utf8',
 );
 
@@ -15,6 +15,7 @@ export const PARIS = 'lat=48.8566&lon=2.3522&elev=35&place=Paris';
 
 /** Open-Meteo elevation endpoint (stubbed). */
 export const ELEVATION_URL = 'https://api.open-meteo.com/v1/elevation';
+export const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 
 /** OpenFreeMap's style, as the map requests it. */
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
@@ -128,7 +129,7 @@ interface Fixtures {
   /** The terrain tiles: flat ground, recorded; tests can make them fail. */
   terrain: Terrain;
   /**
-   * Deterministic network: Photon and Open-Meteo answer from fixtures, the map style is a stub
+   * Deterministic network: Open-Meteo (places, heights, weather) answers from fixtures, the map style is a stub
    * and any other OpenFreeMap request fails the test (tests may re-route).
    */
   stubbedApis: undefined;
@@ -139,8 +140,8 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   stubbedApis: [
     async ({ page }, use) => {
-      await page.route('https://photon.komoot.io/**', (route) =>
-        route.fulfill({ contentType: 'application/json', body: photonParis }),
+      await page.route(`${GEOCODING_URL}**`, (route) =>
+        route.fulfill({ contentType: 'application/json', body: placesParis }),
       );
       await page.route(`${ELEVATION_URL}**`, (route) =>
         route.fulfill({
@@ -160,7 +161,8 @@ export const test = base.extend<Fixtures>({
       const unexpectedWeather: string[] = [];
       page.on('request', (request) => {
         const url = request.url();
-        const stubbed = WEATHER_URLS.test(url) || url.startsWith(ELEVATION_URL);
+        const stubbed =
+          WEATHER_URLS.test(url) || url.startsWith(ELEVATION_URL) || url.startsWith(GEOCODING_URL);
         if (url.includes('open-meteo.com/') && !stubbed) unexpectedWeather.push(url);
       });
       await use(undefined);

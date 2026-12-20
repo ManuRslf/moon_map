@@ -35,7 +35,7 @@ function statusText(state: SearchState): string {
 }
 
 /**
- * Free-text place search. Runs on submit only: the public Photon server is for occasional use.
+ * Free-text place search. Runs on submit only: one request per search, never per keystroke.
  * The search button is an icon with a tooltip, so the field keeps the row's width.
  */
 export function PlaceSearch({ geocoder, elevation }: Props) {
@@ -110,10 +110,11 @@ export function PlaceSearch({ geocoder, elevation }: Props) {
               </li>
             ))}
           </ul>
-          {/* OpenStreetMap data appears here, so its credit does too (the rest are in About). */}
+          {/* GeoNames data appears here, so its credit does too (the rest are in About). */}
           <p className={styles.credit}>
-            Places © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{' '}
-            contributors, via <a href="https://photon.komoot.io/">Photon</a>
+            Places from <a href="https://www.geonames.org/">GeoNames</a> (
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), via{' '}
+            <a href="https://open-meteo.com/">Open-Meteo</a>
           </p>
         </>
       ) : null}

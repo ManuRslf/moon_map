@@ -98,8 +98,8 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   const panel = await openPill(page, 'Place');
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
-  await panel.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
-  await expect(placeName(page)).toHaveText('Paris, Île-de-France, France');
+  await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();
+  await expect(placeName(page)).toHaveText('Paris, Île-de-France Region, France');
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
   await page.keyboard.press('Escape');
 
@@ -113,7 +113,7 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await openPill(page, 'Place');
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
-  await panel.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
+  await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 });
 

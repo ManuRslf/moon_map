@@ -66,6 +66,13 @@ On a phone, upright or sideways, the site now opens on the map alone, with the p
 The verdict and the Moon card wait behind a **More info** button at the bottom right. Held sideways,
 the card opens on the left and the map stays in view beside it. [Screenshots](screenshots/phone/)
 
+## 11. Place search through Open-Meteo (21 December)
+
+Once the site was online, the place search failed: the free Photon server refuses searches that
+come from sites on `pages.dev`, the address this site uses. The search now goes to Open-Meteo,
+which already provides the weather. It finds towns, villages, mountains and postcodes (GeoNames
+data), but not street addresses.
+
 ## Next
 
 A 3D view with real terrain and buildings, then photo planning: when will the Moon stand behind a

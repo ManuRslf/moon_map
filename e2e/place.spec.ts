@@ -1,4 +1,13 @@
-import { ELEVATION_M, expect, openDrawer, openPill, placeName, showMore, test } from './support';
+import {
+  ELEVATION_M,
+  GEOCODING_URL,
+  expect,
+  openDrawer,
+  openPill,
+  placeName,
+  showMore,
+  test,
+} from './support';
 
 const elevationField = { name: 'Elevation', exact: true } as const;
 
@@ -7,23 +16,23 @@ test('searching a place updates observer, elevation and URL', async ({ page }) =
   const panel = await openPill(page, 'Place');
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
-  await expect(panel.getByText('2 places found. Pick one.')).toBeVisible();
-  await panel.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
-  await expect(placeName(page)).toHaveText('Paris, Île-de-France, France');
+  await expect(panel.getByText('8 places found. Pick one.')).toBeVisible();
+  await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();
+  await expect(placeName(page)).toHaveText('Paris, Île-de-France Region, France');
   await openDrawer(page, 'Manual location');
   await expect(panel.getByRole('textbox', elevationField)).toHaveValue(String(ELEVATION_M));
-  await expect(page).toHaveURL(/lat=48\.85350/);
-  await expect(page).toHaveURL(/lon=2\.34839/);
+  await expect(page).toHaveURL(/lat=48\.85341/);
+  await expect(page).toHaveURL(/lon=2\.3488/);
   await expect(page).toHaveURL(new RegExp(`elev=${ELEVATION_M}`));
   // Submitting the untouched coordinates is a no-op: the place keeps its name.
   await panel.getByRole('button', { name: 'Apply' }).click();
-  await expect(placeName(page)).toHaveText('Paris, Île-de-France, France');
+  await expect(placeName(page)).toHaveText('Paris, Île-de-France Region, France');
 });
 
 test('shows a clear message when place search fails', async ({ page, allowConsoleError }) => {
   // A failed fetch logs a network error in the console by design; not an app error.
   allowConsoleError('net::ERR_INTERNET_DISCONNECTED');
-  await page.route('https://photon.komoot.io/**', (route) => route.abort('internetdisconnected'));
+  await page.route(`${GEOCODING_URL}**`, (route) => route.abort('internetdisconnected'));
   await page.goto('/');
   const panel = await openPill(page, 'Place');
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');

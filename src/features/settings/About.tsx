@@ -5,7 +5,7 @@ import styles from './ViewOptions.module.css';
 
 /**
  * Every data source, credited in one place. The map keeps its own credit line on
- * the map, and search results show the OpenStreetMap credit, where that data appears.
+ * the map, and search results show the GeoNames credit, where that data appears.
  */
 export function About() {
   return (
@@ -22,8 +22,8 @@ export function About() {
             JPL Horizons.
           </li>
           <li>
-            Place search by <a href="https://photon.komoot.io/">Photon</a>, data ©{' '}
-            <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+            Place search: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) via{' '}
+            <a href="https://open-meteo.com/">Open-Meteo</a>.
           </li>
           <li>
             Map: <a href="https://openfreemap.org/">OpenFreeMap</a>,{' '}

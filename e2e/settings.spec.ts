@@ -64,7 +64,7 @@ test('closing the place panel during a recentre still ends with the observer cen
   const panel = await openPill(page, 'Place');
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
-  await panel.getByRole('button', { name: /^Paris\s+Île-de-France, France$/ }).click();
+  await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();
   await page.keyboard.press('Escape');
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 });

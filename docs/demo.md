@@ -7,8 +7,8 @@ changed the look of earlier ones, so older screenshots show older versions. Link
 ## Demo (M1)
 
 1. Open the app. It starts at the Royal Observatory Greenwich at the current time.
-2. **Find a place**: type "Paris" and press _Search_. Searches run only on submit, because the
-   public Photon instance is meant for occasional queries. Pick a result. The elevation is then
+2. **Find a place**: type "Paris" and press _Search_. Searches run only on submit: one request per
+   search. Pick a result. The elevation is then
    looked up automatically.
 3. **Date and local time**: the time is wall-clock time _at the chosen place_, in its IANA time
    zone, whatever your computer's zone is. The UTC instant is shown under the inputs. Try
