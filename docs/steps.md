@@ -51,6 +51,10 @@ to change the time. [Screenshots](screenshots/M4/)
 A README for visitors, the walkthroughs and the accuracy notes on their own pages, and a noncommercial
 [license](../LICENSE).
 
+Then the preparations for going online: a page on privacy, terms and credits (Settings › Privacy and
+terms), the notices of every library used, and [strict rules](../public/_headers) for the browser: it
+may only contact the services named on that page. The browser tests run under the same rules.
+
 ## Next
 
 A 3D view with real terrain and buildings, then photo planning: when will the Moon stand behind a

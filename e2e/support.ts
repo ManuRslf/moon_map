@@ -223,6 +223,12 @@ export const test = base.extend<Fixtures>({
         if (msg.type() === 'error') errors.push(msg.text());
       });
       page.on('pageerror', (error) => errors.push(error.message));
+      // Anything the security policy blocks, also what the code catches and the console never shows.
+      await page.addInitScript(
+        `document.addEventListener('securitypolicyviolation', (e) => {
+          console.error('Blocked by the security policy: ' + e.violatedDirective + ' ' + e.blockedURI);
+        });`,
+      );
       await use((fragment) => allowed.push(fragment));
       expect(errors.filter((e) => !allowed.some((fragment) => e.includes(fragment)))).toEqual([]);
     },

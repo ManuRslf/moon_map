@@ -285,3 +285,11 @@ it to reset and keeps the clouds it has.
 
 Drawing the clouds runs in a worker: about 0.2 s for a new view, under 20 ms for another hour.
 Initial bundle: 208 kB JS gzipped, 6.8 kB CSS.
+
+## Demo (privacy and terms)
+
+1. Open Settings and follow **Privacy and terms** at the bottom. The page works without JavaScript and
+   says which outside service receives what, what stays in your browser, the terms, who publishes and
+   hosts the site, and the credits.
+2. At its end, **open-source libraries and their licenses** opens the notices of every library in the
+   app. The list is made again by each build.

@@ -132,6 +132,9 @@ export function SettingsMenu() {
           <AlpsOptions />
           <ViewOptions />
           <About />
+          <p className={controls.hint}>
+            <a href="/legal.html">Privacy and terms</a>
+          </p>
         </div>
       </GlassPanel>
     </>

@@ -1,3 +1,4 @@
+import '../../providers/strictZod';
 import { createAlignmentRunner } from './alignmentRun';
 import { loadAlpsPeaks } from './peaks';
 import type { FromWorker, ToWorker } from './workerProtocol';
