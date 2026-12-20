@@ -54,9 +54,7 @@ is 177 kB gzipped (M1: 175 kB).
 
 The whole app sits on a NASA render of the Moon, cropped so its lit edge rises behind the cards.
 Screenshots at 1440×900, 1024×768 and 390×844, settings open and collapsed:
-[docs/screenshots/redesign/](screenshots/redesign/). Design and decisions:
-[docs/plans/redesign-proposal.md](plans/redesign-proposal.md); audit:
-[docs/plans/redesign-audit.md](plans/redesign-audit.md).
+[docs/screenshots/redesign/](screenshots/redesign/).
 
 1. **Desktop (≥ 1024 px)**: the map takes the top 60 % of the screen. Settings float over its left
    side in a glass panel: place search, coordinates, date and local time, view, layers,
@@ -85,8 +83,7 @@ page needs are downloaded. Background: 25 kB (AVIF, 1920 px) to 48 kB (WebP, 256
 
 ## Demo (M3: time slider and sky path)
 
-Screenshots: [docs/screenshots/M3/](screenshots/M3/). Design and plan: [docs/plans/M3-design.md](plans/M3-design.md),
-[docs/plans/M3-plan.md](plans/M3-plan.md).
+Screenshots: [docs/screenshots/M3/](screenshots/M3/).
 
 1. Open
    `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1` and scroll to
@@ -119,8 +116,7 @@ laptop.
 ## Demo (UI refinement)
 
 Screenshots at 1440×900, 1024×768 and 390×844:
-[docs/screenshots/refinement/](screenshots/refinement/). Design and plan: [docs/plans/refinement-design.md](plans/refinement-design.md),
-[docs/plans/refinement-plan.md](plans/refinement-plan.md).
+[docs/screenshots/refinement/](screenshots/refinement/).
 
 1. Open
    `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
@@ -152,8 +148,7 @@ Initial bundle: 190 kB JS gzipped (181 kB at the glass redesign), 6.8 kB CSS.
 ## Demo (UI refinement, round 2)
 
 Screenshots (desktop, iPad landscape and portrait, phone):
-[docs/screenshots/refinement-2/](screenshots/refinement-2/). Design:
-[docs/plans/refinement-2-design.md](plans/refinement-2-design.md).
+[docs/screenshots/refinement-2/](screenshots/refinement-2/).
 
 1. Open
    `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
@@ -184,9 +179,7 @@ each Phosphor icon file carries all six weights, and only duotone is used (to tr
 ## Demo (UI refinement, round 3: map first)
 
 Screenshots (desktop, iPad landscape and portrait, phone; each panel open):
-[docs/screenshots/refinement-3/](screenshots/refinement-3/). Design and plan:
-[docs/plans/refinement-3-design.md](plans/refinement-3-design.md),
-[docs/plans/refinement-3-plan.md](plans/refinement-3-plan.md).
+[docs/screenshots/refinement-3/](screenshots/refinement-3/).
 
 1. Open
    `/?lat=46.2044&lon=6.1432&elev=375&place=Geneva&t=2026-12-24T20:00:00Z&refr=1`.
@@ -221,9 +214,7 @@ background and the old panels are gone.
 ## Demo (Alps alignments)
 
 Screenshots (desktop and phone: Geneva by Mont Blanc, the arrow from Lyon, the framed view,
-Settings): [docs/screenshots/alps/](screenshots/alps/). Design and plan:
-[docs/plans/alps-design.md](plans/alps-design.md),
-[docs/plans/alps-plan.md](plans/alps-plan.md).
+Settings): [docs/screenshots/alps/](screenshots/alps/).
 
 1. Open `/?lat=46.2096&lon=6.1503&elev=375&place=Geneva&t=2026-03-15T04:50:00Z`.
 2. **The key reads "Moon by Mont Blanc / Monte Bianco now"**: the Moon passes 0.08° from its
@@ -258,9 +249,7 @@ batch of tiles takes 0.4–1.7 s.
 
 ## Demo (M4: weather and clouds)
 
-Screenshots (1440, 1280 and 390 px): [docs/screenshots/M4/](screenshots/M4/). Design and
-plan: [docs/plans/M4-design.md](plans/M4-design.md),
-[docs/plans/M4-plan.md](plans/M4-plan.md). Forecasts reach about 15 days ahead, so pick a
+Screenshots (1440, 1280 and 390 px): [docs/screenshots/M4/](screenshots/M4/). Forecasts reach about 15 days ahead, so pick a
 date in the next two weeks.
 
 1. Open the app, choose a place and a time when the Moon is up. **The verdict** now counts the

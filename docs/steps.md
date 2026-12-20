@@ -1,0 +1,57 @@
+# How Moon Map got here
+
+The steps from an empty folder to today's app, oldest first. To try each one yourself, see the
+[demo walkthroughs](demo.md).
+
+## 1. The Moon's position, proven first (8 December 2026)
+
+Everything else depends on this, so it came before any map: where the Moon is for an exact place,
+height and time, its phase, and when it rises and sets in that place's own time zone. The results are
+tested against NASA JPL Horizons and agree within 1 arcminute ([how it is checked](accuracy.md)). The
+screen was a plain form with numbers. [Screenshots](screenshots/M1/)
+
+## 2. The map (9 December)
+
+The numbers moved onto a map: a line from you towards the Moon, and two more for where it rises and
+sets that day. Click or drag to change where you stand. [Screenshots](screenshots/M2/)
+
+## 3. A first look (9 December)
+
+A glass interface over a photo of the Moon, for computers, tablets and phones.
+[Screenshots](screenshots/redesign/)
+
+## 4. Moving through time (9 December)
+
+A slider and a chart of the Moon's height, over 6 hours, a day or a week. The map, the numbers and
+the link in the address bar all follow. [Screenshots](screenshots/M3/)
+
+## 5. Making it simple, in three rounds (9 to 11 December)
+
+1. One sentence now answers "can I see the Moon?", and long texts became short tooltips.
+   [Screenshots](screenshots/refinement/)
+2. Fewer panels, icons instead of text, and settings behind one gear.
+   [Screenshots](screenshots/refinement-2/)
+3. The map fills the screen. The place and the time are two small buttons, and everything else waits
+   until you open it. This is today's layout. [Screenshots](screenshots/refinement-3/)
+
+## 6. Lining up with the Alps (17 December)
+
+Which summits does the Moon pass close to, seen from where you stand? They glow on the map, but only
+if no higher ground hides them: the app follows the line of sight over real terrain heights.
+[Screenshots](screenshots/alps/)
+
+## 7. Weather, with its uncertainty (19 December)
+
+The answer now counts the clouds. It compares 51 runs of the European forecast model and says how many
+of them agree, instead of pretending to be sure. Clouds are drawn on the map, and you can drag the Moon
+to change the time. [Screenshots](screenshots/M4/)
+
+## 8. Going public (20 December)
+
+A README for visitors, the walkthroughs and the accuracy notes on their own pages, and a noncommercial
+[license](../LICENSE).
+
+## Next
+
+A 3D view with real terrain and buildings, then photo planning: when will the Moon stand behind a
+landmark?

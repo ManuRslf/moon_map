@@ -96,8 +96,7 @@ Imports only go one way (app → features → providers → core), which ESLint 
 | `pnpm fixtures:sightlines`    | Fetch the real-terrain sight lines again (by hand)             |
 | `pnpm data:alps-peaks`        | Extract the Alpine summits from OpenStreetMap again (by hand)  |
 
-Each step was designed and planned in writing first: see [docs/plans/](docs/plans/). The project's
-rules are in [CLAUDE.md](CLAUDE.md).
+The steps that led to today's app are told in [docs/steps.md](docs/steps.md).
 
 ## Data and credits
 
