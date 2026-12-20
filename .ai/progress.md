@@ -13,7 +13,8 @@ decisions made along the way, open issues, next step. Update it after every task
 ## Current status
 
 **Task:** M4 (weather, clouds in the verdict and on the map, "Move the Moon") is finished and
-merged into `main` (acea4bd) and on GitHub. The code is under the MIT License (2026-12-20). Next milestone: M5 (3D view).
+merged into `main` (acea4bd) and on GitHub. The code is under PolyForm Noncommercial 1.0.0 (2026-12-20,
+the user's choice; the MIT License before). Next milestone: M5 (3D view).
 
 Earlier: UI refinement, rounds 1–3 (brief: `instructions.md`, then the user's feedback; see
 the round 2 and round 3 logs), merged into `main`.
