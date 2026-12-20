@@ -60,6 +60,12 @@ may only contact the services named on that page. The browser tests run under th
 Moon Map is live at [moon-map-1hz.pages.dev](https://moon-map-1hz.pages.dev), hosted by Cloudflare Pages. Each change to the main branch
 goes online by itself.
 
+## 10. The map first on phones (20 December)
+
+On a phone, upright or sideways, the site now opens on the map alone, with the place and the time.
+The verdict and the Moon card wait behind a **More info** button at the bottom right. Held sideways,
+the card opens on the left and the map stays in view beside it. [Screenshots](screenshots/phone/)
+
 ## Next
 
 A 3D view with real terrain and buildings, then photo planning: when will the Moon stand behind a

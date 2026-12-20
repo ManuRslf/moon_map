@@ -13,6 +13,8 @@ import {
   pillPanel,
   showMore,
   test,
+  moreInfo,
+  openMoonInfo,
 } from './support';
 import type { Page } from '@playwright/test';
 
@@ -181,10 +183,33 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const observer = (page: Page) => mapRegion(page).getByRole('img', { name: 'Observer' });
 
+  test('it opens on the map alone: the Moon waits behind More info, at the bottom right', async ({
+    page,
+  }) => {
+    await page.goto(PARIS_NOON);
+    await expect(pill(page, 'Place')).toBeVisible();
+    await expect(pill(page, 'Time')).toBeVisible();
+    await expect(moonCard(page)).toBeHidden();
+    await expect(page.getByTestId('verdict')).toBeHidden();
+    const button = await boxOf(moreInfo(page));
+    expect(390 - (button.x + button.width)).toBeLessThanOrEqual(24);
+    expect(844 - (button.y + button.height)).toBeLessThanOrEqual(24);
+    expect(button.height).toBeGreaterThanOrEqual(40);
+    await expect(observer(page)).toBeInViewport();
+
+    const card = await openMoonInfo(page);
+    await expect(card.getByTestId('verdict')).toBeVisible();
+    await expect(moreInfo(page)).toBeHidden();
+    await card.getByRole('button', { name: 'Hide the Moon' }).click();
+    await expect(card).toBeHidden();
+    await expect(moreInfo(page)).toBeFocused();
+  });
+
   test('the grown card and the time sheet each leave the observer in view above them', async ({
     page,
   }) => {
     await page.goto(PARIS_NOON);
+    await openMoonInfo(page);
     await showMore(page);
     const card = moonCard(page);
     // At most two thirds of the screen for the card, half for the sheet.
@@ -204,6 +229,7 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await page.goto(PARIS_NOON);
+    await openMoonInfo(page);
     await showMore(page);
     const panel = await openPill(page, 'Place');
     await expect(moonCard(page)).toBeHidden();
@@ -216,6 +242,32 @@ test.describe('on a phone', () => {
 
     await page.keyboard.press('Escape');
     await expect(moonCard(page).getByRole('button', { name: 'Show less' })).toBeVisible();
+  });
+});
+
+test.describe('on a phone held sideways', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const observer = (page: Page) => mapRegion(page).getByRole('img', { name: 'Observer' });
+
+  test('the map keeps the screen; More info opens the card on the left, the place in view beside it', async ({
+    page,
+  }) => {
+    await page.goto(PARIS_NOON);
+    await expect(moonCard(page)).toBeHidden();
+    await expect(page.getByTestId('verdict')).toBeHidden();
+    const button = await boxOf(moreInfo(page));
+    expect(844 - (button.x + button.width)).toBeLessThanOrEqual(24);
+    expect(390 - (button.y + button.height)).toBeLessThanOrEqual(24);
+
+    const card = await openMoonInfo(page);
+    await expect(card.getByTestId('verdict')).toBeVisible();
+    const box = await boxOf(card);
+    expect(box.x + box.width).toBeLessThanOrEqual(844 / 2);
+    expect(box.y + box.height).toBeLessThanOrEqual(390);
+    await expect
+      .poll(async () => (await centreOf(observer(page))).x > box.x + box.width)
+      .toBe(true);
+    await expect(observer(page)).toBeInViewport();
   });
 });
 

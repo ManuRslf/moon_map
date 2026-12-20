@@ -269,6 +269,18 @@ export function moonCard(page: Page): Locator {
   return page.getByRole('region', { name: 'Moon', exact: true });
 }
 
+/** The button at the bottom right that shows the Moon card on a phone. */
+export function moreInfo(page: Page): Locator {
+  return page.getByRole('button', { name: 'More info' });
+}
+
+/** On a phone the Moon card waits behind "More info": shows it and returns it. */
+export async function openMoonInfo(page: Page): Promise<Locator> {
+  await moreInfo(page).click();
+  await expect(moonCard(page)).toBeVisible();
+  return moonCard(page);
+}
+
 /** Grows the Moon card into the full details. */
 export async function showMore(page: Page): Promise<void> {
   await moonCard(page).getByRole('button', { name: 'Show more' }).click();

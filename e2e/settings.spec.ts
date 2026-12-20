@@ -14,6 +14,7 @@ import {
   placeName,
   showMore,
   test,
+  openMoonInfo,
 } from './support';
 
 const PARIS_EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
@@ -158,8 +159,8 @@ test.describe('on a phone', () => {
   }) => {
     await page.goto(PARIS_EVENING);
     await expect(pill(page, 'Time')).toContainText('23 Dec, 21:00');
-    // The verdict heads the Moon card on a phone.
-    const card = page.getByRole('region', { name: 'Moon', exact: true });
+    // The verdict heads the Moon card on a phone, behind More info.
+    const card = await openMoonInfo(page);
     await expect(card.getByTestId('verdict')).toBeVisible();
 
     const sheet = await openPill(page, 'Time');

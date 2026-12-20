@@ -16,10 +16,16 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* "Show more" and, on a phone, the button that hides the card again. */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* A text link, not a box: the user's choice for every button. */
 .more {
   composes: primary from '../features/shared/controls.module.css';
-  align-self: flex-start;
   min-height: var(--target);
   margin-left: -6px;
 }

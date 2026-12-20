@@ -61,6 +61,8 @@ export interface AppStore extends UrlState {
   openPanel: OpenPanel;
   /** The Moon card shows its full details ("Show more"); never remembered. */
   detailsOpen: boolean;
+  /** On a phone, the Moon card is shown ("More info"); every visit starts without it. */
+  moonInfoOpen: boolean;
   /** What covers the map's edges, by id (see mapCover.ts). */
   mapCovers: Record<string, MapCover>;
   /**
@@ -88,6 +90,7 @@ export interface AppStore extends UrlState {
   setShowClouds: (show: boolean) => void;
   setOpenPanel: (panel: OpenPanel) => void;
   setDetailsOpen: (open: boolean) => void;
+  setMoonInfoOpen: (open: boolean) => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
   setMapCover: (id: string, cover: MapCover | null) => void;
   dismissNotices: () => void;
@@ -146,6 +149,7 @@ export const useAppStore = create<AppStore>()((set) => ({
   showClouds: readStored(CLOUDS_KEY, parseOn),
   openPanel: null,
   detailsOpen: false,
+  moonInfoOpen: false,
   mapCovers: {},
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
     set((s) => ({
@@ -193,6 +197,7 @@ export const useAppStore = create<AppStore>()((set) => ({
   },
   setOpenPanel: (openPanel) => set({ openPanel }),
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
+  setMoonInfoOpen: (moonInfoOpen) => set({ moonInfoOpen }),
   setMapCover: (id, cover) =>
     set((s) => {
       // Unchanged (a resize that moved nothing, a hidden panel withdrawing again): no update.

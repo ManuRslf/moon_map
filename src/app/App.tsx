@@ -14,6 +14,7 @@ import { Timeline } from '../features/timeline/Timeline';
 import styles from './App.module.css';
 import { MoonCard } from './MoonCard';
 import { MoonLight } from './MoonLight';
+import { MoreInfo } from './MoreInfo';
 import { PillPanel, Scrim } from './PillPanel';
 import { Weather } from '../features/weather/Weather';
 import { services } from './services';
@@ -62,12 +63,13 @@ function MapRegion({ children }: { children: ReactNode }) {
 }
 
 /**
- * An open pill panel hides the Moon card: close it now, before the browser jumps to the card, so
- * the jump (and focus) can land on it.
+ * An open pill panel hides the Moon card, and on a phone it waits behind "More info": show it now,
+ * before the browser jumps to the card, so the jump (and focus) can land on it.
  */
 function revealMoonCard() {
   flushSync(() => {
     useAppStore.getState().setOpenPanel(null);
+    useAppStore.getState().setMoonInfoOpen(true);
   });
 }
 
@@ -99,6 +101,7 @@ export function App() {
             <TopBar className={styles.bar} />
             <Notices className={styles.noticesSlot} />
             <MoonCard className={styles.cardSlot} />
+            <MoreInfo />
             <PillPanel panel="place" className={styles.placeSlot}>
               <div className={styles.place}>
                 <PlaceSearch geocoder={services.geocoder} elevation={services.elevation} />

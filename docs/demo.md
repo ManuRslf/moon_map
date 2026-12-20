@@ -293,3 +293,13 @@ Initial bundle: 208 kB JS gzipped, 6.8 kB CSS.
    hosts the site, and the credits.
 2. At its end, **open-source libraries and their licenses** opens the notices of every library in the
    app. The list is made again by each build.
+
+## Demo (phones: the map first)
+
+Screenshots, upright and sideways: [docs/screenshots/phone/](screenshots/phone/).
+
+1. Open the site on a phone, or in a browser window narrower than 768 px or lower than 500 px. Only
+   the map, the place, the time, the gear and the map buttons show.
+2. Tap **More info** at the bottom right: the Moon card opens with the verdict on top. Upright it
+   rises from the bottom; sideways it opens on the left, with the map beside it.
+3. The cross next to **Show more** hides it again. Every visit starts with it hidden.

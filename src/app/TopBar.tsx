@@ -9,7 +9,7 @@ import { Verdict } from '../features/verdict/Verdict';
 import { focusFirstField, PANEL_LABEL, panelId, pillId, type PanelName } from './panels';
 import { useAppStore } from './store';
 import styles from './TopBar.module.css';
-import { useIsTabletUp } from './useIsTabletUp';
+import { useIsCompact } from './useIsTabletUp';
 import { useMapCover } from './useMapCover';
 
 /**
@@ -79,13 +79,13 @@ function TimeText() {
 }
 
 /**
- * The top of the map: the place and time pills and, from tablets up, the verdict as a headline
+ * The top of the map: the place and time pills and, except on phones, the verdict as a headline
  * (on phones it heads the Moon card instead). The pills' row is reported as covering the map's
  * top edge; the headline is not, so its height changing with the verdict (a second line with
  * "Try …") never moves the map while the time is scrubbed.
  */
 export function TopBar({ className }: { className?: string | undefined }) {
-  const tabletUp = useIsTabletUp();
+  const compact = useIsCompact();
   const showVerdict = useAppStore((s) => s.showVerdict);
   const cover = useMapCover('top');
   return (
@@ -98,7 +98,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
           <TimeText />
         </Pill>
       </div>
-      {tabletUp && showVerdict ? (
+      {!compact && showVerdict ? (
         <GlassPanel className={styles.headline} data-arrow-moves="down">
           <Verdict />
         </GlassPanel>
