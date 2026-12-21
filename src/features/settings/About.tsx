@@ -40,6 +40,17 @@ export function About() {
             <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
           </li>
           <li>
+            3D view: terrain from Cesium World Terrain and buildings from Cesium OSM Buildings (data
+            © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>), via{' '}
+            <a href="https://cesium.com/platform/cesium-ion/">Cesium ion</a>, rendered with{' '}
+            <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>. Their sources are under
+            “Data attribution” in the 3D view.
+          </li>
+          <li>
+            Compass: magnetic declination from the World Magnetic Model 2025 (NOAA NCEI and the
+            British Geological Survey).
+          </li>
+          <li>
             Alps alignments, with terrain heights from{' '}
             <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">
               AWS Terrain Tiles

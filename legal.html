@@ -31,8 +31,8 @@
           your browser.
         </li>
         <li>
-          The map, the weather and the place search come from outside services. Your browser asks
-          them directly, so they see your IP address and what is asked for.
+          The map, the weather, the place search and the 3D view come from outside services. Your
+          browser asks them directly, so they see your IP address and what is asked for.
         </li>
       </ul>
 
@@ -76,12 +76,19 @@
           The area whose terrain heights are needed, only in and around the Alps with “Alps
           alignments” turned on. <a href="https://aws.amazon.com/privacy/">AWS’s privacy notice</a>
         </dd>
+        <dt>Cesium <span class="host">(api.cesium.com, assets.ion.cesium.com; USA)</span></dt>
+        <dd>
+          The area around the place you view in 3D, only while the 3D view is open.
+          <a href="https://cesium.com/legal/privacy-policy/">Cesium’s privacy policy</a>
+        </dd>
       </dl>
       <p>
         Each service is responsible for its own logs and decides how long it keeps them. The
         countries of the European Union count as safe for personal data under Swiss and EU law.
         Cloudflare and Amazon take part in the EU–US and Swiss–US Data Privacy Frameworks, which
-        both recognise as protecting personal data adequately.
+        both recognise as protecting personal data adequately. Cesium’s privacy policy names no such
+        framework: it processes data in the USA. Moon Map contacts Cesium only when you open the 3D
+        view, so you choose whether it does.
       </p>
 
       <h3>Your location</h3>
@@ -90,6 +97,13 @@
         you first. Your location then becomes the chosen place: it is sent to the services as
         described above, and its coordinates appear in the page’s address. If you share that link,
         you share that location.
+      </p>
+
+      <h3>Where your phone points</h3>
+      <p>
+        With the compass on, on the map or in the 3D view, Moon Map reads which way your phone
+        points. Your browser may ask you first. The reading is used on the spot to draw the view,
+        and is never sent or stored.
       </p>
 
       <h3>What stays in your browser</h3>
@@ -189,6 +203,21 @@
           <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
             >these sources</a
           >.
+        </li>
+        <li>
+          3D view: terrain from Cesium World Terrain, © Cesium GS, Inc. and the sources listed under
+          “Data attribution” in the 3D view; buildings from Cesium OSM Buildings, data ©
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+          (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>); both through
+          <a href="https://cesium.com/platform/cesium-ion/">Cesium ion</a>, drawn with
+          <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>.
+        </li>
+        <li>
+          Compass: magnetic declination from the World Magnetic Model 2025 (<a
+            href="https://www.ncei.noaa.gov/products/world-magnetic-model"
+            >NOAA NCEI</a
+          >
+          and the British Geological Survey).
         </li>
         <li>
           Software: <a href="/licenses.txt">open-source libraries and their licenses</a>. Moon Map’s

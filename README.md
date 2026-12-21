@@ -14,6 +14,10 @@ are likely to let you see it.
   Moon around your place to move through time.
 - **Honest clouds.** The map shows as much cloud as the forecast gives, hour by hour. You always see
   the chance and the range, never a single certain number. Past the end of the forecast, it says so.
+- **Stand there in 3D.** A street-level view with real terrain and buildings shows whether a hill
+  or a house hides the Moon. On a phone, hold it up and look through it.
+- **Where your phone points.** On a phone, the map shows the way you face, and lights up when you
+  face the Moon.
 - **The Moon over the Alps.** See which summits the Moon passes today from where you stand, with
   those hidden behind other mountains left out.
 - **A day or a week at a glance.** The Moon's height through the day, with the clouds behind it.
@@ -44,7 +48,8 @@ with your data is on its [privacy and terms](https://moon-map-1hz.pages.dev/lega
 ### On your own computer
 
 You need [Node](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io) 12. No API keys are
-needed.
+needed, except for the 3D view: copy [.env.example](.env.example) to `.env` and put a free
+[Cesium ion](https://cesium.com/ion/) token in it. Without one, the 3D button stays hidden.
 
 ```sh
 git clone https://github.com/ManuRslf/moon_map.git
@@ -55,6 +60,10 @@ pnpm dev
 
 Then open [localhost:5173](http://localhost:5173). The links above work there too, with
 `localhost:5173` in place of the site's address.
+
+Phones give their compass only to secure pages. To try it on your phone, run `pnpm dev:phone`, open
+the `https://` address it prints on the phone (same Wi-Fi), and accept the warning about the
+self-made certificate.
 
 ## Can you trust it?
 
@@ -72,15 +81,15 @@ Then open [localhost:5173](http://localhost:5173). The links above work there to
 - [x] Moon calculations, 2D map, time slider
 - [x] Alps alignments
 - [x] Weather and clouds, with their uncertainty
-- [ ] 3D view: the Moon above real terrain and buildings
+- [x] 3D view: the Moon above real terrain and buildings, and the phone's compass
 - [ ] Photo planning: when will the Moon stand behind a landmark?
 - [x] Online, free to use
 - [ ] Works offline
 
 ## For developers
 
-TypeScript (strict), React, Vite, MapLibre GL, Zustand and zod. Everything runs in the browser; there
-is no backend.
+TypeScript (strict), React, Vite, MapLibre GL, CesiumJS (loaded only for the 3D view), Zustand and
+zod. Everything runs in the browser; there is no backend.
 
 ```
 src/core/       astronomy, time, geometry: pure TypeScript, no DOM or network
@@ -95,6 +104,7 @@ Imports only go one way (app → features → providers → core), which ESLint 
 | Command                       | What it does                                                   |
 | ----------------------------- | -------------------------------------------------------------- |
 | `pnpm dev`                    | Development server, also reachable from your local network     |
+| `pnpm dev:phone`              | The same over https, so a phone on your network has a compass  |
 | `pnpm build`, `pnpm preview`  | Production build, then serve it                                |
 | `pnpm test`, `pnpm test:cov`  | Unit tests; with coverage, at least 95% of `src/core`          |
 | `pnpm e2e`                    | Browser tests (first: `pnpm exec playwright install chromium`) |
@@ -118,10 +128,17 @@ The steps that led to today's app are told in [docs/steps.md](docs/steps.md).
   OpenStreetMap and available under the [ODbL](https://opendatacommons.org/licenses/odbl/).
 - **Terrain:** [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with
   [these sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- **3D view:** Cesium World Terrain and Cesium OSM Buildings (data © OpenStreetMap contributors,
+  ODbL) through [Cesium ion](https://cesium.com/platform/cesium-ion/), drawn with
+  [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache 2.0). The 3D view lists the terrain's
+  sources under "Data attribution".
+- **Compass:** magnetic declination from the
+  [World Magnetic Model 2025](https://www.ncei.noaa.gov/products/world-magnetic-model) (NOAA NCEI
+  and the British Geological Survey).
 - **Font and icons:** [Inter](https://rsms.me/inter/) (OFL 1.1), [Phosphor](https://phosphoricons.com)
   (MIT).
 
-The free Open-Meteo service is for non-commercial use.
+The free Open-Meteo service and Cesium ion's free plan are for non-commercial use.
 
 ## License
 
