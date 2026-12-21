@@ -19,3 +19,12 @@ export const OBSERVER_LIMITS = {
   /** Dead Sea shore (−430 m) to above Everest (8849 m). */
   elevationM: [-500, 9000],
 } as const satisfies Record<keyof Observer, readonly [number, number]>;
+
+/** A direction in the observer's sky: azimuth from true north clockwise, altitude above the horizon. */
+export interface HorizonDirection {
+  azimuthDeg: number;
+  altitudeDeg: number;
+}
+
+/** A vector in the observer's local east-north-up frame. */
+export type Vec3 = readonly [east: number, north: number, up: number];
