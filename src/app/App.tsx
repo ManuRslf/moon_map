@@ -11,6 +11,7 @@ import { lookUpElevation } from '../features/shared/lookUpElevation';
 import { IconButton } from '../features/shared/Tip';
 import { DateTimePicker } from '../features/timeline/DateTimePicker';
 import { Timeline } from '../features/timeline/Timeline';
+import { View3dPanel } from '../features/view3d/View3dPanel';
 import styles from './App.module.css';
 import { MoonCard } from './MoonCard';
 import { MoonLight } from './MoonLight';
@@ -75,10 +76,16 @@ function revealMoonCard() {
 
 export function App() {
   useUrlSync();
+  const view = useAppStore((s) => s.view);
+  const { scene3d } = services;
 
   useEffect(() => {
     // A shared link with coordinates but no elevation: look it up once on load.
     if (!useAppStore.getState().elevationKnown) void lookUpElevation(services.elevation);
+    // A link to the 3D view, in a build that has none: the map, and a link that says so.
+    if (!services.scene3d && useAppStore.getState().view === '3d') {
+      useAppStore.getState().setView('2d');
+    }
   }, []);
 
   return (
@@ -121,7 +128,15 @@ export function App() {
             </PillPanel>
           </div>
           <SettingsMenu />
-          <MapPanel elevation={services.elevation} weather={services.weather} />
+          {view === '3d' && scene3d ? (
+            <View3dPanel sources={scene3d} />
+          ) : (
+            <MapPanel
+              elevation={services.elevation}
+              weather={services.weather}
+              can3d={scene3d !== null}
+            />
+          )}
         </MapRegion>
       </main>
     </>

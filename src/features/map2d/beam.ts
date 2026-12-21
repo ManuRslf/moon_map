@@ -1,8 +1,5 @@
-import { turnBetween } from '../../core/geo/angles';
-import { compassPoint } from '../../core/geo/compass';
 import { geodesicDestination } from '../../core/geo/geodesic';
-import type { GeoPoint, HorizonDirection } from '../../core/types';
-import type { CompassState } from '../shared/compassSensor';
+import type { GeoPoint } from '../../core/types';
 
 /** Points along the beam's far end: one every 2° at least. */
 const ARC_STEP_DEG = 2;
@@ -24,34 +21,6 @@ export function beamPolygon(
     arc.push(geodesicDestination(from, bearing, lengthKm));
   }
   return [from, ...arc, from];
-}
-
-/** Whether a direction lies within the beam. */
-export function facesAzimuth(
-  headingDeg: number,
-  halfWidthDeg: number,
-  azimuthDeg: number,
-): boolean {
-  return Math.abs(turnBetween(headingDeg, azimuthDeg)) <= halfWidthDeg;
-}
-
-/** The line under the map's buttons while the compass is on. */
-export function compassStatus(state: CompassState, moon: HorizonDirection): string {
-  switch (state.status) {
-    case 'off':
-      return '';
-    case 'waiting':
-      return 'Turning on the compass…';
-    case 'unavailable':
-      return state.message;
-    case 'on': {
-      const { headingDeg, halfWidthDeg } = state.reading;
-      if (!facesAzimuth(headingDeg, halfWidthDeg, moon.azimuthDeg)) {
-        return `Pointing ${compassPoint(headingDeg)}`;
-      }
-      return moon.altitudeDeg >= 0 ? 'Facing the Moon' : 'Facing the Moon, below the horizon';
-    }
-  }
 }
 
 /** The GeoJSON we emit for the beam (one polygon). */

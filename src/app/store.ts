@@ -99,6 +99,8 @@ export interface AppStore extends UrlState {
   setCompass: (compass: CompassState) => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
   setMapCover: (id: string, cover: MapCover | null) => void;
+  /** Show a message about something the app could not do (once, however often it happens). */
+  addNotice: (message: string) => void;
   dismissNotices: () => void;
 }
 
@@ -220,6 +222,8 @@ export const useAppStore = create<AppStore>()((set) => ({
       const { [id]: _withdrawn, ...others } = s.mapCovers;
       return { mapCovers: cover ? { ...others, [id]: cover } : others };
     }),
+  addNotice: (message) =>
+    set((s) => (s.notices.includes(message) ? s : { notices: [...s.notices, message] })),
   dismissNotices: () => set({ notices: [] }),
 }));
 

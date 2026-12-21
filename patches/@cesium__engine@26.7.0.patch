@@ -1,0 +1,13 @@
+diff --git a/Source/Scene/CreditDisplay.js b/Source/Scene/CreditDisplay.js
+index a32547664af31c9254cf1ed2269677835737f792..f2c62293e4e0a69abe9e60f7309b2f4ad66db340 100644
+--- a/Source/Scene/CreditDisplay.js
++++ b/Source/Scene/CreditDisplay.js
+@@ -679,7 +679,7 @@ function getDefaultCredit() {
+     }
+ 
+     defaultCredit = new Credit(
+-      `<a href="https://cesium.com/" target="_blank"><img src="${logo}" style="vertical-align: -7px" title="Cesium ion"/></a>`,
++      `<a href="https://cesium.com/" target="_blank"><img src="${logo}" title="Cesium ion"/></a>`,
+       true,
+     );
+   }

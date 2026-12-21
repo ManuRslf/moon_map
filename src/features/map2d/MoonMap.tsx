@@ -19,7 +19,8 @@ import { lookUpElevation } from '../shared/lookUpElevation';
 import { useMoonSky } from '../shared/moonSky';
 import { PhaseDisk } from '../shared/PhaseDisk';
 import { AlpsArrow } from './AlpsArrow';
-import { beamPolygon, compassStatus, facesAzimuth, toBeamCollection } from './beam';
+import { beamPolygon, toBeamCollection } from './beam';
+import { compassStatus, facesAzimuth } from '../shared/compassStatus';
 import {
   ALPS_ATTRIBUTION,
   ALPS_GLOW_LAYER,
@@ -101,10 +102,12 @@ function showWhole(map: MapLibreMap) {
 interface Props {
   elevation: ElevationProvider;
   weather: WeatherProvider;
+  /** This build has the 3D view. */
+  can3d: boolean;
 }
 
 /** The observer, the Moon's direction now and the day's rise/set directions on a 2D map. */
-export function MoonMap({ elevation, weather }: Props) {
+export function MoonMap({ elevation, weather, can3d }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<MapState>({ status: 'loading' });
   const [bounds, setBounds] = useState<ViewBounds | null>(null);
@@ -392,6 +395,7 @@ export function MoonMap({ elevation, weather }: Props) {
             onMoveMoon={moveMoon}
             moonButton={moonButton}
             compassStatus={compassStatus(compass, sky.position)}
+            can3d={can3d}
           />
           <CloudLayer map={state.map} weather={weather} onFailed={setCloudsFailed} />
         </>

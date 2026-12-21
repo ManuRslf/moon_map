@@ -1,6 +1,7 @@
 /*
- * Its own layer at the bottom: everything inside the map (MapLibre's control corners are z-index 2)
- * stays below the scrim and the overlay, though the map comes after them in the page.
+ * The map or the 3D view, its own layer at the bottom: everything inside it (MapLibre's control
+ * corners are z-index 2) stays below the scrim and the overlay, though it comes after them in the
+ * page.
  */
 .panel {
   position: absolute;

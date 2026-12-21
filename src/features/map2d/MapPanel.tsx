@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import type { WeatherProvider } from '../../providers/weather/WeatherProvider';
-import styles from './MapPanel.module.css';
+import styles from '../shared/viewPanel.module.css';
 import { MAP_UNAVAILABLE } from './mapStyle';
 
 // MapLibre is ~450 kB gzipped with its worker: loaded on its own so the results never wait.
@@ -29,15 +29,17 @@ class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }
 interface Props {
   elevation: ElevationProvider;
   weather: WeatherProvider;
+  /** This build has the 3D view: the map shows its button. */
+  can3d: boolean;
 }
 
-export function MapPanel({ elevation, weather }: Props) {
+export function MapPanel({ elevation, weather, can3d }: Props) {
   return (
     <section className={styles.panel} aria-label="Moon directions map">
       <div className={styles.frame}>
         <MapBoundary>
           <Suspense fallback={<p className={styles.message}>Loading map…</p>}>
-            <MoonMap elevation={elevation} weather={weather} />
+            <MoonMap elevation={elevation} weather={weather} can3d={can3d} />
           </Suspense>
         </MapBoundary>
       </div>
