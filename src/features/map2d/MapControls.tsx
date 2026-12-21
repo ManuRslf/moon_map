@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useState, type RefObject } from 'react';
 import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
+import { CompassButton } from '../shared/CompassButton';
 import { IconLocate, IconMinus, IconMoon, IconNorth, IconPlus } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { IconButton } from '../shared/Tip';
@@ -22,6 +23,8 @@ interface Props {
   movingMoon: boolean;
   onMoveMoon: (on: boolean) => void;
   moonButton: RefObject<HTMLButtonElement | null>;
+  /** "Pointing ESE", "Facing the Moon", or why the compass is off: '' when it is off. */
+  compassStatus: string;
 }
 
 /**
@@ -29,7 +32,14 @@ interface Props {
  * compass to reset). 44 px targets. The location is asked for only on click, and
  * becomes the observer like any other place.
  */
-export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton }: Props) {
+export function MapControls({
+  map,
+  elevation,
+  movingMoon,
+  onMoveMoon,
+  moonButton,
+  compassStatus,
+}: Props) {
   const [status, setStatus] = useState('');
   const canLocate = 'geolocation' in navigator;
 
@@ -89,11 +99,17 @@ export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton
           <IconMoon />
         </IconButton>
       </div>
+      <div className={styles.group}>
+        <CompassButton label="Use the compass" className={styles.button} />
+      </div>
       <span className={styles.north} role="img" aria-label="North is up">
         <IconNorth />N
       </span>
       <p className={styles.status} aria-live="polite">
         {status}
+      </p>
+      <p className={styles.status} aria-live="polite" data-testid="compass-status">
+        {compassStatus}
       </p>
     </div>
   );

@@ -19,6 +19,7 @@ import { lookUpElevation } from '../shared/lookUpElevation';
 import { useMoonSky } from '../shared/moonSky';
 import { PhaseDisk } from '../shared/PhaseDisk';
 import { AlpsArrow } from './AlpsArrow';
+import { beamPolygon, compassStatus, facesAzimuth, toBeamCollection } from './beam';
 import {
   ALPS_ATTRIBUTION,
   ALPS_GLOW_LAYER,
@@ -37,6 +38,8 @@ import { MapMarker } from './MapMarker';
 import { MoonHandle } from './MoonHandle';
 import { freeRect } from './freeRect';
 import {
+  BEAM_LAYER,
+  BEAM_SOURCE,
   DEFAULT_ZOOM,
   DIRECTION_COLORS,
   DIRECTION_LAYERS,
@@ -174,6 +177,9 @@ export function MoonMap({ elevation, weather }: Props) {
       loaded = true;
       map.addSource(DIRECTIONS_SOURCE, { type: 'geojson', data: EMPTY });
       for (const layer of DIRECTION_LAYERS) map.addLayer(layer);
+      // The compass beam goes under the direction lines, so the Moon's line stays on top.
+      map.addSource(BEAM_SOURCE, { type: 'geojson', data: EMPTY });
+      map.addLayer(BEAM_LAYER, DIRECTION_LAYERS[0]?.id);
       setBounds(visibleBounds(map));
       setState({ status: 'ready', map });
     });
@@ -195,6 +201,22 @@ export function MoonMap({ elevation, weather }: Props) {
     () => (bounds ? directionLines(observer, sky, viewLengths(observer, bounds)) : []),
     [observer, sky, bounds],
   );
+
+  // Where the phone points: a wedge from the observer, as long as the direction lines.
+  const compass = useAppStore((s) => s.compass);
+  const beam = useMemo(() => {
+    if (compass.status !== 'on' || !bounds) return EMPTY;
+    const { headingDeg, halfWidthDeg } = compass.reading;
+    const { lengthKm } = viewLengths(observer, bounds);
+    return toBeamCollection(
+      beamPolygon(observer, headingDeg, halfWidthDeg, lengthKm),
+      facesAzimuth(headingDeg, halfWidthDeg, sky.position.azimuthDeg),
+    );
+  }, [compass, bounds, observer, sky.position.azimuthDeg]);
+  useEffect(() => {
+    if (state.status !== 'ready') return;
+    void state.map.getSource<GeoJSONSource>(BEAM_SOURCE)?.setData(beam);
+  }, [state, beam]);
 
   useEffect(() => {
     if (state.status !== 'ready') return;
@@ -369,6 +391,7 @@ export function MoonMap({ elevation, weather }: Props) {
             movingMoon={movingMoon}
             onMoveMoon={moveMoon}
             moonButton={moonButton}
+            compassStatus={compassStatus(compass, sky.position)}
           />
           <CloudLayer map={state.map} weather={weather} onFailed={setCloudsFailed} />
         </>

@@ -15,6 +15,18 @@ export const DIRECTION_COLORS: Record<DirectionKind, string> = {
   set: '#e0a5b4',
 };
 
+/** Where the phone points: a soft wedge, in the Moon's colour while it covers the Moon. */
+export const BEAM_SOURCE = 'compass-beam';
+export const BEAM_LAYER: AddLayerObject = {
+  id: 'compass-beam',
+  type: 'fill',
+  source: BEAM_SOURCE,
+  paint: {
+    'fill-color': ['case', ['get', 'facing'], '#ece6d3', '#9fb3d1'],
+    'fill-opacity': ['case', ['get', 'facing'], 0.4, 0.24],
+  },
+};
+
 // Expressions are written inline in each layer so they type-check as MapLibre expressions.
 const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
 

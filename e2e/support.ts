@@ -353,3 +353,14 @@ export async function markerOffsetFromCentre(page: Page): Promise<number> {
   };
   return Math.hypot(marker.x - centre.x, marker.y - centre.y);
 }
+
+/**
+ * A phone orientation event as Chrome sends it (absolute, alpha counter-clockwise from magnetic
+ * north). Default: held upright, so its back points at 360 − alpha.
+ */
+export async function sendOrientation(page: Page, alpha: number, beta = 90, gamma = 0) {
+  const init = JSON.stringify({ alpha, beta, gamma, absolute: true });
+  await page.evaluate(
+    `window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', ${init}))`,
+  );
+}

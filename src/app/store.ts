@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { parseCloseness, type Closeness } from '../core/alps/alignment';
 import type { Observer } from '../core/types';
 import type { AlpsState } from '../features/alps/alpsEngine';
+import type { CompassState } from '../features/shared/compassSensor';
 import type { WeatherState } from '../features/weather/weatherEngine';
 import { paddingOf, type MapCover, type Padding } from './mapCover';
 import type { PanelName } from './panels';
@@ -63,6 +64,8 @@ export interface AppStore extends UrlState {
   detailsOpen: boolean;
   /** On a phone, the Moon card is shown ("More info"); every visit starts without it. */
   moonInfoOpen: boolean;
+  /** The phone's compass: off, waiting, a reading, or why there is none. Never remembered. */
+  compass: CompassState;
   /** What covers the map's edges, by id (see mapCover.ts). */
   mapCovers: Record<string, MapCover>;
   /**
@@ -91,6 +94,7 @@ export interface AppStore extends UrlState {
   setOpenPanel: (panel: OpenPanel) => void;
   setDetailsOpen: (open: boolean) => void;
   setMoonInfoOpen: (open: boolean) => void;
+  setCompass: (compass: CompassState) => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
   setMapCover: (id: string, cover: MapCover | null) => void;
   dismissNotices: () => void;
@@ -150,6 +154,7 @@ export const useAppStore = create<AppStore>()((set) => ({
   openPanel: null,
   detailsOpen: false,
   moonInfoOpen: false,
+  compass: { status: 'off' },
   mapCovers: {},
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
     set((s) => ({
@@ -198,6 +203,7 @@ export const useAppStore = create<AppStore>()((set) => ({
   setOpenPanel: (openPanel) => set({ openPanel }),
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
   setMoonInfoOpen: (moonInfoOpen) => set({ moonInfoOpen }),
+  setCompass: (compass) => set({ compass }),
   setMapCover: (id, cover) =>
     set((s) => {
       // Unchanged (a resize that moved nothing, a hidden panel withdrawing again): no update.
