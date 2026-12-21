@@ -6,6 +6,9 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const uiOnly = ['react', 'react-dom', 'react-dom/*', 'zustand', 'zustand/*'];
+/** Cesium is megabytes: only `import('cesium')` inside features/view3d, when 3D is opened. */
+const CESIUM_MESSAGE = "Load Cesium with import('cesium') inside features/view3d.";
+const noStaticCesium = { name: 'cesium', message: CESIUM_MESSAGE, allowTypeImports: true };
 
 export default tseslint.config(
   { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'node_modules'] },
@@ -33,6 +36,10 @@ export default tseslint.config(
     files: ['scripts/**', 'e2e/**', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['src/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [noStaticCesium] }] },
+  },
   // Architecture: src/core is pure TS; providers never depend on UI.
   {
     files: ['src/core/**'],
@@ -40,7 +47,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
-          paths: [...uiOnly, 'zod', 'idb-keyval'],
+          paths: [...uiOnly, 'zod', 'idb-keyval', 'cesium'],
           patterns: ['**/features/**', '**/providers/**', '**/app/**'],
         },
       ],
@@ -53,7 +60,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: uiOnly, patterns: ['**/features/**', '**/app/**'] },
+        { paths: [...uiOnly, noStaticCesium], patterns: ['**/features/**', '**/app/**'] },
       ],
     },
   },

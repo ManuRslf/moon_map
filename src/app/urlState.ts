@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { OBSERVER_LIMITS, type Observer } from '../core/types';
 
+/** The map, or the street-level 3D view. */
+export type View = '2d' | '3d';
+
 /** The shareable part of the app state, mirrored in the URL query string. */
 export interface UrlState {
   observer: Observer;
@@ -9,6 +12,8 @@ export interface UrlState {
   placeName: string | null;
   instant: Date;
   refraction: boolean;
+  /** `view=3d` in the link; the map otherwise. */
+  view: View;
 }
 
 export interface ParsedUrlState {
@@ -28,6 +33,7 @@ const schemas = {
   t: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
   refr: z.enum(['0', '1']).transform((v) => v === '1'),
   place: z.string().trim().min(1).max(200),
+  view: z.enum(['2d', '3d']),
 };
 
 type Key = keyof typeof schemas;
@@ -63,13 +69,14 @@ export function parseUrlState(search: string, defaults: UrlState): ParsedUrlStat
   const place = read('place');
   const instant = read('t') ?? defaults.instant;
   const refraction = read('refr') ?? defaults.refraction;
+  const view = read('view') ?? defaults.view;
 
   const latGiven = params.has('lat');
   const lonGiven = params.has('lon');
   if (latGiven !== lonGiven) invalid.push(latGiven ? 'lon' : 'lat');
 
   if (lat === undefined || lon === undefined) {
-    return { state: { ...defaults, instant, refraction }, invalid };
+    return { state: { ...defaults, instant, refraction, view }, invalid };
   }
   return {
     state: {
@@ -78,6 +85,7 @@ export function parseUrlState(search: string, defaults: UrlState): ParsedUrlStat
       placeName: place ?? null,
       instant,
       refraction,
+      view,
     },
     invalid,
   };
@@ -91,5 +99,6 @@ export function serializeUrlState(state: UrlState): string {
   if (state.elevationKnown) params.set('elev', String(Math.round(state.observer.elevationM)));
   params.set('t', state.instant.toISOString().replace(/\.\d{3}Z$/, 'Z'));
   params.set('refr', state.refraction ? '1' : '0');
+  if (state.view === '3d') params.set('view', '3d');
   return `?${params.toString()}`;
 }

@@ -6,7 +6,7 @@ import type { CompassState } from '../features/shared/compassSensor';
 import type { WeatherState } from '../features/weather/weatherEngine';
 import { paddingOf, type MapCover, type Padding } from './mapCover';
 import type { PanelName } from './panels';
-import { parseUrlState, roundObserver, type UrlState } from './urlState';
+import { parseUrlState, roundObserver, type UrlState, type View } from './urlState';
 
 const DEFAULT_PLACE: Pick<UrlState, 'observer' | 'elevationKnown' | 'placeName'> = {
   observer: { latitude: 51.4779, longitude: -0.0015, elevationM: 46 },
@@ -83,6 +83,8 @@ export interface AppStore extends UrlState {
   setInstant: (instant: Date) => void;
   setInstantToNow: () => void;
   setRefraction: (refraction: boolean) => void;
+  /** Switch between the map and the 3D view (kept in the link). */
+  setView: (view: View) => void;
   setUnits: (units: Units) => void;
   setShowVerdict: (show: boolean) => void;
   setMoonlight: (on: boolean) => void;
@@ -107,7 +109,12 @@ function nowToTheMinute(): Date {
 
 /** Initial state from the current URL (falls back to Greenwich, now, refraction on). */
 function initialStateFromUrl(search: string): { state: UrlState; notices: string[] } {
-  const defaults: UrlState = { ...DEFAULT_PLACE, instant: nowToTheMinute(), refraction: true };
+  const defaults: UrlState = {
+    ...DEFAULT_PLACE,
+    instant: nowToTheMinute(),
+    refraction: true,
+    view: '2d',
+  };
   const { state, invalid } = parseUrlState(search, defaults);
   const notices = invalid.length
     ? [`Some link parameters were not usable and were replaced by defaults: ${invalid.join(', ')}.`]
@@ -174,6 +181,7 @@ export const useAppStore = create<AppStore>()((set) => ({
   setInstant: (instant) => set({ instant }),
   setInstantToNow: () => set({ instant: nowToTheMinute() }),
   setRefraction: (refraction) => set({ refraction }),
+  setView: (view) => set({ view }),
   setUnits: (units) => {
     writeStored(UNITS_KEY, units);
     set({ units });
