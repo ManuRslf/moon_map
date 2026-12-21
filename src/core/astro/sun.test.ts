@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { skyOf, sunAltitude } from './sun';
+import { turnBetween } from '../geo/angles';
+import { skyOf, sunAltitude, sunHorizon } from './sun';
 
 // Expected values come from geometry at the Sun's culminations, where the altitude barely changes
 // for minutes either side: upper 90° − |φ − δ|, lower φ + δ − 90°. Solstice declination ±23.436°.
@@ -42,5 +43,18 @@ describe('skyOf', () => {
     expect(skyOf(-5.9)).toBe('twilight');
     expect(skyOf(-6)).toBe('night');
     expect(skyOf(-30)).toBe('night');
+  });
+});
+
+describe('sunHorizon', () => {
+  const greenwich = { latitude: 51.4779, longitude: -0.0015, elevationM: 46 };
+  const noon = new Date('2026-06-21T12:00:00Z');
+
+  it('has the same altitude as sunAltitude', () => {
+    expect(sunHorizon(greenwich, noon).altitudeDeg).toBe(sunAltitude(greenwich, noon));
+  });
+
+  it('is due south near noon at Greenwich', () => {
+    expect(Math.abs(turnBetween(sunHorizon(greenwich, noon).azimuthDeg, 180))).toBeLessThan(2);
   });
 });

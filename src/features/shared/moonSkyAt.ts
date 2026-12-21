@@ -1,9 +1,9 @@
 import { moonPosition, type MoonPosition } from '../../core/astro/moon';
 import { moonEventsBetween, type MoonDayEvents } from '../../core/astro/moonEvents';
 import { moonIllumination, type MoonIllumination } from '../../core/astro/phase';
-import { sunAltitude } from '../../core/astro/sun';
+import { sunHorizon } from '../../core/astro/sun';
 import type { TrackPoint } from '../../core/astro/track';
-import type { Observer } from '../../core/types';
+import type { HorizonDirection, Observer } from '../../core/types';
 import { localDayBounds } from '../../core/time/zone';
 import { memoizeLast } from './memoizeLast';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from './moonTrack';
@@ -18,6 +18,8 @@ export interface MoonSky {
   illumination: MoonIllumination;
   /** The Sun's geometric altitude: whether it is day, twilight or night. */
   sunAltitudeDeg: number;
+  /** The Sun's geometric direction (its altitude is `sunAltitudeDeg`): the Moon's lit side. */
+  sun: HorizonDirection;
   /** Rise / transit / set during the observer's local day containing the instant. */
   day: MoonDayEvents;
   /** The Moon's path across the sky over that same local day. */
@@ -38,11 +40,13 @@ const dayEvents = memoizeLast(
 export const moonSkyAt = memoizeLast(
   (observer: Observer, instant: Date, refraction: boolean, timeZone: string): MoonSky => {
     const { start, end } = localDayBounds(instant, timeZone);
+    const sun = sunHorizon(observer, instant);
     return {
       timeZone,
       position: moonPosition(observer, instant, { refraction }),
       illumination: moonIllumination(observer, instant),
-      sunAltitudeDeg: sunAltitude(observer, instant),
+      sunAltitudeDeg: sun.altitudeDeg,
+      sun,
       day: dayEvents(observer, start.getTime(), end.getTime(), refraction),
       dayPath: cachedMoonTrack(
         observer,
