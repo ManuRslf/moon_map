@@ -72,6 +72,14 @@ describe('viewFromDevice', () => {
     sameAngle(viewFromDevice(flat(270), 0).headingDeg, 270);
   });
 
+  it('looks straight up through a phone tilted back until it faces down', () => {
+    // Tilting back from upright facing north, the top edge comes to point south: still heading 0.
+    const view = viewFromDevice(pose(0, 180, 0), 0);
+    expect(view.pitchDeg).toBeCloseTo(90, 9);
+    sameAngle(view.headingDeg, 0);
+    expect(view.rollDeg).toBe(0);
+  });
+
   it('stays level for a phone held sideways, either way round', () => {
     for (const [angles, screenAngle] of [
       [pose(90, 0, -90), 90],

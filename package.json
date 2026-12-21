@@ -25,6 +25,8 @@
     "fixtures:sightlines": "playwright test --config scripts/fixtures.playwright.config.ts"
   },
   "dependencies": {
+    "@cesium/core": "0.1.3",
+    "@cesium/engine": "26.7.0",
     "@fontsource-variable/inter": "5.2.7",
     "@phosphor-icons/react": "2.1.10",
     "@photostructure/tz-lookup": "^11.8.0",

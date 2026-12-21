@@ -49,7 +49,9 @@ with your data is on its [privacy and terms](https://moon-map-1hz.pages.dev/lega
 
 You need [Node](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io) 12. No API keys are
 needed, except for the 3D view: copy [.env.example](.env.example) to `.env` and put a free
-[Cesium ion](https://cesium.com/ion/) token in it. Without one, the 3D button stays hidden.
+[Cesium ion](https://cesium.com/ion/) token in it. Without one, the 3D button stays hidden. The free
+plan streams 15 GB a month. Opening the 3D view takes about 11 MB, so that is about 1,300 openings
+([scripts/measure-3d.mjs](scripts/measure-3d.mjs) measures it).
 
 ```sh
 git clone https://github.com/ManuRslf/moon_map.git

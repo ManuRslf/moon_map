@@ -12,14 +12,22 @@ const WGS84_E2 = WGS84_F * (2 - WGS84_F);
 /** The model is valid for five years from its epoch; outside, it is held at its edges. */
 const VALID_YEARS = 5;
 
+/** Entry [n][m] of a triangular table: 0 above the diagonal (m > n), as in the recurrences. */
+function at(table: number[][], n: number, m: number): number {
+  return table[n]?.[m] ?? 0;
+}
+
 /** Schmidt semi-normalisation factors S[n][m] (geomag.c's recurrence). */
 const SCHMIDT: number[][] = (() => {
   const s: number[][] = [[1]];
+  let first = 1;
   for (let n = 1; n <= MAX_DEGREE; n++) {
-    const row = [(s[n - 1]?.[0] ?? 1) * ((2 * n - 1) / n)];
+    first *= (2 * n - 1) / n;
+    let factor = first;
+    const row = [factor];
     for (let m = 1; m <= n; m++) {
-      const previous = row[m - 1] ?? 0;
-      row.push(previous * Math.sqrt(((n - m + 1) * (m === 1 ? 2 : 1)) / (n + m)));
+      factor *= Math.sqrt(((n - m + 1) * (m === 1 ? 2 : 1)) / (n + m));
+      row.push(factor);
     }
     s.push(row);
   }
@@ -61,11 +69,11 @@ export function magneticDeclinationDeg(point: GeoPoint, instant: Date, heightKm 
     const rowP: number[] = [];
     const rowD: number[] = [];
     for (let m = 0; m <= n; m++) {
-      const p1 = P[n - 1]?.[m] ?? 0;
-      const d1 = dP[n - 1]?.[m] ?? 0;
+      const p1 = at(P, n - 1, m);
+      const d1 = at(dP, n - 1, m);
       if (n === m) {
-        const pd = P[n - 1]?.[m - 1] ?? 0;
-        const dd = dP[n - 1]?.[m - 1] ?? 0;
+        const pd = at(P, n - 1, m - 1);
+        const dd = at(dP, n - 1, m - 1);
         rowP.push(sinTheta * pd);
         rowD.push(sinTheta * dd + cosTheta * pd);
       } else if (n === 1) {
@@ -73,8 +81,8 @@ export function magneticDeclinationDeg(point: GeoPoint, instant: Date, heightKm 
         rowD.push(cosTheta * d1 - sinTheta * p1);
       } else {
         const k = ((n - 1) * (n - 1) - m * m) / ((2 * n - 1) * (2 * n - 3));
-        const p2 = P[n - 2]?.[m] ?? 0;
-        const d2 = dP[n - 2]?.[m] ?? 0;
+        const p2 = at(P, n - 2, m);
+        const d2 = at(dP, n - 2, m);
         rowP.push(cosTheta * p1 - k * p2);
         rowD.push(cosTheta * d1 - sinTheta * p1 - k * d2);
       }
@@ -88,14 +96,14 @@ export function magneticDeclinationDeg(point: GeoPoint, instant: Date, heightKm 
   let east = 0;
   let down = 0;
   for (const [n, m, g0, h0, gDot, hDot] of WMM2025_COEFFICIENTS) {
-    const scale = SCHMIDT[n]?.[m] ?? 0;
+    const scale = at(SCHMIDT, n, m);
     const g = (g0 + years * gDot) * scale;
     const h = (h0 + years * hDot) * scale;
     const ratio = (REFERENCE_RADIUS_KM / r) ** (n + 2);
     const cosM = Math.cos(m * lon);
     const sinM = Math.sin(m * lon);
-    const pnm = P[n]?.[m] ?? 0;
-    const dpnm = dP[n]?.[m] ?? 0;
+    const pnm = at(P, n, m);
+    const dpnm = at(dP, n, m);
     north += ratio * (g * cosM + h * sinM) * dpnm;
     east += ratio * m * (g * sinM - h * cosM) * pnm;
     down -= ratio * (n + 1) * (g * cosM + h * sinM) * pnm;

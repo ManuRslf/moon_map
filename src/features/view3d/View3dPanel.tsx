@@ -1,8 +1,8 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
-import { useAppStore } from '../../app/store';
 import type { Scene3dSources } from '../../providers/scene3d/scene3dSources';
 import styles from '../shared/viewPanel.module.css';
-import { VIEW3D_LOADING, VIEW3D_UNAVAILABLE } from './view3dText';
+import { fallBackToMap } from './fallBackToMap';
+import { VIEW3D_LOADING } from './view3dText';
 
 // The view and Cesium load only when 3D is opened: megabytes nobody on the map pays for.
 const View3d = lazy(() => import('./View3d').then((m) => ({ default: m.View3d })));
@@ -16,9 +16,7 @@ class View3dBoundary extends Component<{ children: ReactNode }, { failed: boolea
   }
 
   override componentDidCatch() {
-    const { addNotice, setView } = useAppStore.getState();
-    addNotice(VIEW3D_UNAVAILABLE);
-    setView('2d');
+    fallBackToMap();
   }
 
   override render() {

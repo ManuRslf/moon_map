@@ -57,6 +57,93 @@ function flatTerrariumPng(heightM: number): Buffer {
 }
 const flatTile = flatTerrariumPng(TERRAIN_M);
 
+/** The box every 3D test building is made of (scripts/make-test-box.mjs). */
+const testBox = readFileSync(new URL('./fixtures/box.glb', import.meta.url));
+
+/** Any request to Cesium ion: the browser tests build the 3D view from local fixtures only. */
+const CESIUM_HOSTS = /^https:\/\/([^/]+\.)?cesium\.com\//;
+
+/** A test building in front of the observer, on the ellipsoid (the 3D view's ground in tests). */
+export interface Building {
+  /** Direction from the observer to the middle of its near face, degrees from true north. */
+  azimuthDeg: number;
+  /** Distance to its near face, which is square to that direction. */
+  distanceM: number;
+  /** Width, and depth, in metres. */
+  widthM: number;
+  heightM: number;
+}
+
+type Vec3 = [number, number, number];
+
+/** WGS 84 position (`heightM` above the ellipsoid) and its east, north and up directions, ECEF. */
+function enuAt(latitude: number, longitude: number, heightM: number): [Vec3, Vec3, Vec3, Vec3] {
+  const a = 6378137;
+  const e2 = (1 / 298.257223563) * (2 - 1 / 298.257223563);
+  const phi = (latitude * Math.PI) / 180;
+  const lambda = (longitude * Math.PI) / 180;
+  const n = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2);
+  const [sp, cp, sl, cl] = [Math.sin(phi), Math.cos(phi), Math.sin(lambda), Math.cos(lambda)];
+  return [
+    [(n + heightM) * cp * cl, (n + heightM) * cp * sl, (n * (1 - e2) + heightM) * sp],
+    [-sl, cl, 0],
+    [-sp * cl, -sp * sl, cp],
+    [cp * cl, cp * sl, sp],
+  ];
+}
+
+const plus = (p: Vec3, q: Vec3, k = 1): Vec3 => [p[0] + k * q[0], p[1] + k * q[1], p[2] + k * q[2]];
+const times = (p: Vec3, k: number): Vec3 => [k * p[0], k * p[1], k * p[2]];
+
+/**
+ * The 3D Tiles tileset the 3D view loads in tests (/e2e-building/tileset.json): the test box,
+ * scaled and turned to stand as `building` says. Without a building, an empty tileset.
+ * glTF is y-up; 3D Tiles turn it z-up, so the box's x is "right", its −z (as y) "away", y "up".
+ */
+export function buildingTileset(
+  observer: { latitude: number; longitude: number },
+  building?: Building,
+): object {
+  if (!building) {
+    return {
+      asset: { version: '1.1' },
+      geometricError: 0,
+      root: { boundingVolume: { sphere: [0, 0, 0, 1] }, geometricError: 0 },
+    };
+  }
+  const { azimuthDeg, distanceM, widthM, heightM } = building;
+  const [origin, east, north, up] = enuAt(observer.latitude, observer.longitude, 0);
+  const az = (azimuthDeg * Math.PI) / 180;
+  const away = plus(times(east, Math.sin(az)), north, Math.cos(az));
+  const right = plus(times(east, Math.cos(az)), north, -Math.sin(az));
+  const centre = plus(origin, away, distanceM + widthM / 2);
+  return {
+    asset: { version: '1.1' },
+    geometricError: 1000,
+    root: {
+      transform: [
+        ...times(right, widthM),
+        0,
+        ...times(away, widthM),
+        0,
+        ...times(up, heightM),
+        0,
+        ...centre,
+        1,
+      ],
+      boundingVolume: { box: [0, 0, 0.5, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5] },
+      geometricError: 0,
+      refine: 'REPLACE',
+      content: { uri: 'box.glb' },
+    },
+  };
+}
+
+interface Buildings {
+  /** From the next opening of the 3D view on, its tileset is this one (see buildingTileset). */
+  set: (tileset: object) => void;
+}
+
 interface Terrain {
   /** Every terrain tile URL the page asked for. */
   requests: string[];
@@ -135,6 +222,8 @@ interface Fixtures {
   stubbedApis: undefined;
   /** Every test fails on console errors, except ones containing an allowed fragment. */
   allowConsoleError: (fragment: string) => void;
+  /** The 3D view's buildings: none by default; Cesium ion is never asked. */
+  buildings: Buildings;
 }
 
 export const test = base.extend<Fixtures>({
@@ -214,6 +303,29 @@ export const test = base.extend<Fixtures>({
           status = next;
         },
       });
+    },
+    { auto: true },
+  ],
+  buildings: [
+    async ({ page }, use) => {
+      let tileset = buildingTileset({ latitude: 0, longitude: 0 });
+      await page.route('**/e2e-building/tileset.json', (route) =>
+        route.fulfill({ contentType: 'application/json', body: JSON.stringify(tileset) }),
+      );
+      await page.route('**/e2e-building/box.glb', (route) =>
+        route.fulfill({ contentType: 'model/gltf-binary', body: testBox }),
+      );
+      const ion: string[] = [];
+      await page.route(CESIUM_HOSTS, (route) => {
+        ion.push(route.request().url());
+        return route.abort();
+      });
+      await use({
+        set: (next) => {
+          tileset = next;
+        },
+      });
+      expect(ion, 'requests to Cesium ion').toEqual([]);
     },
     { auto: true },
   ],

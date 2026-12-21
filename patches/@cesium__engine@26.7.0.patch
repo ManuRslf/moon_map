@@ -1,3 +1,22 @@
+diff --git a/Source/Core/FeatureDetection.js b/Source/Core/FeatureDetection.js
+index 15106927cb39282f533a0d355fd855322e816f0a..f97d225c65d0e23f7e2c8cca597ba867cb07645e 100644
+--- a/Source/Core/FeatureDetection.js
++++ b/Source/Core/FeatureDetection.js
+@@ -165,10 +165,10 @@ let supportsImageRenderingPixelatedResult;
+ function supportsImageRenderingPixelated() {
+   if (!defined(supportsImageRenderingPixelatedResult)) {
+     const canvas = document.createElement("canvas");
+-    canvas.setAttribute(
+-      "style",
+-      "image-rendering: -moz-crisp-edges;" + "image-rendering: pixelated;",
+-    );
++    // Through the style object: a Content Security Policy without 'unsafe-inline' blocks a
++    // style attribute. A value the browser doesn't know leaves the one before.
++    canvas.style.imageRendering = "-moz-crisp-edges";
++    canvas.style.imageRendering = "pixelated";
+     //canvas.style.imageRendering will be undefined, null or an empty string on unsupported browsers.
+     const tmp = canvas.style.imageRendering;
+     supportsImageRenderingPixelatedResult = defined(tmp) && tmp !== "";
 diff --git a/Source/Scene/CreditDisplay.js b/Source/Scene/CreditDisplay.js
 index a32547664af31c9254cf1ed2269677835737f792..f2c62293e4e0a69abe9e60f7309b2f4ad66db340 100644
 --- a/Source/Scene/CreditDisplay.js

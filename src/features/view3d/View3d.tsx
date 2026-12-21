@@ -1,4 +1,4 @@
-import 'cesium/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css';
+import '@cesium/engine/Source/Widget/CesiumWidget.css';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '../../app/store';
 import { useIsCompact } from '../../app/useIsTabletUp';
@@ -7,23 +7,18 @@ import type { Scene3dSources } from '../../providers/scene3d/scene3dSources';
 import { stopCompass } from '../shared/compass';
 import { compassStatus } from '../shared/compassStatus';
 import { useMoonSky } from '../shared/moonSky';
+import { fallBackToMap } from './fallBackToMap';
 import { dragLook, initialLook, keyLook, zoomLook, type Look } from './look';
 import { createMoonScene, type MoonScene } from './scene';
 import styles from './View3d.module.css';
 import { View3dControls } from './View3dControls';
-import { VIEW3D_LOADING, VIEW3D_UNAVAILABLE } from './view3dText';
+import { VIEW3D_LOADING } from './view3dText';
 
 /** A press that moves less than this is a tap, not a drag. */
 const DRAG_THRESHOLD_PX = 4;
 /** Wheel zoom: one notch (100 px) narrows the view about 14 %. */
 const WHEEL_ZOOM_PER_PX = 0.0015;
 const WHEEL_LINE_PX = 40;
-
-function fallBackToMap() {
-  const { addNotice, setView } = useAppStore.getState();
-  addNotice(VIEW3D_UNAVAILABLE);
-  setView('2d');
-}
 
 /**
  * The view from the place at eye height: Cesium's terrain and buildings, our Moon. Drag, pinch,
@@ -77,10 +72,10 @@ export function View3d({ sources }: { sources: Scene3dSources }) {
     let made: MoonScene | null = null;
     // Cesium finds its workers, decoders and images there (served by vite.config.ts).
     (globalThis as { CESIUM_BASE_URL?: string }).CESIUM_BASE_URL = __CESIUM_BASE__;
-    import('cesium')
-      .then((cesium) =>
+    Promise.all([import('@cesium/core'), import('@cesium/engine')])
+      .then(([core, engine]) =>
         createMoonScene(
-          cesium,
+          { core, engine },
           container,
           sources,
           { line, lightbox: box },
@@ -185,6 +180,8 @@ export function View3d({ sources }: { sources: Scene3dSources }) {
       zoom(Math.exp(-px * WHEEL_ZOOM_PER_PX));
     }
     function key(event: KeyboardEvent) {
+      // Ctrl + and − zoom the page, Alt ← goes back: the browser's, not ours.
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       const next = keyLook(shownNow.current, event.key);
       if (!next) return;
       event.preventDefault();

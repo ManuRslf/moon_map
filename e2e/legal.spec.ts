@@ -16,7 +16,10 @@ test('the page comes with the security headers the host will send', async ({ pag
   const response = await page.goto(`/?${PARIS}`);
   const headers = response?.headers() ?? {};
   expect(headers['content-security-policy']).toContain("default-src 'none'");
-  expect(headers['content-security-policy']).not.toContain('unsafe');
+  // WebAssembly for the 3D view's model decoders is the one exception: it allows no JS eval.
+  expect(headers['content-security-policy']?.replace(" 'wasm-unsafe-eval'", '')).not.toContain(
+    'unsafe',
+  );
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('strict-origin');
 });

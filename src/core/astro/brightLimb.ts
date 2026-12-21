@@ -17,10 +17,10 @@ export function brightLimbAngleDeg(moon: HorizonDirection, sun: HorizonDirection
     m[1] * up[2] - m[2] * up[1],
     m[2] * up[0] - m[0] * up[2],
     m[0] * up[1] - m[1] * up[0],
-  ];
+  ] as const;
   const along = s[0] * m[0] + s[1] * m[1] + s[2] * m[2];
   const toward = [s[0] - along * m[0], s[1] - along * m[1], s[2] - along * m[2]] as const;
-  const x = toward[0] * (right[0] ?? 0) + toward[1] * (right[1] ?? 0) + toward[2] * (right[2] ?? 0);
+  const x = toward[0] * right[0] + toward[1] * right[1] + toward[2] * right[2];
   const y = toward[0] * up[0] + toward[1] * up[1] + toward[2] * up[2];
   return normalizeAngle(Math.atan2(x, y) / DEG);
 }

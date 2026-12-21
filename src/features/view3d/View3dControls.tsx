@@ -5,7 +5,7 @@ import { IconButton } from '../shared/Tip';
 import styles from '../shared/viewControls.module.css';
 
 /** One step of the zoom buttons. */
-export const ZOOM_STEP = 1.25;
+const ZOOM_STEP = 1.25;
 
 interface Props {
   onZoom: (factor: number) => void;

@@ -1,15 +1,22 @@
-import type * as CesiumModule from 'cesium';
-import type { BillboardCollection, Cartesian3, Cesium3DTileset, Matrix4 } from 'cesium';
+import type * as CesiumCore from '@cesium/core';
+import type { Cartesian3, Matrix4 } from '@cesium/core';
+import type * as CesiumEngine from '@cesium/engine';
+import type { BillboardCollection, Cesium3DTileset } from '@cesium/engine';
 import { chordM, moonApparentDiameterDeg } from '../../core/astro/apparentSize';
 import { brightLimbAngleDeg } from '../../core/astro/brightLimb';
 import { horizonToEnu } from '../../core/geo/enu';
 import type { Observer } from '../../core/types';
 import type { Scene3dSources } from '../../providers/scene3d/scene3dSources';
 import type { MoonSky } from '../shared/moonSkyAt';
+import { groundHeightM } from './groundHeight';
 import type { Look } from './look';
 import { drawMoon } from './moonTexture';
 
-type Cesium = typeof CesiumModule;
+/** CesiumJS, loaded on demand: its maths (@cesium/core) and its 3D scene (@cesium/engine). */
+export interface Cesium {
+  core: typeof CesiumCore;
+  engine: typeof CesiumEngine;
+}
 
 /** The street-level view: where it stands, the Moon in its sky, and where it looks. */
 export interface MoonScene {
@@ -27,7 +34,7 @@ export interface SceneOptions {
   compact: boolean;
   /** The ground and buildings in view have loaded (once). */
   onLoaded: () => void;
-  /** Rendering failed: the view can't go on. */
+  /** Rendering failed, or the ground's height is unknown: the view can't go on. */
   onError: () => void;
 }
 
@@ -44,7 +51,7 @@ const DEG = Math.PI / 180;
 
 /** Cesium World Terrain once it is ready; rejects when Cesium ion refuses or can't be reached. */
 function worldTerrain(cesium: Cesium) {
-  const terrain = cesium.Terrain.fromWorldTerrain({ requestVertexNormals: true });
+  const terrain = cesium.engine.Terrain.fromWorldTerrain({ requestVertexNormals: true });
   const ready = new Promise<void>((resolve, reject) => {
     terrain.readyEvent.addEventListener(() => {
       resolve();
@@ -57,9 +64,9 @@ function worldTerrain(cesium: Cesium) {
 }
 
 async function loadBuildings(cesium: Cesium, sources: Scene3dSources): Promise<Cesium3DTileset> {
-  const style = new cesium.Cesium3DTileStyle({ color: BUILDINGS });
-  if (sources.kind === 'ion') return cesium.createOsmBuildingsAsync({ style });
-  const tileset = await cesium.Cesium3DTileset.fromUrl(sources.tilesetUrl);
+  const style = new cesium.engine.Cesium3DTileStyle({ color: BUILDINGS });
+  if (sources.kind === 'ion') return cesium.engine.createOsmBuildingsAsync({ style });
+  const tileset = await cesium.engine.Cesium3DTileset.fromUrl(sources.tilesetUrl);
   tileset.style = style;
   return tileset;
 }
@@ -81,11 +88,11 @@ export async function createMoonScene(
   credits: CreditPlaces,
   { compact, onLoaded, onError }: SceneOptions,
 ): Promise<MoonScene> {
-  if (sources.kind === 'ion') cesium.Ion.defaultAccessToken = sources.token;
+  if (sources.kind === 'ion') cesium.engine.Ion.defaultAccessToken = sources.token;
 
   // The tests' building stands on the plain ellipsoid (Cesium's default, no request).
   const world = sources.kind === 'ion' ? worldTerrain(cesium) : null;
-  const widget = new cesium.CesiumWidget(container, {
+  const widget = new cesium.engine.CesiumWidget(container, {
     ...(world ? { terrain: world.terrain } : {}),
     baseLayer: false,
     requestRenderMode: true,
@@ -109,7 +116,7 @@ export async function createMoonScene(
   scene.screenSpaceCameraController.enableInputs = false;
   if (scene.moon) scene.moon.show = false; // ours instead, from astronomy-engine
   scene.fog.enabled = true; // also drops far tiles: fewer bytes
-  scene.globe.baseColor = cesium.Color.fromCssColorString(GROUND);
+  scene.globe.baseColor = cesium.core.Color.fromCssColorString(GROUND);
   scene.globe.enableLighting = true;
   scene.globe.depthTestAgainstTerrain = true; // hills hide the Moon
   widget.clock.shouldAnimate = false;
@@ -142,19 +149,23 @@ export async function createMoonScene(
   function showMoon() {
     if (!sky || !enuFrame) return;
     const [east, north, up] = horizonToEnu(sky.position);
-    const position = cesium.Matrix4.multiplyByPoint(
+    const position = cesium.core.Matrix4.multiplyByPoint(
       enuFrame,
-      new cesium.Cartesian3(east * MOON_DISTANCE_M, north * MOON_DISTANCE_M, up * MOON_DISTANCE_M),
-      new cesium.Cartesian3(),
+      new cesium.core.Cartesian3(
+        east * MOON_DISTANCE_M,
+        north * MOON_DISTANCE_M,
+        up * MOON_DISTANCE_M,
+      ),
+      new cesium.core.Cartesian3(),
     );
     // The picture's up is the sky's up (towards the zenith), whatever the view's roll.
-    const zenith = cesium.Cartesian3.normalize(
-      cesium.Matrix4.multiplyByPointAsVector(
+    const zenith = cesium.core.Cartesian3.normalize(
+      cesium.core.Matrix4.multiplyByPointAsVector(
         enuFrame,
-        cesium.Cartesian3.UNIT_Z,
-        new cesium.Cartesian3(),
+        cesium.core.Cartesian3.UNIT_Z,
+        new cesium.core.Cartesian3(),
       ),
-      new cesium.Cartesian3(),
+      new cesium.core.Cartesian3(),
     );
     // True size: the drawn disc leaves a pixel of margin on each side.
     const size =
@@ -175,7 +186,9 @@ export async function createMoonScene(
       // Tested against the real ground and buildings at any distance: Cesium's default stops at
       // ~635 km, beyond which billboards draw over buildings and hills (the Moon is at 1,000 km).
       moonBillboards = scene.primitives.add(
-        new cesium.BillboardCollection({ coarseDepthTestDistance: Number.POSITIVE_INFINITY }),
+        new cesium.engine.BillboardCollection({
+          coarseDepthTestDistance: Number.POSITIVE_INFINITY,
+        }),
       );
       moonBillboards.add({ image: canvas, sizeInMeters: true, position });
       moonImage = image;
@@ -191,7 +204,8 @@ export async function createMoonScene(
   function showLook() {
     if (!shown || !eye) return;
     const { look, rollDeg } = shown;
-    if (camera.frustum instanceof cesium.PerspectiveFrustum) camera.frustum.fov = look.fovDeg * DEG;
+    if (camera.frustum instanceof cesium.core.PerspectiveFrustum)
+      camera.frustum.fov = look.fovDeg * DEG;
     camera.setView({
       destination: eye,
       orientation: {
@@ -206,27 +220,26 @@ export async function createMoonScene(
   return {
     async place(observer) {
       const call = ++places;
-      let groundM: number | undefined = 0;
+      let groundM = 0;
       if (sources.kind === 'ion') {
-        const spot = cesium.Cartographic.fromDegrees(observer.longitude, observer.latitude);
         try {
-          groundM = (await cesium.sampleTerrainMostDetailed(scene.terrainProvider, [spot]))[0]
-            ?.height;
+          groundM = await groundHeightM(cesium, scene.terrainProvider, observer);
         } catch {
-          groundM = undefined;
+          if (call === places && !widget.isDestroyed()) onError();
+          return;
         }
       }
       if (call !== places || widget.isDestroyed()) return; // a newer place came first
-      const heightM = (groundM ?? observer.elevationM) + EYE_HEIGHT_M;
-      eye = cesium.Cartesian3.fromDegrees(observer.longitude, observer.latitude, heightM);
-      enuFrame = cesium.Transforms.eastNorthUpToFixedFrame(eye);
+      const heightM = groundM + EYE_HEIGHT_M;
+      eye = cesium.core.Cartesian3.fromDegrees(observer.longitude, observer.latitude, heightM);
+      enuFrame = cesium.engine.Transforms.eastNorthUpToFixedFrame(eye);
       showMoon();
       showLook();
     },
 
     moon(next, instant) {
       sky = next;
-      widget.clock.currentTime = cesium.JulianDate.fromDate(instant);
+      widget.clock.currentTime = cesium.core.JulianDate.fromDate(instant);
       showMoon();
     },
 
