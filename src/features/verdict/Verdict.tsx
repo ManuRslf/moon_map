@@ -4,7 +4,7 @@ import { cloudsAt } from '../../core/weather/clouds';
 import { outlookOf, type Outlook } from '../../core/weather/verdict';
 import { ComputeBoundary } from '../shared/ComputeBoundary';
 import controls from '../shared/controls.module.css';
-import { formatClock, formatShortDate } from '../shared/format';
+import { formatPillTime } from '../shared/format';
 import { IconDown, IconInfo, IconSide, IconTry, IconUp } from '../shared/icons';
 import { useMoonSky } from '../shared/moonSky';
 import { Term } from '../shared/Tip';
@@ -24,13 +24,13 @@ const ARROWS: Record<
 
 /** Why the clouds are unknown at `time`. */
 function unknownClouds({ status, forecast }: ReturnType<typeof useWeatherNow>, time: Date): string {
-  if (status === 'loading') return 'checking the clouds…';
-  if (status === 'failed') return 'the cloud forecast couldn’t load';
+  if (status === 'loading') return 'Checking the clouds';
+  if (status === 'failed') return 'Cloud forecast couldn’t load';
   const [first = 0] = forecast?.hours ?? [];
-  return time.getTime() < first ? 'no cloud forecast for the past' : 'clouds not known yet';
+  return time.getTime() < first ? 'No cloud forecast for the past' : 'Clouds not known yet';
 }
 
-/** "Wed 23 Dec 2026, 18:00" with a calendar icon: jumps to the next good time. */
+/** "Wed 23 Dec, 18:00" with a calendar icon: jumps to the next good time. */
 function TryLater() {
   const observer = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
@@ -39,8 +39,10 @@ function TryLater() {
   const { forecast } = weather;
   const { timeZone } = useMoonSky();
   const next = cachedNextGoodTime(observer, instant, refraction, forecast);
-  if (!next) return <p className={styles.detail}>No good time in the next 30 days.</p>;
-  const when = `${formatShortDate(next.time, timeZone)}, ${formatClock(next.time, timeZone)}`;
+  if (!next) return <p className={styles.detail}>No good time in the next 30 days</p>;
+  // No year: it is at most 30 days away.
+  const { weekday, moment } = formatPillTime(next.time, timeZone);
+  const when = `${weekday} ${moment}`;
   const clouds = forecast && cloudsAt(forecast, next.time);
   return (
     <p className={`${styles.detail} ${styles.later}`}>
@@ -66,22 +68,13 @@ function VerdictLine() {
     weather,
     useAppStore((s) => s.instant),
   );
-  const { illuminatedFraction } = illumination;
   const quality = viewingQuality({
     moonAltitudeDeg: position.altitudeDeg,
-    illuminatedFraction,
+    illuminatedFraction: illumination.illuminatedFraction,
     sunAltitudeDeg,
   });
   const verdict = outlookOf(quality, clouds);
-  const { headline, detail } = verdictText({
-    quality,
-    verdict,
-    clouds,
-    unknown,
-    altitudeDeg: position.altitudeDeg,
-    azimuthDeg: position.azimuthDeg,
-    illuminatedFraction,
-  });
+  const { headline, detail } = verdictText({ quality, verdict, clouds, unknown });
   const { name, icon: Arrow, className } = ARROWS[verdict.outlook];
   return (
     <>
@@ -90,7 +83,7 @@ function VerdictLine() {
       </span>
       <div className={styles.text} data-testid="verdict">
         <p className={styles.headline}>{headline}</p>
-        <p className={styles.detail}>{detail}</p>
+        {detail ? <p className={styles.detail}>{detail}</p> : null}
         {verdict.outlook === 'down' ? <TryLater /> : null}
       </div>
     </>
@@ -98,7 +91,7 @@ function VerdictLine() {
 }
 
 const FORECAST_TIP =
-  'From 51 ECMWF forecasts for this place: the share of them with less than 30% cloud. They reach about 15 days ahead.';
+  'How many of 51 ECMWF forecasts show less than 30% cloud here, up to about 15 days ahead';
 
 /**
  * Is now a good time to see the Moon, clouds included, and if not, when? An arrow and a short

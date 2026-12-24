@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ViewingQuality } from '../../core/astro/viewing';
+import type { PoorReason, ViewingQuality } from '../../core/astro/viewing';
 import type { Clouds, PlaceForecast } from '../../core/weather/types';
 import { outlookOf } from '../../core/weather/verdict';
 import { cachedNextGoodTime, verdictText } from './verdict';
@@ -86,66 +86,49 @@ describe('verdictText', () => {
   const NIGHT: ViewingQuality = { quality: 'great', sky: 'night' };
   const DUSK: ViewingQuality = { quality: 'good', sky: 'twilight' };
   const DAY: ViewingQuality = { quality: 'good', sky: 'day' };
-  const text = (quality: ViewingQuality, sky: Clouds | null, unknown = 'clouds not known yet') =>
-    verdictText({
-      quality,
-      verdict: outlookOf(quality, sky),
-      clouds: sky,
-      unknown,
-      altitudeDeg: 63,
-      azimuthDeg: 180,
-      illuminatedFraction: 0.85,
-    });
+  const text = (quality: ViewingQuality, sky: Clouds | null, unknown = 'Clouds not known yet') =>
+    verdictText({ quality, verdict: outlookOf(quality, sky), clouds: sky, unknown });
 
   it('says it is a good time, and how sure the clear sky is', () => {
     expect(text(NIGHT, clouds(0.72))).toEqual({
-      headline: 'Great night to see the Moon',
-      detail: '63° up in the south, 85% lit · 72% chance of clear sky',
+      headline: 'Great time to see the Moon',
+      detail: '72% chance of clear sky',
     });
     expect(text(DUSK, clouds(1)).headline).toBe('Good time to see the Moon');
   });
 
   it('hedges when the clouds could go either way, or are unknown', () => {
     expect(text(NIGHT, clouds(0.45))).toEqual({
-      headline: 'Great night, if the clouds hold off',
-      detail: '63° up in the south, 85% lit · 45% chance of clear sky',
+      headline: 'Clouds may hide the Moon',
+      detail: '45% chance of clear sky',
     });
     expect(text(NIGHT, null)).toEqual({
-      headline: 'Great night, if the sky is clear',
-      detail: '63° up in the south, 85% lit · clouds not known yet',
+      headline: 'Great time if the sky is clear',
+      detail: 'Clouds not known yet',
     });
-    expect(text(DUSK, null, 'checking the clouds…').detail).toContain('checking the clouds…');
+    expect(text(DUSK, null, 'Checking the clouds')).toEqual({
+      headline: 'Good time if the sky is clear',
+      detail: 'Checking the clouds',
+    });
   });
 
   it('says the Moon is pale in daylight', () => {
     expect(text(DAY, clouds(0.8))).toEqual({
-      headline: 'The Moon is up in daylight, pale but visible',
-      detail: '63° up in the south, 85% lit · 80% chance of clear sky',
+      headline: 'Visible but pale in daylight',
+      detail: '80% chance of clear sky',
     });
-    expect(text(DAY, clouds(0.45)).headline).toBe('Visible in daylight, if the clouds hold off');
-    expect(text(DAY, null).headline).toBe('Visible in daylight, if the sky is clear');
+    expect(text(DAY, clouds(0.45)).headline).toBe('Clouds may hide the Moon');
+    expect(text(DAY, null).headline).toBe('Visible if the sky is clear');
   });
 
   it('gives the one reason for a poor time', () => {
     expect(text(NIGHT, clouds(0.06))).toEqual({
-      headline: 'Poor time: clouds are likely',
+      headline: 'Probably too cloudy',
       detail: '6% chance of clear sky',
     });
-    const poor = (reason: 'below' | 'low' | 'thin') =>
-      verdictText({
-        quality: { quality: 'poor', reason },
-        verdict: { outlook: 'down', because: 'moon' },
-        clouds: null,
-        unknown: '',
-        altitudeDeg: 4.6,
-        azimuthDeg: 90,
-        illuminatedFraction: 0.046,
-      });
-    expect(poor('below')).toEqual({
-      headline: 'Poor time to see the Moon',
-      detail: 'It is below the horizon',
-    });
-    expect(poor('low').detail).toBe('It is only 4.6° above the horizon');
-    expect(poor('thin').detail).toBe('It is only 4.6% lit');
+    const poor = (reason: PoorReason) => text({ quality: 'poor', reason }, clouds(1));
+    expect(poor('below')).toEqual({ headline: 'The Moon is not up', detail: null });
+    expect(poor('low')).toEqual({ headline: 'The Moon is too low', detail: null });
+    expect(poor('thin')).toEqual({ headline: 'The Moon is too thin', detail: null });
   });
 });

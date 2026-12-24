@@ -14,6 +14,14 @@ const NONE_AT = '2026-03-15T09:01:00Z';
 const legend = (page: Page) => page.getByRole('list', { name: 'Map legend' });
 const credits = (page: Page) => page.locator('.maplibregl-ctrl-attrib');
 const arrow = (page: Page) => page.getByRole('button', { name: /, lines up at \d\d:\d\d/ });
+/** What the arrow says to a screen reader: the summit's full name and when it lines up. */
+async function summitOf(page: Page) {
+  const label = (await arrow(page).getAttribute('aria-label')) ?? '';
+  const match = /^(.+), [\d\s,.]+m, lines up at (\d\d):(\d\d)/.exec(label);
+  if (!match) throw new Error(`Unexpected arrow label: ${label}`);
+  const [, name = '', hours = '', minutes = ''] = match;
+  return { name, hours, minutes };
+}
 const HEAT_LINE = 'Summits near the Moon’s path today';
 /** The summits and the worker are computed lazily: allow for the first visit. */
 const READY = { timeout: 20_000 };
@@ -35,10 +43,10 @@ test('around Mont Blanc from Geneva: the key names it and the heat is on', async
 test("the arrow points to the day's best summit and its tap goes there", async ({ page }) => {
   await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
   await expect(arrow(page)).toBeVisible(READY);
-  const label = await arrow(page).innerText();
-  const match = /^(.+), [\d\s,.]+m, lines up at (\d\d):(\d\d)/.exec(label);
-  if (!match) throw new Error(`Unexpected arrow label: ${label}`);
-  const [, name = '', hours = '', minutes = ''] = match;
+  const { name, hours, minutes } = await summitOf(page);
+  // On screen: the name in one language and the time, nothing else.
+  const [short = ''] = name.split(' / ');
+  await expect(arrow(page)).toHaveText(`${short}${hours}:${minutes}`);
   await arrow(page).click();
   // Geneva in March is UTC+1: the label's local minute is the link's UTC minute plus one hour.
   const expected = new Date(`2026-03-15T${hours}:${minutes}:00+01:00`).toISOString();
@@ -46,7 +54,7 @@ test("the arrow points to the day's best summit and its tap goes there", async (
     .poll(() => new URL(page.url()).searchParams.get('t'))
     .toBe(expected.replace('.000Z', 'Z'));
   // Framed on the map now: no arrow points at it any more.
-  await expect(arrow(page).filter({ hasText: `${name}, ` })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `${name}, ` })).toHaveCount(0);
 });
 
 test('the switch turns it all off, remembered; no tile is fetched while off', async ({
@@ -136,6 +144,9 @@ test.describe('on a phone', () => {
     }
     expect(a.x).toBeGreaterThanOrEqual(0);
     expect(a.x + a.width).toBeLessThanOrEqual(390);
+    // Small: under half the screen's width, one line high.
+    expect(a.width).toBeLessThan(195);
+    expect(a.height).toBeLessThanOrEqual(56);
   });
 
   test('a tap frames the summit: its name in full view, clear of the credits and More info', async ({
@@ -143,7 +154,7 @@ test.describe('on a phone', () => {
   }) => {
     await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
     await expect(arrow(page)).toBeVisible(READY);
-    const name = /^(.+), [\d\s,.]+m, lines up/.exec(await arrow(page).innerText())?.[1] ?? '';
+    const { name } = await summitOf(page);
     await arrow(page).click();
     const label = page.locator('.maplibregl-marker').filter({ hasText: name });
     // The frame animates in: judge where it settles.

@@ -4,9 +4,9 @@ import { boxOf, clearIn, expect, PARIS, pill, test } from './support';
 const EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
 
 for (const [clear, arrow, headline] of [
-  [46, 'Good', 'Great night to see the Moon'],
-  [23, 'Uncertain', 'Great night, if the clouds hold off'],
-  [3, 'Poor', 'Poor time: clouds are likely'],
+  [46, 'Good', 'Great time to see the Moon'],
+  [23, 'Uncertain', 'Clouds may hide the Moon'],
+  [3, 'Poor', 'Probably too cloudy'],
 ] as const) {
   test(`${clear} clear runs of 51: the ${arrow.toLowerCase()} arrow`, async ({ page, weather }) => {
     weather.cover(clearIn(clear));
@@ -22,8 +22,8 @@ test('a cloudy night suggests the next clear one, and goes there', async ({ page
   weather.cover((time) => (time.getTime() < Date.parse('2026-12-25T12:00:00Z') ? 95 : 5));
   await page.goto(EVENING);
   const verdict = page.getByRole('region', { name: 'Viewing verdict' });
-  await expect(verdict).toContainText('Poor time: clouds are likely');
-  await verdict.getByRole('button', { name: /^Try Fri 25 Dec 2026/ }).click();
+  await expect(verdict).toContainText('Probably too cloudy');
+  await verdict.getByRole('button', { name: /^Try Fri 25 Dec, / }).click();
   await expect(verdict).toContainText('100% chance of clear sky');
   await expect(verdict.getByRole('img', { name: 'Good' })).toBeVisible();
 });
@@ -35,13 +35,13 @@ test('past the forecast, and when the weather fails, the clouds are said to be u
 }) => {
   await page.goto(`/?${PARIS}&t=2027-01-20T20:00:00Z`);
   const verdict = page.getByRole('region', { name: 'Viewing verdict' });
-  await expect(verdict).toContainText('clouds not known yet');
+  await expect(verdict).toContainText('Clouds not known yet');
   await expect(verdict.getByRole('img', { name: 'Uncertain' })).toBeVisible();
 
   allowConsoleError('503');
   weather.status(503);
   await page.goto('/?lat=45.76&lon=4.84&elev=173&t=2026-12-23T20:00:00Z');
-  await expect(verdict).toContainText('the cloud forecast couldn’t load');
+  await expect(verdict).toContainText('Cloud forecast couldn’t load');
   await expect(verdict.getByRole('img', { name: 'Uncertain' })).toBeVisible();
 });
 

@@ -24,11 +24,11 @@ const PARIS_NOON = `/?${PARIS}&t=2026-12-23T11:00:00Z&refr=1`;
 test('the verdict says when to look instead, and goes there', async ({ page }) => {
   await page.goto(PARIS_NOON);
   const verdict = page.getByTestId('verdict');
-  await expect(verdict).toContainText('Poor time to see the Moon');
-  await page.getByRole('button', { name: 'Try Wed 23 Dec 2026, 18:00' }).click();
+  await expect(verdict).toContainText('The Moon is not up');
+  await page.getByRole('button', { name: 'Try Wed 23 Dec, 18:00' }).click();
   await expect(page).toHaveURL(/t=2026-12-23T17%3A00%3A00Z/);
-  await expect(verdict).toContainText('Great night to see the Moon');
-  await expect(verdict).toContainText('15° up in the north-east, 100% lit');
+  await expect(verdict).toContainText('Great time to see the Moon');
+  await expect(verdict).toContainText('100% chance of clear sky');
 });
 
 test('the page lands simple; "Show more" grows the card, and a visit starts simple again', async ({

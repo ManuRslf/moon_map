@@ -120,10 +120,10 @@ Screenshots at 1440×900, 1024×768 and 390×844:
 
 1. Open
    `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
-2. **Viewing verdict** (top panel): "Great night to see the Moon: 43° up in the east, 100% lit."
+2. **Viewing verdict** (top panel): "Great time to see the Moon", with the chance of a clear sky under it.
    It uses the Moon's altitude and phase and whether the Sun is up (and, since M4, the clouds). Set the
-   time to 12:00: "Poor time to see the Moon: it is below the horizon." The **Try …** button jumps
-   to the next good time in the next 30 days.
+   time to 12:00: "The Moon is not up". The date with a calendar icon jumps to the next good
+   time in the next 30 days.
 3. **Panels**: Viewing verdict, Moon, Location and Time. Each header opens and closes its panel
    and shows a one-line summary while closed. The **Panels** switches in the settings do the same.
    Verdict and Moon start open; the choice is remembered on this device.
@@ -152,8 +152,8 @@ Screenshots (desktop, iPad landscape and portrait, phone):
 
 1. Open
    `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
-2. **Below the map**, only two things: the verdict line ("Great night to see the Moon: 43° up in
-   the east, 100% lit.", the clouds caveat behind its ⓘ) and the **Moon over Paris** panel. Its
+2. **Below the map**, only two things: the verdict line ("Great time to see the Moon", the clouds
+   caveat behind its ⓘ) and the **Moon over Paris** panel. Its
    **More details** holds RA/Dec, phase angle, the coordinates and elevation, local time, time
    zone, UTC and whether it is day or night.
 3. **Moonlight on the map**: a soft glow from the edge the Moon is on (east here), as strong as
@@ -184,7 +184,7 @@ Screenshots (desktop, iPad landscape and portrait, phone; each panel open):
 1. Open
    `/?lat=46.2044&lon=6.1432&elev=375&place=Geneva&t=2026-12-24T20:00:00Z&refr=1`.
 2. **The map fills the screen.** On top: two pills, **📍 Geneva** and **🕘 Thu 24 Dec, 21:00**,
-   and the verdict as a headline ("Great night to see the Moon: 34° up in the east, 99% lit.").
+   and the verdict as a headline ("Great time to see the Moon").
    Top right: the gear and the map controls.
 3. **The Moon card** (top left; at the bottom on phones): phase, altitude and direction, % lit,
    and the map key with the day's moonset and moonrise. **Show more** grows it into the full
@@ -198,7 +198,7 @@ Screenshots (desktop, iPad landscape and portrait, phone; each panel open):
    time pill drops the weekday when the bar is narrow.
 6. **The observer stays in the free part of the map**: the camera pads by whatever covers it
    (pills, card, an open panel). The verdict headline doesn't count, so the map doesn't jump when
-   the verdict gains a "Try …" line while you scrub.
+   the verdict gains its next good time while you scrub.
 7. **Settings** (the gear): verdict on/off, moonlight, view, layers, refraction, units, About.
    Opening it closes a pill's panel.
 8. **Readability**: contrast measured on the screenshots (every text box against the rendered
@@ -227,9 +227,9 @@ Settings): [docs/screenshots/alps/](screenshots/alps/).
    when the Moon is lower than the summit by more than half its width: it is behind the mountain.
    A rising or setting Moon that passes just below a summit still counts from the moment it is
    level beside it.
-4. **Zoomed in, the arrow** at the map's edge points to that summit (or to the day's best one)
-   and names it: "Crête de la Charmille, 1627 m, lines up at 05:32". A tap moves time to that
-   minute and frames you and the summit.
+4. **Zoomed in, a small arrow** at the map's edge points to that summit (or to the day's best one),
+   with its name and the time they line up: "Mont Blanc 05:50 ↘". Hover it for the height. A tap
+   moves time to that minute and frames you and the summit.
 5. **Settings › Map**: "Alps alignments" on or off (remembered), and **How close**: Close 1°
    (Moon touching the summit), Around 3° (the default), Nearby 6° (Moon in the same view). The
    heat fades out at twice the chosen distance.
@@ -260,8 +260,8 @@ date in the next two weeks.
      daylight, or the clouds aren't known;
    - **red, down**: the Moon is badly placed, or fewer than 30% of the runs are clear.
 
-   The **Try …** button looks for the next good time under the same rules. Beyond the forecast it
-   says "clouds not known yet".
+   The date with a calendar icon is the next good time under the same rules. Beyond the forecast it
+   says "Clouds not known yet".
 
 2. **Clouds on the map**: as much cloud as forecast, for the hour shown, drawn under the place
    names. Their amount is the forecast; their shapes and shading are invented (the forecast has one value about

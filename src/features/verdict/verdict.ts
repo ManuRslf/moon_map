@@ -9,7 +9,7 @@ import type { Observer } from '../../core/types';
 import { cloudsAt } from '../../core/weather/clouds';
 import type { Clouds, PlaceForecast } from '../../core/weather/types';
 import { CLEAR_ENOUGH, type Verdict } from '../../core/weather/verdict';
-import { directionWord, formatDegrees, formatPercent } from '../shared/format';
+import { formatPercent } from '../shared/format';
 
 /** The last search, reused while the user scrubs. */
 let last: {
@@ -52,54 +52,40 @@ export function cachedNextGoodTime(
   return found;
 }
 
-// Whole degrees and percent: a sentence, not a readout (the Moon panel has the decimals).
+// Whole percent: a sentence, not a readout.
 export const clearSky = ({ clearChance }: Clouds) =>
   `${formatPercent(clearChance, 0)} chance of clear sky`;
 
-/** One decimal here: rounded, 4.6° would read "only 5°", the very limit it fails. */
-function poorText(reason: PoorReason, altitudeDeg: number, fraction: number): string {
-  switch (reason) {
-    case 'below':
-      return 'It is below the horizon';
-    case 'low':
-      return `It is only ${formatDegrees(altitudeDeg)} above the horizon`;
-    case 'thin':
-      return `It is only ${formatPercent(fraction)} lit`;
-  }
-}
+const POOR: Record<PoorReason, string> = {
+  below: 'The Moon is not up',
+  low: 'The Moon is too low',
+  thin: 'The Moon is too thin',
+};
 
-/** The verdict in words: what to expect, then why. `unknown` says why there are no clouds. */
-export function verdictText(input: {
+/**
+ * The verdict in a few plain words, and the chance of a clear sky under it (null when the Moon
+ * itself is the reason: the headline says it all). `unknown` says why there are no clouds.
+ */
+export function verdictText({
+  quality,
+  verdict,
+  clouds,
+  unknown,
+}: {
   quality: ViewingQuality;
   verdict: Verdict;
   clouds: Clouds | null;
   unknown: string;
-  altitudeDeg: number;
-  azimuthDeg: number;
-  illuminatedFraction: number;
-}): { headline: string; detail: string } {
-  const { quality, verdict, clouds, altitudeDeg, azimuthDeg, illuminatedFraction } = input;
-  if (quality.quality === 'poor') {
-    return {
-      headline: 'Poor time to see the Moon',
-      detail: poorText(quality.reason, altitudeDeg, illuminatedFraction),
-    };
-  }
-  if (clouds && verdict.outlook === 'down') {
-    return { headline: 'Poor time: clouds are likely', detail: clearSky(clouds) };
-  }
-  const where = `${formatDegrees(altitudeDeg, 0)} up in the ${directionWord(azimuthDeg)}`;
-  const detail = `${where}, ${formatPercent(illuminatedFraction, 0)} lit · ${
-    clouds ? clearSky(clouds) : input.unknown
-  }`;
+}): { headline: string; detail: string | null } {
+  if (quality.quality === 'poor') return { headline: POOR[quality.reason], detail: null };
   const day = quality.sky === 'day';
-  const when = day
-    ? 'Visible in daylight'
-    : `${quality.quality === 'great' ? 'Great' : 'Good'} ${quality.sky === 'night' ? 'night' : 'time'}`;
-  if (verdict.because === 'clouds') {
-    return { headline: `${when}, if the clouds hold off`, detail };
+  const time = quality.quality === 'great' ? 'Great time' : 'Good time';
+  if (!clouds) {
+    return { headline: `${day ? 'Visible' : time} if the sky is clear`, detail: unknown };
   }
-  if (verdict.because === 'unknown') return { headline: `${when}, if the sky is clear`, detail };
-  if (day) return { headline: 'The Moon is up in daylight, pale but visible', detail };
-  return { headline: `${when} to see the Moon`, detail };
+  const detail = clearSky(clouds);
+  if (verdict.outlook === 'down') return { headline: 'Probably too cloudy', detail };
+  if (verdict.because === 'clouds') return { headline: 'Clouds may hide the Moon', detail };
+  if (day) return { headline: 'Visible but pale in daylight', detail };
+  return { headline: `${time} to see the Moon`, detail };
 }

@@ -1,6 +1,7 @@
 import { ArrowFatDownIcon } from '@phosphor-icons/react/dist/csr/ArrowFatDown';
 import { ArrowFatRightIcon } from '@phosphor-icons/react/dist/csr/ArrowFatRight';
 import { ArrowFatUpIcon } from '@phosphor-icons/react/dist/csr/ArrowFatUp';
+import { ArrowUpIcon } from '@phosphor-icons/react/dist/csr/ArrowUp';
 import { CalendarCheckIcon } from '@phosphor-icons/react/dist/csr/CalendarCheck';
 import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown';
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft';
@@ -40,6 +41,7 @@ export const IconMinus = () => <MinusIcon {...ACTION} />;
 export const IconLocate = () => <GpsFixIcon {...ACTION} />;
 export const IconMoon = () => <MoonIcon {...ACTION} />;
 export const IconCompass = () => <CompassIcon {...ACTION} />;
+export const IconPointer = () => <ArrowUpIcon {...ACTION} size={16} />;
 export const IconChevronDown = () => <CaretDownIcon {...ACTION} />;
 export const IconChevronLeft = () => <CaretLeftIcon {...ACTION} />;
 export const IconChevronRight = () => <CaretRightIcon {...ACTION} />;

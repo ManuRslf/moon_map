@@ -3,13 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppStore } from '../../app/store';
 import type { DaySummit } from '../../core/alps/types';
 import { formatClock, formatElevation } from '../shared/format';
+import { IconPointer } from '../shared/icons';
 import { useTimeZone } from '../shared/useTimeZone';
 import styles from './AlpsArrow.module.css';
 import { freeRect, type Rect } from './freeRect';
 import { edgeArrow, keepClear, type EdgeArrow, type Obstacle } from './edgeArrow';
 
 /** How far in from the free map's edge the arrow sits. */
-const INSET = 28;
+const INSET = 12;
 /** Room above and below the observer and the summit when the map frames them (the name's height). */
 const FRAME_MARGIN = 72;
 /** Room to their sides: the summit's name is centred on it, up to about 240 px wide. */
@@ -27,10 +28,10 @@ const clamp = (value: number, low: number, high: number) =>
   high < low ? low : Math.min(high, Math.max(low, value));
 
 /**
- * The pill's top-left: its outer end at the arrow point, then kept inside the free map whatever
+ * The arrow's top-left: its outer end at the arrow point, then kept inside the free map whatever
  * its measured size (a narrow phone, a long name).
  */
-function pillAt({ x, y, side, rect }: Placed, width: number, height: number) {
+function arrowAt({ x, y, side, rect }: Placed, width: number, height: number) {
   let cx = x;
   let cy = y;
   if (side === 'left') cx += width / 2;
@@ -75,8 +76,9 @@ function place(map: MapLibreMap, targets: readonly DaySummit[]): Placed | null {
 
 /**
  * Points from the edge of the free map at a summit out of view (the one the Moon is around now,
- * else the day's best), and names it. A tap moves time to the alignment and frames the observer
- * and the summit.
+ * else the day's best). On screen only a thin arrow, the summit's name and the time, like a label of the
+ * map; the height and the doubts are in its accessible name. A tap moves time to the alignment and
+ * frames the observer and the summit.
  */
 export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonly DaySummit[] }) {
   const [placed, setPlaced] = useState<Placed | null>(null);
@@ -108,13 +110,13 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
     };
   }, [map, targets]);
 
-  // Measured before paint, so the pill never shows outside the map.
+  // Measured before paint, so the arrow never shows outside the map.
   useLayoutEffect(() => {
     const element = button.current;
     if (!element || !placed) return;
     const { offsetWidth: width, offsetHeight: height } = element;
     const { left, top } = keepClear(
-      { ...pillAt(placed, width, height), width, height },
+      { ...arrowAt(placed, width, height), width, height },
       obstacles(map),
     );
     element.style.left = `${String(left)}px`;
@@ -125,9 +127,11 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
   const { summit, angleDeg } = placed;
   // To the minute, like every instant the app sets: the label and the jump agree.
   const linesUpAt = new Date(Math.round(summit.approach.time.getTime() / 60_000) * 60_000);
-  const name =
-    `${summit.name}, ${formatElevation(summit.heightM, units)}, ` +
-    `lines up at ${formatClock(linesUpAt, timeZone)}` +
+  const clock = formatClock(linesUpAt, timeZone);
+  // "Mont Blanc / Monte Bianco": one language is enough at the edge of the map.
+  const [shortName] = summit.name.split(' / ');
+  const label =
+    `${summit.name}, ${formatElevation(summit.heightM, units)}, lines up at ${clock}` +
     (summit.visibility === 'borderline' ? ', may be hidden' : '');
 
   const frameIt = () => {
@@ -157,16 +161,20 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
   };
 
   return (
-    <button type="button" ref={button} className={styles.arrow} onClick={frameIt}>
-      <svg
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-        className={styles.icon}
-        style={{ transform: `rotate(${String(angleDeg)}deg)` }}
-      >
-        <path d="M8 2 L13 9 H9.5 V14 H6.5 V9 H3 Z" />
-      </svg>
-      <span className={styles.text}>{name}</span>
+    <button
+      type="button"
+      ref={button}
+      className={styles.arrow}
+      data-points={angleDeg < 180 ? 'right' : 'left'}
+      aria-label={label}
+      title={label}
+      onClick={frameIt}
+    >
+      <span className={styles.icon} style={{ transform: `rotate(${String(angleDeg)}deg)` }}>
+        <IconPointer />
+      </span>
+      <span className={styles.name}>{shortName}</span>
+      <span className={styles.time}>{clock}</span>
     </button>
   );
 }
