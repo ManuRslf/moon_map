@@ -4,8 +4,10 @@ test('shows the Moon position matching JPL Horizons for a shared Paris link', as
   // Horizons (airless): azimuth 128.551°, elevation 60.596°.
   await page.goto(`/?${PARIS}&t=2026-12-23T22:00:00Z&refr=0`);
   await expect(placeName(page)).toHaveText('Paris');
-  await expect(page.getByTestId('moon-glance')).toContainText('+60.6°');
-  await expect(page.getByTestId('moon-glance')).toContainText('128.6° SE');
+  // In words at a glance, in numbers with the details.
+  await expect(page.getByTestId('moon-glance')).toHaveText(
+    'In the south-eastHigh in the skyFull moon',
+  );
   await showMore(page);
   await expect(page.getByTestId('azimuth')).toContainText('128.6°');
   await expect(page.getByTestId('altitude')).toHaveText('+60.6°');

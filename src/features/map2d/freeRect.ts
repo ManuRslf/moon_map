@@ -7,16 +7,17 @@ export interface Rect {
   bottom: number;
 }
 
-/**
- * The map the panels and the credit line leave free (canvas pixels). The credit line is two
- * lines on a desktop and, until the map first moves, six on a phone.
- */
+/** The map's credits (MapCredits), at the bottom of its free part. */
+export const creditsElement = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>('[data-map-credits]');
+
+/** The map the panels and the credits leave free (canvas pixels). */
 export function freeRect(map: MapLibreMap): Rect {
   const canvas = map.getCanvas();
   const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding();
-  const credits = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
+  const credits = creditsElement()?.getBoundingClientRect();
   const creditsTop =
-    credits instanceof HTMLElement && credits.offsetHeight > 0 ? credits.offsetTop : Infinity;
+    credits && credits.height > 0 ? credits.top - canvas.getBoundingClientRect().top : Infinity;
   return {
     left,
     top,

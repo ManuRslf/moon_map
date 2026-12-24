@@ -125,11 +125,18 @@ export function summitsAround<T extends SeenSummit>(
   );
 }
 
-/** The day's best alignment: the heaviest summit, ties to the highest; none above 0 → null. */
-export function bestAlignment(summits: readonly DaySummit[]): DaySummit | null {
+const HALF_MINUTE_MS = 30_000;
+
+/**
+ * The day's best alignment: the heaviest summit, ties to the highest; none above 0 → null. With
+ * `from`, only among those still to come: an alignment lasts until the end of its minute, the
+ * precision its time is shown with.
+ */
+export function bestAlignment(summits: readonly DaySummit[], from?: Date): DaySummit | null {
+  const earliest = from ? from.getTime() - HALF_MINUTE_MS : -Infinity;
   let best: DaySummit | null = null;
   for (const summit of summits) {
-    if (summit.weight <= 0) continue;
+    if (summit.weight <= 0 || summit.approach.time.getTime() < earliest) continue;
     if (
       !best ||
       summit.weight > best.weight ||

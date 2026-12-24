@@ -18,17 +18,17 @@ const bestOf = memoizeLast(bestAlignment);
 
 /**
  * The Alps alignments at the current instant: the day's summits, those the Moon is around now
- * (nearest first) and the day's best. Empty unless the alignments are ready.
+ * (nearest first) and the best still to come that day. Empty unless the alignments are ready.
  */
 export function useAlpsNow() {
   const alps = useAppStore((s) => s.alps);
   const aroundDeg = useAppStore((s) => CLOSENESS_DEG[s.alpsCloseness]);
-  const { position } = useMoonSky();
+  const { instant, position } = useMoonSky();
   const summits = alps.status === 'ready' ? alps.summits : NONE;
   return {
     status: alps.status,
     summits,
     around: aroundOf(position, summits, aroundDeg),
-    best: bestOf(summits),
+    best: bestOf(summits, instant),
   };
 }

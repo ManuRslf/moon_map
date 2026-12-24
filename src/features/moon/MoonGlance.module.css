@@ -6,23 +6,24 @@
 
 .disk {
   flex: none;
-  width: 2.5rem;
+  width: 2.75rem;
 }
 
 .text {
-  display: grid;
   min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.text p {
   margin: 0;
 }
 
-.position {
+.text .where {
   font-size: var(--text-lg);
   font-weight: 600;
   line-height: 1.3;
-  white-space: nowrap;
 }
 
-.lit {
+.phase {
   color: var(--regolith);
-  font-size: var(--text-sm);
 }

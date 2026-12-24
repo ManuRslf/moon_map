@@ -10,6 +10,7 @@ import { useMoonSky } from '../shared/moonSky';
 import { cachedTrackAround } from '../shared/moonTrack';
 import { MapMarker } from './MapMarker';
 import styles from './MoonHandle.module.css';
+import { slideLabel } from './slideLabel';
 
 const MINUTE_MS = 60_000;
 /** Minutes each key moves time by. */
@@ -26,18 +27,12 @@ const DEAD_ZONE = 16;
 
 /** Half the handle and the gap to its label (MoonHandle.module.css), px. */
 const LABEL_OFFSET = 32 + 10;
-/** Kept free beside the label: the screen's edge on the left, the map's buttons on the right. */
-const LABEL_LEFT = 8;
-const LABEL_RIGHT = 60;
 
 /** Keeps the label on the map: slid sideways near its edges, below the Moon near its top. */
 function placeLabel(map: MapLibreMap, at: GeoPoint, label: HTMLElement) {
-  const { x, y } = map.project([at.longitude, at.latitude]);
-  const half = label.offsetWidth / 2;
-  const right = map.getCanvas().clientWidth - LABEL_RIGHT - half;
-  const centre = Math.max(LABEL_LEFT + half, Math.min(right, x));
+  const { y } = map.project([at.longitude, at.latitude]);
   const below = y - LABEL_OFFSET - label.offsetHeight < (map.getPadding().top ?? 0);
-  label.style.setProperty('--shift', `${centre - x}px`);
+  slideLabel(map, at, label);
   label.toggleAttribute('data-below', below);
 }
 

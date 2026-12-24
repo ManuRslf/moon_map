@@ -1,6 +1,7 @@
 import {
   boxOf,
   centreOf,
+  credits,
   expect,
   mapRegion,
   markerOffsetFromCentre,
@@ -25,7 +26,8 @@ test('the verdict says when to look instead, and goes there', async ({ page }) =
   await page.goto(PARIS_NOON);
   const verdict = page.getByTestId('verdict');
   await expect(verdict).toContainText('The Moon is not up');
-  await page.getByRole('button', { name: 'Try Wed 23 Dec, 18:00' }).click();
+  await expect(verdict).toContainText('Next good time');
+  await page.getByRole('button', { name: 'Next good time Wed 23 Dec, 18:00' }).click();
   await expect(page).toHaveURL(/t=2026-12-23T17%3A00%3A00Z/);
   await expect(verdict).toContainText('Great time to see the Moon');
   await expect(verdict).toContainText('100% chance of clear sky');
@@ -40,9 +42,7 @@ test('the page lands simple; "Show more" grows the card, and a visit starts simp
   await expect(pill(page, 'Place')).toHaveAttribute('aria-expanded', 'false');
   await expect(pill(page, 'Time')).toHaveAttribute('aria-expanded', 'false');
   const glance = page.getByTestId('moon-glance');
-  await expect(glance).toContainText('−13.9°');
-  await expect(glance).toContainText('357.5° N');
-  await expect(glance).toContainText(/\d+\.\d% lit, /);
+  await expect(glance).toHaveText('Below the horizonFull moon');
   await expect(page.getByTestId('altitude')).toHaveCount(0);
 
   await showMore(page);
@@ -77,14 +77,14 @@ test('Escape closes a panel and focus returns to its pill; one panel at a time',
   await openPill(page, 'Place');
   const time = await openPill(page, 'Time');
   await expect(place).toBeHidden();
-  await expect(time.getByLabel('Date', { exact: true })).toBeFocused();
+  await expect(time.getByRole('slider', { name: 'Time on the timeline' })).toBeFocused();
   await expect(pill(page, 'Place')).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('Escape');
   await expect(pill(page, 'Time')).toBeFocused();
 
   // From the keyboard, too: Enter on the pill opens the panel at its first field.
   await page.keyboard.press('Enter');
-  await expect(time.getByLabel('Date', { exact: true })).toBeFocused();
+  await expect(time.getByRole('slider', { name: 'Time on the timeline' })).toBeFocused();
 });
 
 test('from the skip link, Tab reaches the pills before the map', async ({ page }) => {
@@ -162,9 +162,7 @@ test('technical terms explain themselves on hover and on keyboard focus', async 
   await expect(tip).toBeHidden();
 });
 
-test('details wait in drawers; credits are in Settings › About and on the map', async ({
-  page,
-}) => {
+test('details wait in drawers; every credit is in Settings › About', async ({ page }) => {
   await page.goto(PARIS_NOON);
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveCount(0);
   await openPill(page, 'Place');
@@ -174,9 +172,7 @@ test('details wait in drawers; credits are in Settings › About and on the map'
   const settings = await openSettings(page);
   await openDrawer(page, 'About');
   await expect(settings.getByRole('link', { name: 'Open-Meteo.com' })).toHaveCount(2);
-  // The map's own credit line stays on the map (the test style has no sources to credit).
-  await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('MapLibre');
-  await expect(page.locator('.maplibregl-ctrl-attrib')).toBeInViewport();
+  await expect(credits(page)).toBeInViewport();
 });
 
 test.describe('on a phone', () => {
@@ -245,6 +241,49 @@ test.describe('on a phone', () => {
   });
 });
 
+test.describe('on a phone, the verdict at a glance', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const arrow = (page: Page) => moreInfo(page).locator('[data-outlook]');
+
+  test('More info carries the verdict’s arrow, or none when the verdict is off', async ({
+    page,
+  }) => {
+    await page.goto(PARIS_NOON);
+    await expect(arrow(page)).toHaveAttribute('data-outlook', 'down');
+    await expect(moreInfo(page)).toHaveAccessibleName('More info The Moon is not up');
+    await page.goto(`/?${PARIS}&t=2026-12-23T20:00:00Z`);
+    await expect(arrow(page)).toHaveAttribute('data-outlook', 'up');
+    await expect(moreInfo(page)).toHaveAccessibleName('More info Great time to see the Moon');
+
+    await openSettings(page);
+    await page.getByRole('switch', { name: 'Viewing verdict' }).uncheck();
+    await page.keyboard.press('Escape');
+    await expect(moreInfo(page)).toHaveAccessibleName('More info');
+    await expect(arrow(page)).toHaveCount(0);
+  });
+});
+
+for (const [name, width, height] of [
+  ['upright', 390, 844],
+  ['small and upright', 320, 568],
+  ['sideways', 844, 390],
+  ['small and sideways', 667, 375],
+] as const) {
+  test.describe(`on a phone, ${name}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test('the time slider is in view as soon as Time opens', async ({ page }) => {
+      await page.goto(PARIS_NOON);
+      await pill(page, 'Time').tap();
+      const slider = pillPanel(page, 'Time').getByRole('slider', { name: 'Time on the timeline' });
+      await expect(slider).toBeInViewport({ ratio: 1 });
+      await expect(pillPanel(page, 'Time').getByTestId('timeline-window')).toBeInViewport({
+        ratio: 1,
+      });
+    });
+  });
+}
+
 test.describe('on a phone held sideways', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const observer = (page: Page) => mapRegion(page).getByRole('img', { name: 'Observer' });
@@ -281,7 +320,7 @@ test.describe('on an iPad', () => {
     await pill(page, 'Time').tap();
     const time = pillPanel(page, 'Time');
     await expect(time).toBeVisible();
-    await expect(time.getByLabel('Date', { exact: true })).not.toBeFocused();
+    await expect(time.getByRole('slider', { name: 'Time on the timeline' })).not.toBeFocused();
 
     await pill(page, 'Place').tap();
     const place = pillPanel(page, 'Place');

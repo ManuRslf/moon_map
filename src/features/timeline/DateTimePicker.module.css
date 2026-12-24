@@ -2,13 +2,6 @@
   composes: group from '../shared/controls.module.css';
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-}
-
 .heading {
   composes: groupTitle from '../shared/controls.module.css';
 }

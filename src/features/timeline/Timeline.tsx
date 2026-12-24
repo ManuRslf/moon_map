@@ -11,7 +11,7 @@ import {
 import { localDayBounds } from '../../core/time/zone';
 import controls from '../shared/controls.module.css';
 import { formatClock, formatShortDate, formatWeekdayDay } from '../shared/format';
-import { IconChevronLeft, IconChevronRight, IconNow } from '../shared/icons';
+import { IconChevronLeft, IconChevronRight } from '../shared/icons';
 import { memoizeLast } from '../shared/memoizeLast';
 import { useMoonSky } from '../shared/moonSky';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from '../shared/moonTrack';
@@ -149,24 +149,6 @@ export function Timeline() {
   return (
     <>
       <div className={styles.toolbar}>
-        <fieldset className={styles.spans}>
-          <legend className="visually-hidden">Time span</legend>
-          <div className={controls.segments}>
-            {(Object.keys(SPANS) as TimeSpan[]).map((value) => (
-              <label key={value} className={controls.segment}>
-                <input
-                  type="radio"
-                  name="timeline-span"
-                  value={value}
-                  checked={span === value}
-                  aria-label={SPANS[value].label}
-                  onChange={() => setSpan(value)}
-                />
-                {SPANS[value].short}
-              </label>
-            ))}
-          </div>
-        </fieldset>
         <p className={styles.window} data-testid="timeline-window">
           {windowLabel(span, start, end, timeZone)}
         </p>
@@ -177,9 +159,13 @@ export function Timeline() {
           >
             <IconChevronLeft />
           </IconButton>
-          <IconButton label="Now" onClick={() => useAppStore.getState().setInstantToNow()}>
-            <IconNow />
-          </IconButton>
+          <button
+            type="button"
+            className={controls.primary}
+            onClick={() => useAppStore.getState().setInstantToNow()}
+          >
+            Now
+          </button>
           <IconButton
             label={`Next ${option.label.toLowerCase()}`}
             onClick={() => setInstant(adjacentWindowInstant(instant, span, 1, timeZone))}
@@ -209,15 +195,35 @@ export function Timeline() {
           />
         ) : null}
       </div>
-      <TimeSlider
-        gutter={gutter}
-        startMs={startMs}
-        endMs={endMs}
-        stepMinutes={option.sliderMinutes}
-        instant={instant}
-        timeZone={timeZone}
-        altitudeDeg={position.altitudeDeg}
-      />
+      <div className={styles.slider}>
+        <TimeSlider
+          gutter={gutter}
+          startMs={startMs}
+          endMs={endMs}
+          stepMinutes={option.sliderMinutes}
+          instant={instant}
+          timeZone={timeZone}
+          altitudeDeg={position.altitudeDeg}
+        />
+      </div>
+      <fieldset className={styles.spans}>
+        <legend className="visually-hidden">Time span</legend>
+        <div className={controls.segments}>
+          {(Object.keys(SPANS) as TimeSpan[]).map((value) => (
+            <label key={value} className={controls.segment}>
+              <input
+                type="radio"
+                name="timeline-span"
+                value={value}
+                checked={span === value}
+                aria-label={SPANS[value].label}
+                onChange={() => setSpan(value)}
+              />
+              {SPANS[value].short}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <AltitudeTable
         observer={observer}
         startMs={startMs}

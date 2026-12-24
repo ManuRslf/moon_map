@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   directionWord,
+  heightWords,
   formatClouds,
   formatAltitude,
   formatAngularSize,
@@ -109,6 +110,23 @@ describe('formatCoordinates', () => {
     expect(formatCoordinates(48.8566, 2.3522)).toBe('48.8566° N, 2.3522° E');
     expect(formatCoordinates(-33.8688, -151.2093)).toBe('33.8688° S, 151.2093° W');
     expect(formatCoordinates(0, 0)).toBe('0.0000° N, 0.0000° E');
+  });
+});
+
+describe('heightWords', () => {
+  it('says how high in plain words', () => {
+    expect(heightWords(3)).toBe('Just above the horizon');
+    expect(heightWords(17)).toBe('Low in the sky');
+    expect(heightWords(32.6)).toBe('A third of the way up');
+    expect(heightWords(45)).toBe('Halfway up');
+    expect(heightWords(60.6)).toBe('High in the sky');
+    expect(heightWords(82)).toBe('Almost overhead');
+  });
+
+  it('is below the horizon from 0° down, like the rest of the card', () => {
+    expect(heightWords(0)).toBe('Below the horizon');
+    expect(heightWords(-14.9)).toBe('Below the horizon');
+    expect(heightWords(0.1)).toBe('Just above the horizon');
   });
 });
 

@@ -6,10 +6,7 @@
 }
 
 /* A disc in the outlook's colour, faint, under its arrow. */
-.arrow {
-  display: grid;
-  flex: none;
-  place-items: center;
+.arrow > span {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -19,18 +16,6 @@
 .arrow svg {
   width: 26px;
   height: 26px;
-}
-
-.up {
-  color: var(--good);
-}
-
-.side {
-  color: var(--unsure);
-}
-
-.down {
-  color: var(--poor);
 }
 
 .text {
@@ -59,11 +44,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-1);
+  column-gap: var(--space-half);
 }
 
-.try {
+/* A little less room than a button of its own: it reads on from its label. */
+.next {
+  gap: 2px;
   margin-left: -6px;
+}
+
+.next svg {
+  width: 14px;
+  height: 14px;
 }
 
 .info {
@@ -74,6 +66,15 @@
 }
 
 @media (max-width: 767px) {
+  .verdict {
+    gap: 10px;
+  }
+
+  .arrow > span {
+    width: 40px;
+    height: 40px;
+  }
+
   .headline {
     font-size: var(--text-md);
   }

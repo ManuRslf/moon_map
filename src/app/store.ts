@@ -6,13 +6,24 @@ import type { CompassState } from '../features/shared/compassSensor';
 import type { WeatherState } from '../features/weather/weatherEngine';
 import { paddingOf, type MapCover, type Padding } from './mapCover';
 import type { PanelName } from './panels';
-import { parseUrlState, roundObserver, type UrlState } from './urlState';
+import {
+  parsePlace,
+  parseUrlState,
+  roundObserver,
+  serializePlace,
+  type Place,
+  type UrlState,
+} from './urlState';
 
-const DEFAULT_PLACE: Pick<UrlState, 'observer' | 'elevationKnown' | 'placeName'> = {
+/** Shown until the user chooses a place: the Royal Observatory. */
+const DEFAULT_PLACE: Place = {
   observer: { latitude: 51.4779, longitude: -0.0015, elevationM: 46 },
   elevationKnown: true,
-  placeName: 'Royal Observatory Greenwich, London, United Kingdom',
+  placeName: 'Greenwich, London, United Kingdom',
+  placeChosen: false,
 };
+/** The last place the user chose, for their next visit. Never one that came with a link. */
+const PLACE_KEY = 'moon-map:place';
 
 export type ElevationStatus =
   { state: 'idle' } | { state: 'loading' } | { state: 'error'; message: string };
@@ -36,6 +47,12 @@ const ALPS_CLOSENESS_KEY = 'moon-map:alps-closeness';
 /** The clouds on the map (default on). */
 const CLOUDS_KEY = 'moon-map:clouds';
 
+/** What a map click or drag replaced, for "Undo": the place, and what was remembered. */
+interface MovedFrom {
+  place: Place;
+  remembered: string | null;
+}
+
 export interface AppStore extends UrlState {
   /** Messages about things the app corrected (e.g. bad URL params). */
   notices: string[];
@@ -45,6 +62,8 @@ export interface AppStore extends UrlState {
    * on each one, even when it picks the same place again, and never after its own clicks.
    */
   externalMoves: number;
+  /** Set by the map's last move of the observer, until undone, forgotten or moved otherwise. */
+  movedFrom: MovedFrom | null;
   units: Units;
   /** The viewing verdict is shown (a headline over the map; on phones, atop the Moon card). */
   showVerdict: boolean;
@@ -78,6 +97,10 @@ export interface AppStore extends UrlState {
     placeName: string | null,
     options?: { elevationKnown?: boolean; source?: ObserverSource },
   ) => void;
+  /** Puts back the place the map's last move replaced. */
+  undoMove: () => void;
+  /** The offer to undo has run out. */
+  forgetMove: () => void;
   setElevation: (elevationM: number) => void;
   setElevationStatus: (status: ElevationStatus) => void;
   setInstant: (instant: Date) => void;
@@ -105,9 +128,10 @@ function nowToTheMinute(): Date {
   return new Date(ms - (ms % 60_000));
 }
 
-/** Initial state from the current URL (falls back to Greenwich, now, refraction on). */
+/** Initial state from the current URL (else the last place chosen or Greenwich, now, refraction on). */
 function initialStateFromUrl(search: string): { state: UrlState; notices: string[] } {
-  const defaults: UrlState = { ...DEFAULT_PLACE, instant: nowToTheMinute(), refraction: true };
+  const place = readStored(PLACE_KEY, parsePlace) ?? DEFAULT_PLACE;
+  const defaults: UrlState = { ...place, instant: nowToTheMinute(), refraction: true };
   const { state, invalid } = parseUrlState(search, defaults);
   const notices = invalid.length
     ? [`Some link parameters were not usable and were replaced by defaults: ${invalid.join(', ')}.`]
@@ -126,9 +150,11 @@ function readStored<T>(key: string, parse: (raw: string | null) => T): T {
   }
 }
 
-function writeStored(key: string, value: string) {
+/** Null forgets it. */
+function writeStored(key: string, value: string | null) {
   try {
-    localStorage.setItem(key, value);
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
   } catch {
     // not persisted: the choice still applies for this visit
   }
@@ -138,11 +164,19 @@ const parseUnits = (raw: string | null): Units => (raw === 'imperial' ? 'imperia
 const parseOn = (raw: string | null): boolean => raw !== 'off';
 const storeOn = (key: string, on: boolean) => writeStored(key, on ? 'on' : 'off');
 
-export const useAppStore = create<AppStore>()((set) => ({
+const placeOf = ({ observer, elevationKnown, placeName, placeChosen }: Place): Place => ({
+  observer,
+  elevationKnown,
+  placeName,
+  placeChosen,
+});
+
+export const useAppStore = create<AppStore>()((set, get) => ({
   ...initial.state,
   notices: initial.notices,
   elevationStatus: { state: 'idle' },
   externalMoves: 0,
+  movedFrom: null,
   units: readStored(UNITS_KEY, parseUnits),
   showVerdict: readStored(VERDICT_KEY, parseOn),
   moonlight: readStored(MOONLIGHT_KEY, parseOn),
@@ -156,20 +190,46 @@ export const useAppStore = create<AppStore>()((set) => ({
   moonInfoOpen: false,
   compass: { status: 'off' },
   mapCovers: {},
-  setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) =>
-    set((s) => ({
+  setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) => {
+    const before = get();
+    const byMap = source === 'map';
+    const movedFrom = byMap
+      ? { place: placeOf(before), remembered: readStored(PLACE_KEY, (raw) => raw) }
+      : null;
+    const place: Place = {
       observer: roundObserver(observer),
       elevationKnown,
-      externalMoves: source === 'map' ? s.externalMoves : s.externalMoves + 1,
       placeName,
+      placeChosen: true,
+    };
+    writeStored(PLACE_KEY, serializePlace(place));
+    set({
+      ...place,
+      movedFrom,
+      externalMoves: byMap ? before.externalMoves : before.externalMoves + 1,
       elevationStatus: { state: 'idle' },
-    })),
-  setElevation: (elevationM) =>
-    set((s) => ({
-      observer: roundObserver({ ...s.observer, elevationM }),
+    });
+  },
+  undoMove: () => {
+    const { movedFrom } = get();
+    if (!movedFrom) return;
+    writeStored(PLACE_KEY, movedFrom.remembered);
+    set({ ...movedFrom.place, movedFrom: null, elevationStatus: { state: 'idle' } });
+  },
+  forgetMove: () => set({ movedFrom: null }),
+  setElevation: (elevationM) => {
+    const before = placeOf(get());
+    const place: Place = {
+      ...before,
+      observer: roundObserver({ ...before.observer, elevationM }),
       elevationKnown: true,
-      elevationStatus: { state: 'idle' },
-    })),
+    };
+    // The height of the remembered place is remembered with it; that of a link's place is not.
+    if (readStored(PLACE_KEY, (raw) => raw) === serializePlace(before)) {
+      writeStored(PLACE_KEY, serializePlace(place));
+    }
+    set({ ...place, elevationStatus: { state: 'idle' } });
+  },
   setElevationStatus: (elevationStatus) => set({ elevationStatus }),
   setInstant: (instant) => set({ instant }),
   setInstantToNow: () => set({ instant: nowToTheMinute() }),

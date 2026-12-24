@@ -60,14 +60,24 @@
   text-overflow: ellipsis;
 }
 
+/* The first visit: an action to take, not a place. */
+.invite {
+  color: var(--earthshine-strong);
+}
+
 .caret {
   color: var(--regolith);
 }
 
-/* A narrow bar leaves out the weekday: the place name needs the room more. */
+/* A narrow bar leaves out the weekday and the carets: the place name needs the room more. */
 @container bar (max-width: 22rem) {
-  .weekday {
+  .weekday,
+  .pill .caret {
     display: none;
+  }
+
+  .pill {
+    padding-inline: 10px;
   }
 }
 

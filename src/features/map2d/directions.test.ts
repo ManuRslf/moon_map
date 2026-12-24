@@ -1,35 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import type { MoonEvent } from '../../core/astro/moonEvents';
-import type { MoonSky } from '../shared/moonSkyAt';
 import { PARIS, skyAt, TROMSO } from '../shared/testing/skyAt';
-import { directions } from './directions';
+import { directions, southIsFreer } from './directions';
 
 describe('directions', () => {
-  // Paris, 23 Dec 2026: Moonset 08:26, Moonrise 15:56 CET (Horizons: 08:27 / 15:57).
+  // Paris, 23 Dec 2026, 21:00 CET: that day's set (08:26) and rise (15:56) are behind; the next
+  // ones are on the 24th (Horizons: 09:29 and 17:14 CET).
   const evening = skyAt(PARIS, '2026-12-23T20:00:00Z', 'Europe/Paris');
 
-  it('Paris: the Moon now, then each rise and set, labelled in local time', () => {
+  it('Paris: the Moon now, then the next rise and set, with the weekday when it is another day', () => {
     const list = directions(evening);
     expect(list.map((d) => [d.kind, d.label])).toEqual([
       ['moon', expect.stringMatching(/^Moon \d+\.\d° [NESW]{1,3}$/) as unknown],
-      ['set', 'Moonset 08:26'],
-      ['rise', 'Moonrise 15:56'],
+      ['set', 'Moonset Thu 09:29'],
+      ['rise', 'Moonrise Thu 17:14'],
     ]);
     expect(list[0]?.aboveHorizon).toBe(true);
     expect(list[0]?.azimuthDeg).toBe(evening.position.azimuthDeg);
-    const [set, rise] = evening.day.events.filter((e) => e.kind !== 'transit');
-    expect(list[1]?.azimuthDeg).toBe(set?.azimuthDeg);
-    expect(list[2]?.azimuthDeg).toBe(rise?.azimuthDeg);
+    expect(list.slice(1).map((d) => d.azimuthDeg)).toEqual(evening.next.map((e) => e.azimuthDeg));
+  });
+
+  it('leaves the weekday out for one later the same day', () => {
+    const noon = directions(skyAt(PARIS, '2026-12-23T11:00:00Z', 'Europe/Paris'));
+    expect(noon.map((d) => d.label).slice(1)).toEqual(['Moonrise 15:56', 'Moonset Thu 09:29']);
   });
 
   it('labels use the sky’s time zone', () => {
     const labels = directions({ ...evening, timeZone: 'UTC' }).map((d) => d.label);
-    expect(labels.slice(1)).toEqual(['Moonset 07:26', 'Moonrise 14:56']);
+    expect(labels.slice(1)).toEqual(['Moonset Thu 08:29', 'Moonrise Thu 16:14']);
   });
 
-  it('Tromsø with the Moon up all day: the Moon only', () => {
+  it('Tromsø with the Moon up for days: the Moon only', () => {
     const sky = skyAt(TROMSO, '2027-01-19T12:00:00Z', 'Europe/Oslo');
-    expect(sky.day.status).toBe('up-all-day');
+    expect(sky.next).toEqual([]);
     expect(directions(sky).map((d) => d.kind)).toEqual(['moon']);
   });
 
@@ -38,31 +40,15 @@ describe('directions', () => {
     expect(noon.position.altitudeDeg).toBeLessThan(0);
     expect(directions(noon)[0]?.aboveHorizon).toBe(false);
   });
+});
 
-  it('lists every rise and set of the day, never a transit', () => {
-    const event = (kind: MoonEvent['kind'], iso: string, azimuthDeg: number): MoonEvent => ({
-      kind,
-      time: new Date(iso),
-      azimuthDeg,
-      altitudeDeg: kind === 'transit' ? 40 : -0.2,
-    });
-    const sky: MoonSky = {
-      ...evening,
-      day: {
-        status: 'normal',
-        events: [
-          event('rise', '2026-12-23T00:10:00Z', 60),
-          event('transit', '2026-12-23T06:00:00Z', 180),
-          event('set', '2026-12-23T12:00:00Z', 300),
-          event('rise', '2026-12-23T22:50:00Z', 62),
-        ],
-      },
-    };
-    expect(directions(sky).map((d) => [d.kind, d.label])).toEqual([
-      ['moon', expect.any(String) as unknown],
-      ['rise', 'Moonrise 01:10'],
-      ['set', 'Moonset 13:00'],
-      ['rise', 'Moonrise 23:50'],
-    ]);
+describe('southIsFreer', () => {
+  it.each([
+    ['a winter Moon rises and sets in the north', [105, 62, 298], true],
+    ['a summer Moon rises and sets in the south', [170, 128, 232], false],
+    ['a line just across north', [359, 90], true],
+    ['no line at all', [], false],
+  ])('%s', (_, azimuths, expected) => {
+    expect(southIsFreer(azimuths)).toBe(expected);
   });
 });

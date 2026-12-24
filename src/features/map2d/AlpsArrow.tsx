@@ -6,7 +6,7 @@ import { formatClock, formatElevation } from '../shared/format';
 import { IconPointer } from '../shared/icons';
 import { useTimeZone } from '../shared/useTimeZone';
 import styles from './AlpsArrow.module.css';
-import { freeRect, type Rect } from './freeRect';
+import { creditsElement, freeRect, type Rect } from './freeRect';
 import { edgeArrow, keepClear, type EdgeArrow, type Obstacle } from './edgeArrow';
 
 /** How far in from the free map's edge the arrow sits. */
@@ -98,10 +98,10 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
     schedule();
     map.on('move', schedule);
     map.on('resize', schedule);
-    // The credit line grows and shrinks on its own (its "i" button): keep clear of it.
+    // The credits grow and shrink on their own (their "i" button): keep clear of them.
     const credits = new ResizeObserver(schedule);
-    const line = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
-    if (line) credits.observe(line);
+    const element = creditsElement();
+    if (element) credits.observe(element);
     return () => {
       map.off('move', schedule);
       map.off('resize', schedule);

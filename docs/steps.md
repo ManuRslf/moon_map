@@ -83,6 +83,14 @@ went online. Cesium's free plan would have covered about 1,300 openings a month 
 together, too few for a public site, and in a city the view was often just the nearest wall. The
 useful part, whether a hill hides the Moon, belongs to photo planning.
 
+## 13. Easier every day (24 December)
+
+A look at the site through the eyes of someone who opens it for the first time, or for the tenth, gave
+a list of ten things that got in the way. All ten are fixed: it remembers your place, a stray tap on
+the map can be undone, the times shown are the next ones, the Moon card speaks in words before numbers,
+the credits no longer hide the map, and there is a Share button. On a phone, the answer is on the map
+before you open anything. [Screenshots](screenshots/everyday/)
+
 ## Next
 
 Photo planning: when will the Moon stand behind a landmark, or clear the ridge?

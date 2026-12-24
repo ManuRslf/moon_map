@@ -2,10 +2,10 @@ import { boxOf, expect, pill, placeName, test } from './support';
 
 test('replaces unusable link parameters and says so', async ({ page }) => {
   await page.goto('/?lat=999&lon=2&t=garbage');
-  await expect(page.getByRole('status')).toContainText(
+  await expect(page.getByRole('status').filter({ hasText: 'not usable' })).toContainText(
     'Some link parameters were not usable and were replaced by defaults: lat, t.',
   );
-  await expect(placeName(page)).toContainText('Greenwich');
+  await expect(placeName(page)).toHaveText('Pick a place');
 });
 
 test.describe('on a phone', () => {
@@ -21,12 +21,12 @@ test.describe('on a phone', () => {
     await expect(notice).toHaveCount(0);
   });
 
-  test('the long default place fits: the pills and the gear in a row, no sideways scroll', async ({
+  test('a long place name fits: the pills and the gear in a row, no sideways scroll', async ({
     page,
   }) => {
-    // The default place: Royal Observatory Greenwich, London…
-    await page.goto('/');
-    await expect(placeName(page)).toContainText('Greenwich');
+    const name = 'Saint-Germain-en-Laye, Île-de-France Region, France';
+    await page.goto(`/?lat=48.8989&lon=2.0938&elev=80&place=${encodeURIComponent(name)}`);
+    await expect(placeName(page)).toHaveText(name);
     const [place, time, gear] = await Promise.all([
       boxOf(pill(page, 'Place')),
       boxOf(pill(page, 'Time')),

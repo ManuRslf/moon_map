@@ -6,7 +6,8 @@ changed the look of earlier ones, so older screenshots show older versions. Link
 
 ## Demo (M1)
 
-1. Open the app. It starts at the Royal Observatory Greenwich at the current time.
+1. Open the app. A first visit starts at Greenwich, at the current time, and invites you to pick a
+   place; later visits start at the last place you chose.
 2. **Find a place**: type "Paris" and press _Search_. Searches run only on submit: one request per
    search. Pick a result. The elevation is then
    looked up automatically.
@@ -122,8 +123,8 @@ Screenshots at 1440×900, 1024×768 and 390×844:
    `/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T20:00:00Z&refr=1`.
 2. **Viewing verdict** (top panel): "Great time to see the Moon", with the chance of a clear sky under it.
    It uses the Moon's altitude and phase and whether the Sun is up (and, since M4, the clouds). Set the
-   time to 12:00: "The Moon is not up". The date with a calendar icon jumps to the next good
-   time in the next 30 days.
+   time to 12:00: "The Moon is not up". **Next good time** jumps to the first one in the
+   next 30 days.
 3. **Panels**: Viewing verdict, Moon, Location and Time. Each header opens and closes its panel
    and shows a one-line summary while closed. The **Panels** switches in the settings do the same.
    Verdict and Moon start open; the choice is remembered on this device.
@@ -227,8 +228,8 @@ Settings): [docs/screenshots/alps/](screenshots/alps/).
    when the Moon is lower than the summit by more than half its width: it is behind the mountain.
    A rising or setting Moon that passes just below a summit still counts from the moment it is
    level beside it.
-4. **Zoomed in, a small arrow** at the map's edge points to that summit (or to the day's best one),
-   with its name and the time they line up: "Mont Blanc 05:50 ↘". Hover it for the height. A tap
+4. **Zoomed in, a small arrow** at the map's edge points to that summit (or to the best one still to
+   come today), with its name and the time they line up: "Mont Blanc 05:50 ↘". Hover it for the height. A tap
    moves time to that minute and frames you and the summit.
 5. **Settings › Map**: "Alps alignments" on or off (remembered), and **How close**: Close 1°
    (Moon touching the summit), Around 3° (the default), Nearby 6° (Moon in the same view). The
@@ -260,7 +261,7 @@ date in the next two weeks.
      daylight, or the clouds aren't known;
    - **red, down**: the Moon is badly placed, or fewer than 30% of the runs are clear.
 
-   The date with a calendar icon is the next good time under the same rules. Beyond the forecast it
+   **Next good time** follows the same rules; tap it to go there. Beyond the forecast it
    says "Clouds not known yet".
 
 2. **Clouds on the map**: as much cloud as forecast, for the hour shown, drawn under the place
@@ -272,7 +273,7 @@ date in the next two weeks.
    the model and when its runs started.
 4. **The timeline** shows the same range as a grey band behind the Moon's curve, and the table has
    a Clouds column.
-5. **Move the Moon**: press the moon button on the right of the map, then drag the Moon round the
+5. **Move the Moon**: press the hand on the right of the map, then drag the Moon round the
    place. Time follows it, day after day if you keep turning. In the tropics there are directions the
    Moon never takes: there it stays where it is. With the keyboard: arrows step 10
    minutes, Page Up/Down an hour.
@@ -302,7 +303,7 @@ Screenshots, upright and sideways: [docs/screenshots/phone/](screenshots/phone/)
    the map, the place, the time, the gear and the map buttons show.
 2. Tap **More info** at the bottom right: the Moon card opens with the verdict on top. Upright it
    rises from the bottom; sideways it opens on the left, with the map beside it.
-3. The cross next to **Show more** hides it again. Every visit starts with it hidden.
+3. The cross beside **Share** hides it again. Every visit starts with it hidden.
 
 ## Demo (M5: the phone's compass)
 
@@ -315,3 +316,24 @@ Screenshot: [docs/screenshots/M5/](screenshots/M5/).
    the Moon", when the Moon is inside it.
 4. Tap the button again to turn it off. A device without a compass says so; computers without a
    touch screen don't show the button.
+
+## Demo (easier every day)
+
+Screenshots (desktop, phone upright and sideways): [docs/screenshots/everyday/](screenshots/everyday/).
+
+1. **Your place is remembered.** The first visit shows "Pick a place" at the top left. Pick one,
+   close the page and open it again: it starts there. A place that came with someone's link is never
+   kept instead of yours.
+2. **Undo a stray tap.** Tap the map: the place moves, with a small **Undo** right beside it for 8
+   seconds (longer while the pointer is on it).
+3. **What comes next.** The map and its key show the next moonset and moonrise, with the weekday when
+   it is another day ("Moonset Fri 09:32"). The summit arrow no longer points at a summit the Moon has
+   already passed today. The whole day is still in **Show more** and on the timeline.
+4. **Words first.** The card says "In the east" and "Halfway up". The numbers are in **Show more**.
+5. **The answer on a phone.** **More info** carries the green, amber or red arrow, so you know before
+   you open it.
+6. **Share.** On a phone it opens the phone's own share sheet; on a computer it copies the link.
+7. **The time slider** is the first thing in the time panel, in view without scrolling, on small
+   phones and sideways too. **Now** sits between the arrows.
+8. **Credits.** OpenFreeMap, OpenMapTiles, OpenStreetMap and Open-Meteo stay named on the map, in
+   small text. The "i" beside them opens the rest, and moving the map closes it.

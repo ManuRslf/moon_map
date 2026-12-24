@@ -103,7 +103,7 @@ function CloudKey() {
   );
 }
 
-/** The key ("Moonset 08:26") and the rest of the sentence (", 314.4° NW"). */
+/** The key ("Moonset Thu 09:29") and the rest of the sentence (", 314.4° NW"). */
 function describe({ kind, aboveHorizon, azimuthDeg, label }: Direction): [string, string] {
   const bearing = formatBearing(azimuthDeg);
   if (kind !== 'moon') return [label, `, ${bearing}`];
@@ -113,7 +113,7 @@ function describe({ kind, aboveHorizon, azimuthDeg, label }: Direction): [string
 }
 
 /**
- * What the map's lines mean, with the event times. On screen only the key (the Moon details have
+ * What the map's lines mean, with the times of the next moonrise and moonset. On screen only the key (the Moon details have
  * the numbers); screen readers get every direction in full, for anyone not using the map. Placed
  * by the app (in the Moon card).
  */
@@ -131,7 +131,7 @@ export function MapKey() {
           </li>
         );
       })}
-      {list.length === 1 ? <li className={styles.none}>No moonrise or moonset that day.</li> : null}
+      {list.length === 1 ? <li className={styles.none}>No moonrise or moonset soon</li> : null}
       <CloudKey />
       <AlpsKey />
     </ul>

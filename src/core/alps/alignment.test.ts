@@ -175,6 +175,20 @@ describe('bestAlignment', () => {
     expect(bestAlignment([day(1, 0, 3000)])).toBeNull();
     expect(bestAlignment([])).toBeNull();
   });
+
+  it('leaves out those already past, to the minute', () => {
+    const at = (summit: DaySummit, minutes: number): DaySummit => ({
+      ...summit,
+      approach: { ...summit.approach, time: new Date(T0 + minutes * MINUTE) },
+    });
+    const early = at(day(1, 0.9, 3000), 10);
+    const late = at(day(2, 0.4, 3000), 90);
+    expect(bestAlignment([early, late], new Date(T0))?.id).toBe(1);
+    // The arrow's time is rounded to the minute: at that minute it still counts.
+    expect(bestAlignment([early, late], new Date(T0 + 10.4 * MINUTE))?.id).toBe(1);
+    expect(bestAlignment([early, late], new Date(T0 + 11 * MINUTE))?.id).toBe(2);
+    expect(bestAlignment([early, late], new Date(T0 + 120 * MINUTE))).toBeNull();
+  });
 });
 
 describe('parseCloseness', () => {

@@ -1,37 +1,22 @@
 import { useAppStore } from '../../app/store';
-import { viewingQuality } from '../../core/astro/viewing';
 import { cloudsAt } from '../../core/weather/clouds';
-import { outlookOf, type Outlook } from '../../core/weather/verdict';
+import type { Outlook } from '../../core/weather/verdict';
 import { ComputeBoundary } from '../shared/ComputeBoundary';
 import controls from '../shared/controls.module.css';
 import { formatPillTime } from '../shared/format';
-import { IconDown, IconInfo, IconSide, IconTry, IconUp } from '../shared/icons';
+import { IconChevronRight, IconInfo } from '../shared/icons';
 import { useMoonSky } from '../shared/moonSky';
 import { Term } from '../shared/Tip';
 import { useWeatherNow } from '../shared/useWeatherNow';
-import { cachedNextGoodTime, clearSky, verdictText } from './verdict';
+import { unknownClouds, useVerdict } from './useVerdict';
+import { cachedNextGoodTime, clearSky } from './verdict';
 import styles from './Verdict.module.css';
+import { VerdictArrow } from './VerdictArrow';
 
-/** The arrow says it at a glance; its shape differs as well as its colour. */
-const ARROWS: Record<
-  Outlook,
-  { name: string; icon: typeof IconUp; className: string | undefined }
-> = {
-  up: { name: 'Good', icon: IconUp, className: styles.up },
-  side: { name: 'Uncertain', icon: IconSide, className: styles.side },
-  down: { name: 'Poor', icon: IconDown, className: styles.down },
-};
+const NAMES: Record<Outlook, string> = { up: 'Good', side: 'Uncertain', down: 'Poor' };
 
-/** Why the clouds are unknown at `time`. */
-function unknownClouds({ status, forecast }: ReturnType<typeof useWeatherNow>, time: Date): string {
-  if (status === 'loading') return 'Checking the clouds';
-  if (status === 'failed') return 'Cloud forecast couldn’t load';
-  const [first = 0] = forecast?.hours ?? [];
-  return time.getTime() < first ? 'No cloud forecast for the past' : 'Clouds not known yet';
-}
-
-/** "Wed 23 Dec, 18:00" with a calendar icon: jumps to the next good time. */
-function TryLater() {
+/** "Next good time Wed 23 Dec, 18:00": jumps there. */
+function NextGoodTime() {
   const observer = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
   const refraction = useAppStore((s) => s.refraction);
@@ -45,46 +30,37 @@ function TryLater() {
   const when = `${weekday} ${moment}`;
   const clouds = forecast && cloudsAt(forecast, next.time);
   return (
-    <p className={`${styles.detail} ${styles.later}`}>
-      <button
-        type="button"
-        className={`${controls.button} ${styles.try}`}
-        aria-label={`Try ${when}`}
-        onClick={() => useAppStore.getState().setInstant(next.time)}
-      >
-        <IconTry />
-        {when}
-      </button>
-      <span>{clouds ? clearSky(clouds) : unknownClouds(weather, next.time)}</span>
-    </p>
+    <>
+      <p className={`${styles.detail} ${styles.later}`}>
+        <span aria-hidden="true">Next good time</span>
+        <button
+          type="button"
+          className={`${controls.primary} ${styles.next}`}
+          aria-label={`Next good time ${when}`}
+          onClick={() => useAppStore.getState().setInstant(next.time)}
+        >
+          {when}
+          <IconChevronRight />
+        </button>
+      </p>
+      <p className={styles.detail}>
+        {clouds ? clearSky(clouds) : unknownClouds(weather, next.time)}
+      </p>
+    </>
   );
 }
 
 function VerdictLine() {
-  const { position, illumination, sunAltitudeDeg } = useMoonSky();
-  const weather = useWeatherNow();
-  const { clouds } = weather;
-  const unknown = unknownClouds(
-    weather,
-    useAppStore((s) => s.instant),
-  );
-  const quality = viewingQuality({
-    moonAltitudeDeg: position.altitudeDeg,
-    illuminatedFraction: illumination.illuminatedFraction,
-    sunAltitudeDeg,
-  });
-  const verdict = outlookOf(quality, clouds);
-  const { headline, detail } = verdictText({ quality, verdict, clouds, unknown });
-  const { name, icon: Arrow, className } = ARROWS[verdict.outlook];
+  const { outlook, headline, detail } = useVerdict();
   return (
     <>
-      <span role="img" aria-label={name} className={`${styles.arrow} ${className}`}>
-        <Arrow />
+      <span role="img" aria-label={NAMES[outlook]} className={styles.arrow}>
+        <VerdictArrow outlook={outlook} />
       </span>
       <div className={styles.text} data-testid="verdict">
         <p className={styles.headline}>{headline}</p>
         {detail ? <p className={styles.detail}>{detail}</p> : null}
-        {verdict.outlook === 'down' ? <TryLater /> : null}
+        {outlook === 'down' ? <NextGoodTime /> : null}
       </div>
     </>
   );

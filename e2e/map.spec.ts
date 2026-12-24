@@ -8,13 +8,14 @@ import {
   MAP_STYLE_URL,
   mapRegion,
   markerOffsetFromCentre,
+  openMoonInfo,
   openPill,
   PARIS,
   placeName,
   test,
 } from './support';
 
-/** Paris, 23 Dec 2026 21:00 CET: Moon up in the east; Moonset 08:26, Moonrise 15:56. */
+/** Paris, 23 Dec 2026 21:00 CET: Moon up in the east; it set at 08:26 and rose at 15:56 that day. */
 const PARIS_EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
 
 /** Counts elevation lookups from now on. */
@@ -26,7 +27,7 @@ function countElevationLookups(page: Page): () => number {
   return () => count;
 }
 
-test('shows the observer, the Moon with its phase and the day’s rise/set directions', async ({
+test('shows the observer, the Moon with its phase and where it sets and rises next', async ({
   page,
 }) => {
   await page.goto(PARIS_EVENING);
@@ -34,13 +35,23 @@ test('shows the observer, the Moon with its phase and the day’s rise/set direc
   await expect(map.locator('canvas')).toBeVisible();
   await expect(map.getByRole('img', { name: 'Observer' })).toBeVisible();
   await expect(map.getByRole('img', { name: /^Moon: Moon \d+\.\d° E, .+ lit$/ })).toBeVisible();
-  await expect(map.getByText('Moonset 08:26', { exact: true })).toBeVisible();
-  await expect(map.getByText('Moonrise 15:56', { exact: true })).toBeVisible();
+  await expect(map.getByText('Moonset Thu 09:29', { exact: true })).toBeVisible();
+  await expect(map.getByText('Moonrise Thu 17:14', { exact: true })).toBeVisible();
   // The key sits in the Moon card, beside the map.
   const legend = page.getByRole('list', { name: 'Map legend' });
-  await expect(legend).toContainText('Moonset 08:26, 314.4° NW');
-  await expect(legend).toContainText('Moonrise 15:56, 45.5° NE');
+  await expect(legend).toContainText('Moonset Thu 09:29, 313.1° NW');
+  await expect(legend).toContainText('Moonrise Thu 17:14, 48.1° NE');
   await expect(legend).toContainText(/Moon now, \d+\.\d° E, above the horizon/);
+  // Nothing that is already over.
+  await expect(legend).not.toContainText('08:26');
+  await expect(legend).not.toContainText('15:56');
+});
+
+test('a rise later the same day needs no weekday', async ({ page }) => {
+  await page.goto(`/?${PARIS}&t=2026-12-23T11:00:00Z`);
+  const legend = page.getByRole('list', { name: 'Map legend' });
+  await expect(legend).toContainText('Moonrise 15:56, 45.5° NE');
+  await expect(legend).toContainText('Moonset Thu 09:29');
 });
 
 test('clicking the map moves the observer there and looks up its elevation', async ({ page }) => {
@@ -177,9 +188,31 @@ test('a map that cannot load says so, and the pills and the card still work', as
     mapRegion(page).getByText("The map couldn't be loaded. Everything else works."),
   ).toBeVisible();
   await expect(placeName(page)).toHaveText('Paris');
-  await expect(page.getByTestId('moon-glance')).toContainText('° E');
+  await expect(page.getByTestId('moon-glance')).toContainText('In the east');
   const time = await openPill(page, 'Time');
   await time.getByRole('slider', { name: 'Time on the timeline' }).focus();
   await page.keyboard.press('End');
   await expect(page).toHaveURL(/t=2026-12-23T22%3A59%3A00Z/);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the rise and set labels stay on the screen, clear of the buttons', async ({ page }) => {
+    // Nice: tomorrow's moonrise in the east-north-east, its label close to the right edge.
+    await page.goto('/?lat=43.7102&lon=7.262&elev=10&place=Nice&t=2026-12-25T22:30:00Z');
+    const moonset = mapRegion(page).getByText('Moonset Sat 10:10', { exact: true });
+    const moonrise = mapRegion(page).getByText('Moonrise Sat 20:06', { exact: true });
+    const button = page.getByRole('button', { name: 'Zoom out' });
+    const inPlace = async () => {
+      const [set, rise, zoom] = await Promise.all([moonset, moonrise, button].map(boxOf));
+      if (!set || !rise || !zoom) return false;
+      return set.x >= 0 && rise.x + rise.width <= zoom.x && set.x + set.width <= rise.x;
+    };
+    await expect(moonrise).toBeVisible();
+    await expect.poll(inPlace).toBe(true);
+    // The card pushes the place up, beside the buttons.
+    await openMoonInfo(page);
+    await expect.poll(inPlace).toBe(true);
+  });
 });

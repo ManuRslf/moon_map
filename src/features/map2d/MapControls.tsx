@@ -3,7 +3,7 @@ import { useState, type RefObject } from 'react';
 import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import { CompassButton } from '../shared/CompassButton';
-import { IconLocate, IconMinus, IconMoon, IconNorth, IconPlus } from '../shared/icons';
+import { IconGrab, IconLocate, IconMinus, IconNorth, IconPlus } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { IconButton } from '../shared/Tip';
 import styles from './MapControls.module.css';
@@ -96,7 +96,7 @@ export function MapControls({
           aria-pressed={movingMoon}
           onClick={() => onMoveMoon(!movingMoon)}
         >
-          <IconMoon />
+          <IconGrab />
         </IconButton>
       </div>
       <div className={styles.group}>

@@ -1,21 +1,19 @@
-/* One row when wide; in the narrow time panel the span control takes a row of its own. */
+/* The day shown, and the way to the days around it. */
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) 12px;
+  gap: var(--space-1);
+}
+
+.window {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
 }
 
 .spans {
   composes: group from '../shared/controls.module.css';
-  flex: 1 1 14rem;
-  max-width: 20rem;
-}
-
-.window {
-  flex: 1 1 8rem;
-  margin: 0;
-  font-weight: 600;
 }
 
 .chart {
@@ -33,7 +31,17 @@
   display: flex;
   flex: none;
   gap: var(--space-half);
-  margin-inline-start: auto;
+}
+
+/* A low screen has no room for both: the slider goes above the chart, in view without scrolling. */
+@media (max-height: 620px) {
+  .toolbar {
+    order: -2;
+  }
+
+  .slider {
+    order: -1;
+  }
 }
 
 .table {

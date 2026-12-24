@@ -26,6 +26,40 @@ const STEP_MS = 60_000;
 /** How far back to look for the last rise/set when deciding up-all-day vs down-all-day. */
 const LOOKBACK_DAYS = 30;
 
+function eventAt(
+  observer: Observer,
+  kind: MoonEventKind,
+  time: Date,
+  options: { refraction: boolean },
+): MoonEvent {
+  const { azimuthDeg, altitudeDeg } = moonPosition(observer, time, options);
+  return { kind, time, azimuthDeg, altitudeDeg };
+}
+
+/** How far ahead the next rise and set are looked for: they are at most about 25 hours apart. */
+const AHEAD_DAYS = 2;
+
+/**
+ * The next moonrise and the next moonset from `from` on, soonest first, by the same definition as
+ * `moonEventsBetween`. Without the ones more than two days away: near the poles the Moon can stay
+ * up, or down, for days.
+ */
+export function nextRiseAndSet(
+  observer: Observer,
+  from: Date,
+  options: { refraction: boolean },
+): MoonEvent[] {
+  const obs = toAstroObserver(observer);
+  return ([1, -1] as const)
+    .flatMap((direction) => {
+      const found = SearchRiseSet(Body.Moon, obs, direction, from, AHEAD_DAYS);
+      return found
+        ? [eventAt(observer, direction === 1 ? 'rise' : 'set', found.date, options)]
+        : [];
+    })
+    .sort((a, b) => a.time.getTime() - b.time.getTime());
+}
+
 /**
  * Moon rise / upper transit / set in `[start, end)`. Rise and set use astronomy-engine's
  * definition: upper limb on a sea-level geometric horizon with 34′ standard refraction.
@@ -56,11 +90,7 @@ export function moonEventsBetween(
 
   const events = times
     .sort((a, b) => a.ms - b.ms)
-    .map(({ kind, ms }): MoonEvent => {
-      const time = new Date(ms);
-      const { azimuthDeg, altitudeDeg } = moonPosition(observer, time, options);
-      return { kind, time, azimuthDeg, altitudeDeg };
-    });
+    .map(({ kind, ms }) => eventAt(observer, kind, new Date(ms), options));
 
   let status: MoonDayEvents['status'] = 'normal';
   if (!events.some((e) => e.kind !== 'transit') && endMs > start.getTime()) {

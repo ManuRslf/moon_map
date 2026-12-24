@@ -19,6 +19,20 @@ test('local time input uses the place zone and flags a DST gap', async ({ page }
 const slider = (page: Page) => page.getByRole('slider', { name: 'Time on the timeline' });
 const SATURDAY = `/?${PARIS}&t=2026-03-28T12:00:00Z&refr=1`;
 
+/**
+ * Real key presses, sent straight to the browser: Playwright's own are recorded one by one in the
+ * trace, with the whole page each time, which takes longer than the steps themselves.
+ */
+async function pressRight(page: Page, times: number) {
+  const browser = await page.context().newCDPSession(page);
+  const key = { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 };
+  for (let i = 0; i < times; i += 1) {
+    await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key });
+    await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  }
+  await browser.detach();
+}
+
 test('the slider scrubs the time in the place zone and keeps focus', async ({ page }) => {
   const warnings: string[] = [];
   page.on('console', (msg) => {
@@ -41,7 +55,7 @@ test('the slider scrubs the time in the place zone and keeps focus', async ({ pa
   await expect(page).toHaveURL(/t=2026-03-27T23%3A00%3A00Z/);
 
   // Every step re-renders every card: the slider must stay the same, focused element.
-  for (let i = 0; i < 210; i += 1) await page.keyboard.press('ArrowRight');
+  await pressRight(page, 210);
   await expect(time).toBeFocused();
   await expect(time).toHaveAttribute('aria-valuetext', /03:30 local time/);
   await expect(page).toHaveURL(/t=2026-03-28T02%3A30%3A00Z/);
@@ -79,6 +93,14 @@ test('the week view steps a week at a time, keeping the local time', async ({ pa
   await expect(windowLabel).toHaveText('Mon 30 Mar 2026 to Sun 5 Apr 2026');
   await panel.getByRole('button', { name: 'Previous week' }).click();
   await expect(page).toHaveURL(/t=2026-03-28T12%3A00%3A00Z/);
+});
+
+test('one Now button brings time back to now', async ({ page }) => {
+  await page.goto(SATURDAY);
+  const panel = await openPill(page, 'Time');
+  await panel.getByRole('button', { name: 'Now', exact: true }).click();
+  const shown = () => Date.parse(new URL(page.url()).searchParams.get('t') ?? '');
+  await expect.poll(() => Math.abs(Date.now() - shown())).toBeLessThan(120_000);
 });
 
 test('clicking the chart sets the time, and the table lists the day', async ({ page }) => {

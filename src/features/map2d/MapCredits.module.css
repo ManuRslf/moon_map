@@ -1,0 +1,87 @@
+/* At the bottom right of the free map, small and without a box: a dark halo keeps it readable. */
+.credits {
+  display: grid;
+  justify-items: end;
+  align-self: flex-end;
+  max-width: 100%;
+  color: var(--moonlight);
+  font-size: var(--text-xs);
+  pointer-events: auto;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: var(--space-1);
+  text-shadow:
+    0 0 2px rgb(5 7 13),
+    0 0 4px rgb(5 7 13),
+    0 0 8px rgb(5 7 13);
+}
+
+.line a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.line a:hover {
+  text-decoration: underline;
+}
+
+.button {
+  composes: iconButton from '../shared/controls.module.css';
+}
+
+.button svg {
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 0 2px rgb(5 7 13 / 0.9)) drop-shadow(0 1px 4px rgb(5 7 13 / 0.6));
+}
+
+/*
+ * Phones, upright or sideways: in the corner beside "More info" (App's MoreInfo), as high as that
+ * button, so that they take no room of their own.
+ */
+@media (max-width: 767px), (max-height: 499px) {
+  .credits {
+    align-self: flex-start;
+    justify-items: start;
+  }
+
+  .line {
+    align-content: center;
+    justify-content: flex-start;
+    max-width: calc(100vw - var(--map-inset, 0px) - 9.5rem);
+    min-height: var(--target);
+    margin-bottom: var(--space-1);
+    line-height: 1.3;
+  }
+
+  /* Inside .line, to weigh more than the shared button's own size wherever the bundle puts it. */
+  .line .button {
+    width: 24px;
+    min-height: 16px;
+  }
+}
+
+/* The rest, when asked for: read, so on a surface. */
+.more {
+  display: grid;
+  gap: var(--space-half);
+  max-width: 24rem;
+  margin: 0;
+  padding: var(--space-1) 12px;
+  border-radius: var(--radius-control);
+  background: var(--solid);
+  list-style: none;
+}
+
+.more[hidden] {
+  display: none;
+}
+
+.more a {
+  color: var(--earthshine-strong);
+}

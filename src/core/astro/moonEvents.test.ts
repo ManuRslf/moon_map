@@ -2,7 +2,7 @@ import { Atmosphere, Body, HourAngle, Observer as AstroObserver } from 'astronom
 import { describe, expect, it } from 'vitest';
 import { rtsFixtures, type RtsFixture } from './fixtures';
 import { moonPosition } from './moon';
-import { moonEventsBetween } from './moonEvents';
+import { moonEventsBetween, nextRiseAndSet } from './moonEvents';
 
 const MINUTE = 60_000;
 const EDGE_MARGIN = 5 * MINUTE;
@@ -158,5 +158,49 @@ describe('moonEventsBetween behaviour', () => {
 
   it('returns no events for an empty window', () => {
     expect(moonEventsBetween(paris, start, start, { refraction: true }).events).toEqual([]);
+  });
+});
+
+describe('nextRiseAndSet', () => {
+  const PARIS = { latitude: 48.8566, longitude: 2.3522, elevationM: 35 };
+  const options = { refraction: true };
+  const HOUR = 60 * MINUTE;
+
+  it('is the first rise and the first set still to come, soonest first', () => {
+    // moonEventsBetween is checked against Horizons above: the same events, whatever the start.
+    const start = Date.parse('2026-12-23T00:00:00Z');
+    for (let hour = 0; hour < 48; hour += 5) {
+      const from = new Date(start + hour * HOUR);
+      const { events } = moonEventsBetween(
+        PARIS,
+        from,
+        new Date(from.getTime() + 48 * HOUR),
+        options,
+      );
+      const first = (kind: 'rise' | 'set') => events.find((e) => e.kind === kind);
+      const expected = [first('rise'), first('set')].flatMap((e) => e ?? []);
+      expected.sort((a, b) => a.time.getTime() - b.time.getTime());
+      const next = nextRiseAndSet(PARIS, from, options);
+      expect(next.map((e) => e.kind)).toEqual(expected.map((e) => e.kind));
+      for (const [k, event] of next.entries()) {
+        const same = expected[k];
+        if (!same) throw new Error('missing event');
+        expect(Math.abs(event.time.getTime() - same.time.getTime())).toBeLessThan(1000);
+        expect(event.azimuthDeg).toBeCloseTo(same.azimuthDeg, 2);
+      }
+    }
+  });
+
+  it('never gives one that has passed', () => {
+    // Paris, 23 December 2026: set 07:26 UTC, rise 14:56 UTC; at 20:00 both are behind.
+    const evening = new Date('2026-12-23T20:00:00Z');
+    const next = nextRiseAndSet(PARIS, evening, options);
+    expect(next.map((e) => e.kind)).toEqual(['set', 'rise']);
+    for (const { time } of next) expect(time.getTime()).toBeGreaterThan(evening.getTime());
+  });
+
+  it('is empty when the Moon neither rises nor sets within two days', () => {
+    const tromso = { latitude: 69.6492, longitude: 18.9553, elevationM: 10 };
+    expect(nextRiseAndSet(tromso, new Date('2027-01-19T12:00:00Z'), options)).toEqual([]);
   });
 });

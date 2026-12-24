@@ -1,0 +1,17 @@
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.up {
+  color: var(--good);
+}
+
+.side {
+  color: var(--unsure);
+}
+
+.down {
+  color: var(--poor);
+}

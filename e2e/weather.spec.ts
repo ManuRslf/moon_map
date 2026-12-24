@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
   boxOf,
+  credits,
   expect,
   mapRegion,
   moonCard,
@@ -87,15 +88,20 @@ test('the timeline draws the clouds, with a column in its table', async ({ page,
   await expect(panel.getByRole('cell', { name: '51% (11–91%)' }).first()).toBeVisible();
 });
 
-test('the map draws the clouds, credits them, and drops them when switched off', async ({
+test('the map draws the clouds, credits the forecast, and drops them when switched off', async ({
   page,
   weather,
 }) => {
   weather.cover(() => 100);
   await page.goto(EVENING);
-  const credits = page.locator('.maplibregl-ctrl-attrib');
   const map = mapRegion(page);
-  await expect(credits).toContainText('Open-Meteo.com', { timeout: 15_000 });
+  await expect(credits(page).getByRole('link', { name: 'Open-Meteo' })).toBeVisible();
+  // The clouds are drawn a moment after the forecast: wait for their points.
+  await expect
+    .poll(() => weather.requests.filter((url) => url.includes('ensemble_mean')).length, {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(0);
   // A point costs one call of the quota: at most 80 a request, and none twice.
   const asked = weather.requests
     .filter((url) => url.includes('ensemble_mean'))
@@ -124,12 +130,21 @@ test('the map draws the clouds, credits them, and drops them when switched off',
       return blue.reduce((a, b) => a + b, 0) / blue.length;
     })()`);
   };
-  const cloudy = await corner();
+  let cloudy = 0;
+  await expect
+    .poll(
+      async () => {
+        const before = cloudy;
+        cloudy = await corner();
+        return cloudy > 60 && Math.abs(cloudy - before) < 1;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
 
   await openSettings(page);
   await page.getByRole('checkbox', { name: 'Clouds' }).uncheck();
   await page.keyboard.press('Escape');
-  await expect(credits).not.toContainText('Open-Meteo.com');
   await expect.poll(corner).toBeLessThan(cloudy - 10);
 });
 

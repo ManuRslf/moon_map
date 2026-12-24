@@ -61,9 +61,12 @@ function Pill({
 
 function PlaceText() {
   const placeName = useAppStore((s) => s.placeName);
+  const chosen = useAppStore((s) => s.placeChosen);
   const { latitude, longitude } = useAppStore((s) => s.observer);
   return (
-    <span data-testid="place-name">{placeName ?? formatCoordinates(latitude, longitude)}</span>
+    <span data-testid="place-name" className={chosen ? undefined : styles.invite}>
+      {chosen ? (placeName ?? formatCoordinates(latitude, longitude)) : 'Pick a place'}
+    </span>
   );
 }
 

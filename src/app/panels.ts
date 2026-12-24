@@ -6,7 +6,7 @@ export const PANEL_LABEL: Record<PanelName, string> = { place: 'Place', time: 'T
 export const pillId = (panel: PanelName): string => `${panel}-pill`;
 export const panelId = (panel: PanelName): string => `${panel}-panel`;
 
-/** Focuses the first field of a pill's panel: the place search, or the date. */
+/** Focuses the first field of a pill's panel: the place search, or the time slider. */
 export function focusFirstField(panel: PanelName): void {
   document
     .getElementById(panelId(panel))

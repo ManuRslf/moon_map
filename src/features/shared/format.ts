@@ -36,6 +36,21 @@ export function directionWord(azimuthDeg: number): string {
   return DIRECTION_WORDS[index] ?? 'north';
 }
 
+/** Upper limits of each height in words, degrees above the horizon. */
+const HEIGHTS: readonly (readonly [belowDeg: number, words: string])[] = [
+  [10, 'Just above the horizon'],
+  [22.5, 'Low in the sky'],
+  [37.5, 'A third of the way up'],
+  [52.5, 'Halfway up'],
+  [75, 'High in the sky'],
+];
+
+/** "A third of the way up": a height in the sky, for anyone who doesn't think in degrees. */
+export function heightWords(altitudeDeg: number): string {
+  if (altitudeDeg <= 0) return 'Below the horizon';
+  return HEIGHTS.find(([belowDeg]) => altitudeDeg < belowDeg)?.[1] ?? 'Almost overhead';
+}
+
 /** "48.8566° N, 2.3522° E": four decimals, the link's precision. */
 export function formatCoordinates(latitude: number, longitude: number): string {
   const lat = `${Math.abs(latitude).toFixed(4)}° ${latitude < 0 ? 'S' : 'N'}`;

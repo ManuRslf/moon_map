@@ -69,6 +69,7 @@
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
+  transform: translateX(var(--shift, 0px));
 }
 
 /* The summit the Moon is around now: its name above its glow. */
@@ -103,39 +104,30 @@
 }
 
 .notice {
-  position: absolute;
-  z-index: 1;
-  bottom: calc(var(--map-inset-bottom, 0px) + var(--space-2));
-  left: calc(var(--map-inset, 0px) + var(--space-2));
   margin: 0;
   padding: var(--space-1) 12px;
   border-left: 3px solid var(--amber);
   border-radius: var(--radius-control);
   background: var(--solid);
   font-size: var(--text-sm);
+  pointer-events: auto;
+}
+
+/* Messages, and under them the credits: stacked, so that neither ever covers the other. */
+.bottom {
+  position: absolute;
+  z-index: 1;
+  right: var(--space-1);
+  bottom: var(--map-inset-bottom, 0px);
+  left: calc(var(--map-inset, 0px) + var(--space-1));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-half);
+  pointer-events: none;
 }
 
 /* MapLibre sets its own font on everything inside the map. */
 .map :global(.maplibregl-map) {
   font-family: inherit;
-}
-
-/* The credit line stays visible: above the Moon card when the card sits at the bottom. */
-.map :global(.maplibregl-ctrl-bottom-right) {
-  bottom: var(--map-inset-bottom, 0px);
-}
-
-/* MapLibre's attribution, in the app's dark palette. */
-.map :global(.maplibregl-ctrl-attrib) {
-  background: rgb(15 20 35 / 0.85);
-  color: var(--regolith);
-  font-size: var(--text-xs);
-}
-
-.map :global(.maplibregl-ctrl-attrib a) {
-  color: var(--moonlight);
-}
-
-.map :global(.maplibregl-ctrl-attrib-button) {
-  filter: invert(1);
 }

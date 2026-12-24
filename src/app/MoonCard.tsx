@@ -10,6 +10,7 @@ import { TimeDetails } from '../features/timeline/TimeDetails';
 import { Verdict } from '../features/verdict/Verdict';
 import { WeatherDetails } from '../features/weather/WeatherDetails';
 import styles from './MoonCard.module.css';
+import { ShareButton } from './ShareButton';
 import { useAppStore } from './store';
 import { flushSync } from 'react-dom';
 import { IconButton } from '../features/shared/Tip';
@@ -81,11 +82,14 @@ export function MoonCard({ className }: { className?: string | undefined }) {
               <IconChevronDown />
             </span>
           </button>
-          {compact ? (
-            <IconButton label="Hide the Moon" onClick={hide}>
-              <IconClose />
-            </IconButton>
-          ) : null}
+          <div className={styles.end}>
+            <ShareButton />
+            {compact ? (
+              <IconButton label="Hide the Moon" onClick={hide}>
+                <IconClose />
+              </IconButton>
+            ) : null}
+          </div>
         </div>
         <div id="moon-details" className={styles.details} hidden={!detailsOpen}>
           {detailsOpen ? (

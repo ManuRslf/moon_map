@@ -1,0 +1,10 @@
+.share {
+  display: flex;
+  align-items: center;
+  gap: var(--space-half);
+}
+
+.message {
+  color: var(--regolith);
+  font-size: var(--text-sm);
+}

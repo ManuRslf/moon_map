@@ -22,7 +22,6 @@ import { AlpsArrow } from './AlpsArrow';
 import { beamPolygon, toBeamCollection } from './beam';
 import { compassStatus, facesAzimuth } from '../shared/compassStatus';
 import {
-  ALPS_ATTRIBUTION,
   ALPS_GLOW_LAYER,
   ALPS_LAYERS,
   ALPS_NAMES,
@@ -33,7 +32,9 @@ import {
   alpsNamesFilter,
 } from './alpsLayer';
 import { CloudLayer } from './CloudLayer';
+import { EventLabel } from './EventLabel';
 import { MapControls } from './MapControls';
+import { MapCredits } from './MapCredits';
 import { directionLines, toFeatureCollection, viewLengths, type ViewBounds } from './mapData';
 import { MapMarker } from './MapMarker';
 import { MoonHandle } from './MoonHandle';
@@ -42,13 +43,13 @@ import {
   BEAM_LAYER,
   BEAM_SOURCE,
   DEFAULT_ZOOM,
-  DIRECTION_COLORS,
   DIRECTION_LAYERS,
   DIRECTIONS_SOURCE,
   MAP_UNAVAILABLE,
   STYLE_URL,
 } from './mapStyle';
 import styles from './MoonMap.module.css';
+import { UndoMove } from './UndoMove';
 import { useAlpsNow } from './useAlpsNow';
 
 setWorkerUrl(workerUrl);
@@ -80,17 +81,12 @@ function visibleBounds(map: MapLibreMap): ViewBounds {
 const HANDLE_ROOM = 120;
 
 /**
- * Makes room to drag the Moon: the place in the middle of the free map unless it already has room
- * on every side, and the credit line folded, as MapLibre does when the map is dragged (on a phone
- * it lies over half the map until then).
+ * Makes room to drag the Moon: the place in the middle of the free map, unless it already has room
+ * on every side.
  */
 function showWhole(map: MapLibreMap) {
   const state = useAppStore.getState();
   const { latitude, longitude } = state.observer;
-  map
-    .getContainer()
-    .querySelector<HTMLElement>('.maplibregl-compact-show .maplibregl-ctrl-attrib-button')
-    ?.click();
   const { x, y } = map.project([longitude, latitude]);
   const { left, top, right, bottom } = freeRect(map);
   const room = Math.min(x - left, right - x, y - top, bottom - y);
@@ -143,6 +139,8 @@ export function MoonMap({ elevation, weather }: Props) {
         style: STYLE_URL,
         center: [start.longitude, start.latitude],
         zoom: DEFAULT_ZOOM,
+        // The app writes the credits itself (MapCredits): one line, the rest behind an "i".
+        attributionControl: false,
         // A click sets the observer, so double-click must not also zoom. North-up and flat:
         // label placement uses the axis-aligned view bounds, and azimuths read naturally.
         doubleClickZoom: false,
@@ -188,9 +186,12 @@ export function MoonMap({ elevation, weather }: Props) {
       setBounds(visibleBounds(map));
     });
     map.on('click', (e) => {
-      // Clicks on markers (the observer, labels) bubble up to the map: they don't move anyone.
-      const target = e.originalEvent.target;
-      if (target instanceof Element && target.closest('.maplibregl-marker')) return;
+      // Clicks on markers (the observer, Undo) bubble up to the map: they don't move anyone. By the
+      // path they took, not their target's parents: a button gone once pressed has none left.
+      const onMarker = e.originalEvent
+        .composedPath()
+        .some((part) => part instanceof Element && part.matches('.maplibregl-marker'));
+      if (onMarker) return;
       onMapClick({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
     });
     return () => {
@@ -226,7 +227,7 @@ export function MoonMap({ elevation, weather }: Props) {
     void source?.setData(toFeatureCollection(lines));
   }, [state, lines]);
 
-  // The Alps heat and glow exist only while the alignments are ready: their credit line with them.
+  // The Alps heat and glow exist only while the alignments are ready.
   const alpsData = useMemo(
     () => (alps.status === 'ready' ? alpsFeatures(alps.summits) : null),
     [alps.status, alps.summits],
@@ -243,11 +244,7 @@ export function MoonMap({ elevation, weather }: Props) {
     } else if (source) {
       void source.setData(alpsData);
     } else {
-      map.addSource(ALPS_SOURCE, {
-        type: 'geojson',
-        data: alpsData,
-        attribution: ALPS_ATTRIBUTION,
-      });
+      map.addSource(ALPS_SOURCE, { type: 'geojson', data: alpsData });
       // Under the direction lines, so the heat never hides them.
       for (const layer of ALPS_LAYERS) map.addLayer(layer, DIRECTION_LAYERS[0]?.id);
       // Names on top, so no line crosses them. They need the style's glyphs (the e2e stub has none).
@@ -355,16 +352,7 @@ export function MoonMap({ elevation, weather }: Props) {
                 </MapMarker>
               )
             ) : (
-              <MapMarker
-                key={line.label}
-                map={state.map}
-                at={line.labelAt}
-                className={styles.passive}
-              >
-                <span className={styles.label} style={{ color: DIRECTION_COLORS[line.kind] }}>
-                  {line.label}
-                </span>
-              </MapMarker>
+              <EventLabel key={line.label} map={state.map} line={line} />
             ),
           )}
           {aroundNow ? (
@@ -386,6 +374,7 @@ export function MoonMap({ elevation, weather }: Props) {
           <MapMarker map={state.map} at={observer} onDragEnd={moveObserver}>
             <span className={styles.observer} role="img" aria-label="Observer" />
           </MapMarker>
+          <UndoMove map={state.map} elevation={elevation} lines={lines} />
           <MapControls
             map={state.map}
             elevation={elevation}
@@ -402,17 +391,20 @@ export function MoonMap({ elevation, weather }: Props) {
           {state.message}
         </p>
       ) : null}
-      {state.status === 'ready' && (partFailed || cloudsFailed || alps.status === 'failed') ? (
-        <p className={styles.notice} role="status">
-          {[
-            partFailed && PART_FAILED,
-            cloudsFailed && CLOUDS_FAILED,
-            alps.status === 'failed' && ALPS_FAILED,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        </p>
-      ) : null}
+      <div className={styles.bottom}>
+        {state.status === 'ready' && (partFailed || cloudsFailed || alps.status === 'failed') ? (
+          <p className={styles.notice} role="status">
+            {[
+              partFailed && PART_FAILED,
+              cloudsFailed && CLOUDS_FAILED,
+              alps.status === 'failed' && ALPS_FAILED,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          </p>
+        ) : null}
+        <MapCredits map={state.status === 'ready' ? state.map : null} />
+      </div>
     </div>
   );
 }

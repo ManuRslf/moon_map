@@ -1,28 +1,25 @@
-import { formatAltitude, formatBearing, formatPercent, phaseLabel } from '../shared/format';
+import { directionWord, heightWords, phaseLabel } from '../shared/format';
 import { useMoonSky } from '../shared/moonSky';
 import styles from './MoonGlance.module.css';
 import { MoonPhaseDisk } from './MoonPhaseDisk';
 
-/** The Moon at a glance, for the card: its phase, where it is, how lit. */
+/** The Moon at a glance, for the card: where to look and its phase, in words. The details have the numbers. */
 export function MoonGlance() {
   const { position, illumination } = useMoonSky();
-  const phase = phaseLabel(illumination.phaseName);
-  const lit = formatPercent(illumination.illuminatedFraction);
+  const height = heightWords(position.altitudeDeg);
+  const up = position.altitudeDeg > 0;
   return (
-    <div className={styles.glance} data-testid="moon-glance">
+    <div className={styles.glance}>
       <span className={styles.disk}>
         <MoonPhaseDisk />
       </span>
-      <p className={styles.text}>
-        <span className={styles.position}>
-          <span className="visually-hidden">Altitude </span>
-          {formatAltitude(position.altitudeDeg)}
-          <span aria-hidden="true"> · </span>
-          <span className="visually-hidden">, azimuth </span>
-          {formatBearing(position.azimuthDeg)}
-        </span>
-        <span className={styles.lit}>{`${lit} lit, ${phase.toLowerCase()}`}</span>
-      </p>
+      <div className={styles.text} data-testid="moon-glance">
+        <p className={styles.where}>
+          {up ? `In the ${directionWord(position.azimuthDeg)}` : height}
+        </p>
+        {up ? <p>{height}</p> : null}
+        <p className={styles.phase}>{phaseLabel(illumination.phaseName)}</p>
+      </div>
     </div>
   );
 }

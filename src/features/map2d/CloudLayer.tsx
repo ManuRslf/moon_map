@@ -11,7 +11,6 @@ import { createCloudEngine, type CloudImage } from './cloudEngine';
 import { cloudCorners, layerUnderNames } from './cloudLayerStyle';
 
 const CLOUDS = 'clouds';
-const ATTRIBUTION = 'Clouds: ECMWF via <a href="https://open-meteo.com/">Open-Meteo.com</a>';
 
 /** The whole canvas, under the panels too. */
 function viewOf(map: MapLibreMap): MapView {
@@ -36,9 +35,6 @@ function show(map: MapLibreMap, { bitmap, region }: CloudImage) {
   const coordinates = cloudCorners(region);
   if (!map.getSource(CLOUDS)) {
     map.addSource(CLOUDS, { type: 'image', coordinates });
-    // Not among an image source's options, but credited like any source's.
-    const source = map.getSource(CLOUDS);
-    if (source) source.attribution = ATTRIBUTION;
     map.addLayer(
       { id: CLOUDS, type: 'raster', source: CLOUDS, paint: { 'raster-fade-duration': 0 } },
       layerUnderNames(map.getStyle().layers),

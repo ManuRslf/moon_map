@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { boxOf, expect, openSettings, PARIS, moreInfo, pill, test } from './support';
+import { boxOf, credits, expect, openSettings, PARIS, moreInfo, pill, test } from './support';
 
 const GENEVA = 'lat=46.2096&lon=6.1503&elev=375';
 // Moments of Sun 15 March 2026 from Geneva, found with the core (moonTrack + closestApproach over
@@ -8,11 +8,12 @@ const GENEVA = 'lat=46.2096&lon=6.1503&elev=375';
 const MONT_BLANC_AT = '2026-03-15T04:50:00Z';
 /** The nearest summit to the Moon is Grand Bargy, 1.64° away: around it, but not close. */
 const BARGY_AT = '2026-03-15T04:59:00Z';
-/** No summit within 18° of the Moon. */
-const NONE_AT = '2026-03-15T09:01:00Z';
+/** Before the Moon rises: no summit near it yet, the day's best still to come. */
+const BEFORE_AT = '2026-03-15T00:30:00Z';
+/** The Moon has passed them all: no summit within 18° of it. */
+const AFTER_AT = '2026-03-15T09:01:00Z';
 
 const legend = (page: Page) => page.getByRole('list', { name: 'Map legend' });
-const credits = (page: Page) => page.locator('.maplibregl-ctrl-attrib');
 const arrow = (page: Page) => page.getByRole('button', { name: /, lines up at \d\d:\d\d/ });
 /** What the arrow says to a screen reader: the summit's full name and when it lines up. */
 async function summitOf(page: Page) {
@@ -33,6 +34,7 @@ test('around Mont Blanc from Geneva: the key names it and the heat is on', async
   await page.goto(`/?${GENEVA}&t=${MONT_BLANC_AT}`);
   await expect(legend(page)).toContainText(HEAT_LINE, READY);
   await expect(legend(page)).toContainText('Moon by Mont Blanc / Monte Bianco now');
+  await credits(page).getByRole('button', { name: 'All credits' }).click();
   await expect(credits(page)).toContainText('Summits © OpenStreetMap contributors (ODbL)');
   await expect(credits(page)).toContainText(
     'SRTM terrain data courtesy of the U.S. Geological Survey',
@@ -41,7 +43,7 @@ test('around Mont Blanc from Geneva: the key names it and the heat is on', async
 });
 
 test("the arrow points to the day's best summit and its tap goes there", async ({ page }) => {
-  await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
+  await page.goto(`/?${GENEVA}&t=${BEFORE_AT}`);
   await expect(arrow(page)).toBeVisible(READY);
   const { name, hours, minutes } = await summitOf(page);
   // On screen: the name in one language and the time, nothing else.
@@ -55,6 +57,13 @@ test("the arrow points to the day's best summit and its tap goes there", async (
     .toBe(expected.replace('.000Z', 'Z'));
   // Framed on the map now: no arrow points at it any more.
   await expect(page.getByRole('button', { name: `${name}, ` })).toHaveCount(0);
+});
+
+test('once the Moon has passed them all, no arrow points back at the past', async ({ page }) => {
+  await page.goto(`/?${GENEVA}&t=${AFTER_AT}`);
+  await expect(legend(page)).toContainText(HEAT_LINE, READY);
+  await page.waitForTimeout(300);
+  await expect(arrow(page)).toHaveCount(0);
 });
 
 test('the switch turns it all off, remembered; no tile is fetched while off', async ({
@@ -135,7 +144,7 @@ test.describe('on a phone', () => {
 
   test('the arrow stays clear of the pills, More info and the zoom buttons', async ({ page }) => {
     // Grenoble: the summit lies to the right, where the buttons are.
-    await page.goto('/?lat=45.19&lon=5.72&elev=212&t=2026-12-21T20:00:00Z');
+    await page.goto('/?lat=45.19&lon=5.72&elev=212&t=2026-12-21T08:00:00Z');
     await expect(arrow(page)).toBeVisible(READY);
     const a = await boxOf(arrow(page));
     const zoom = page.getByRole('button', { name: 'Zoom out' });
@@ -152,7 +161,7 @@ test.describe('on a phone', () => {
   test('a tap frames the summit: its name in full view, clear of the credits and More info', async ({
     page,
   }) => {
-    await page.goto(`/?${GENEVA}&t=${NONE_AT}`);
+    await page.goto(`/?${GENEVA}&t=${BEFORE_AT}`);
     await expect(arrow(page)).toBeVisible(READY);
     const { name } = await summitOf(page);
     await arrow(page).click();

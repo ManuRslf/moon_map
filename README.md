@@ -4,7 +4,7 @@
 the Moon's direction on the map, how high it stands, when it rises and sets, and whether the clouds
 are likely to let you see it.
 
-![Moon Map: the Moon's direction from Nice, with forecast clouds on the map and a green arrow saying it is a great night to see the Moon](docs/images/hero.png)
+![Moon Map: the Moon's direction from Nice, with forecast clouds on the map and a green arrow saying it is a great time to see the Moon](docs/images/hero.png)
 
 ## What it does
 
@@ -19,8 +19,9 @@ are likely to let you see it.
 - **The Moon over the Alps.** See which summits the Moon passes today from where you stand, with
   those hidden behind other mountains left out.
 - **A day or a week at a glance.** The Moon's height through the day, with the clouds behind it.
-- **Links you can share.** The address holds the place and the time. There is no account and no
-  server of our own.
+- **Easy to share.** One tap sends or copies a link to the place and the moment you are looking at.
+- **Yours, without an account.** It opens at the last place you chose, remembered only in your
+  browser. There is no server of our own.
 
 <table>
   <tr>

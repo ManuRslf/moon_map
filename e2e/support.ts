@@ -305,6 +305,11 @@ export async function openSettings(page: Page): Promise<Locator> {
   return menu;
 }
 
+/** The data credits on the map: one line always in view, the rest behind its "i". */
+export function credits(page: Page): Locator {
+  return mapRegion(page).getByRole('group', { name: 'Map credits' });
+}
+
 export function mapRegion(page: Page): Locator {
   return page.getByRole('region', { name: 'Moon directions map' });
 }

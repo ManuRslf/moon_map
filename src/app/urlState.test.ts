@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { parseUrlState, roundObserver, serializeUrlState, type UrlState } from './urlState';
+import {
+  parsePlace,
+  parseUrlState,
+  roundObserver,
+  serializePlace,
+  serializeUrlState,
+  type UrlState,
+} from './urlState';
 
 const defaults: UrlState = {
   observer: { latitude: 51.4779, longitude: -0.0015, elevationM: 46 },
   placeName: 'Royal Observatory Greenwich',
   elevationKnown: true,
+  placeChosen: false,
   instant: new Date('2026-12-08T20:00:00Z'),
   refraction: true,
 };
@@ -13,6 +21,7 @@ const paris: UrlState = {
   observer: { latitude: 48.8566, longitude: 2.3522, elevationM: 35 },
   placeName: 'Paris, Île-de-France, France',
   elevationKnown: true,
+  placeChosen: true,
   instant: new Date('2026-12-23T22:00:00Z'),
   refraction: false,
 };
@@ -105,6 +114,45 @@ describe('serializeUrlState / parseUrlState', () => {
     expect(parseUrlState(`?lat=1&lon=2&elev=3&place=${'x'.repeat(300)}`, defaults).invalid).toEqual(
       ['place'],
     );
+  });
+});
+
+describe('a place nobody chose', () => {
+  it('stays out of the address, so that the next visit still asks for one', () => {
+    const params = new URLSearchParams(serializeUrlState(defaults));
+    expect([...params.keys()]).toEqual(['t', 'refr']);
+  });
+
+  it('is chosen once the address gives coordinates', () => {
+    expect(parseUrlState('?lat=48.8566&lon=2.3522', defaults).state.placeChosen).toBe(true);
+    expect(parseUrlState('?t=2026-12-23T22:00:00Z', defaults).state.placeChosen).toBe(false);
+    expect(parseUrlState('?lat=999&lon=2', defaults).state.placeChosen).toBe(false);
+  });
+});
+
+describe('serializePlace / parsePlace', () => {
+  const { observer, placeName, elevationKnown, placeChosen } = paris;
+
+  it('remembers the place alone', () => {
+    const raw = serializePlace(paris);
+    expect([...new URLSearchParams(raw).keys()]).toEqual(['place', 'lat', 'lon', 'elev']);
+    expect(parsePlace(raw)).toEqual({ observer, placeName, elevationKnown, placeChosen });
+  });
+
+  it('keeps an unnamed place and an unknown elevation as they are', () => {
+    const unnamed = { ...paris, placeName: null, elevationKnown: false };
+    expect(parsePlace(serializePlace(unnamed))).toEqual({
+      observer: { ...observer, elevationM: 0 },
+      placeName: null,
+      elevationKnown: false,
+      placeChosen: true,
+    });
+  });
+
+  it('is null for nothing stored, or anything damaged', () => {
+    for (const raw of [null, '', 'garbage', 'lat=999&lon=2', 'lat=48', 'lat=1&lon=2&elev=x']) {
+      expect(parsePlace(raw)).toBeNull();
+    }
   });
 });
 

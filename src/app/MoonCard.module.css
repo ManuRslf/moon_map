@@ -16,11 +16,19 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* "Show more" and, on a phone, the button that hides the card again. */
+/* "Show more", Share and, on a phone, the button that hides the card again. */
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
 }
 
 /* A text link, not a box: the user's choice for every button. */

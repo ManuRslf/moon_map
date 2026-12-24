@@ -1,11 +1,9 @@
 import type { AddLayerObject, FilterSpecification, SymbolLayerSpecification } from 'maplibre-gl';
 import type { DaySummit } from '../../core/alps/types';
-import { ALPS_CREDITS } from '../shared/alpsCredits';
 
 export const ALPS_SOURCE = 'alps';
 export const ALPS_GLOW_LAYER = 'alps-glow';
 export const ALPS_NAMES_LAYER = 'alps-names';
-export const ALPS_ATTRIBUTION = ALPS_CREDITS.join(' · ');
 
 /**
  * The heat ramp: one gold hue, dim to the Moon's own pale colour (validated with the dataviz

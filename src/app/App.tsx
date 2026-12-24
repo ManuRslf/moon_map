@@ -5,7 +5,6 @@ import { MapPanel } from '../features/map2d/MapPanel';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
 import { PlaceSearch } from '../features/place/PlaceSearch';
 import { ComputeBoundary } from '../features/shared/ComputeBoundary';
-import controls from '../features/shared/controls.module.css';
 import { IconClose } from '../features/shared/icons';
 import { lookUpElevation } from '../features/shared/lookUpElevation';
 import { IconButton } from '../features/shared/Tip';
@@ -109,15 +108,13 @@ export function App() {
               </div>
             </PillPanel>
             <PillPanel panel="time" className={styles.timeSlot}>
-              <DateTimePicker />
-              <div role="group" className={styles.timeline} aria-labelledby="timeline-heading">
-                <h3 id="timeline-heading" className={controls.groupTitle}>
-                  Timeline
-                </h3>
+              {/* First what a finger looks for: the slider, in view without scrolling. */}
+              <div role="group" className={styles.timeline} aria-label="Timeline">
                 <ComputeBoundary>
                   <Timeline />
                 </ComputeBoundary>
               </div>
+              <DateTimePicker />
             </PillPanel>
           </div>
           <SettingsMenu />

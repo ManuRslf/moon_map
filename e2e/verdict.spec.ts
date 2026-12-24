@@ -23,7 +23,7 @@ test('a cloudy night suggests the next clear one, and goes there', async ({ page
   await page.goto(EVENING);
   const verdict = page.getByRole('region', { name: 'Viewing verdict' });
   await expect(verdict).toContainText('Probably too cloudy');
-  await verdict.getByRole('button', { name: /^Try Fri 25 Dec, / }).click();
+  await verdict.getByRole('button', { name: /^Next good time Fri 25 Dec, / }).click();
   await expect(verdict).toContainText('100% chance of clear sky');
   await expect(verdict.getByRole('img', { name: 'Good' })).toBeVisible();
 });

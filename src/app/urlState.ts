@@ -7,9 +7,14 @@ export interface UrlState {
   /** False while the ground elevation is not known (sea level is used meanwhile; no `elev`). */
   elevationKnown: boolean;
   placeName: string | null;
+  /** False while the place is only the app's default: the user is asked for theirs. */
+  placeChosen: boolean;
   instant: Date;
   refraction: boolean;
 }
+
+/** The part of the state that says where. */
+export type Place = Pick<UrlState, 'observer' | 'elevationKnown' | 'placeName' | 'placeChosen'>;
 
 export interface ParsedUrlState {
   state: UrlState;
@@ -76,6 +81,7 @@ export function parseUrlState(search: string, defaults: UrlState): ParsedUrlStat
       observer: roundObserver({ latitude: lat, longitude: lon, elevationM: elev ?? 0 }),
       elevationKnown: elev !== undefined,
       placeName: place ?? null,
+      placeChosen: true,
       instant,
       refraction,
     },
@@ -83,12 +89,37 @@ export function parseUrlState(search: string, defaults: UrlState): ParsedUrlStat
   };
 }
 
-export function serializeUrlState(state: UrlState): string {
+function placeParams({ observer, elevationKnown, placeName }: Place): URLSearchParams {
   const params = new URLSearchParams();
-  if (state.placeName) params.set('place', state.placeName);
-  params.set('lat', state.observer.latitude.toFixed(5));
-  params.set('lon', state.observer.longitude.toFixed(5));
-  if (state.elevationKnown) params.set('elev', String(Math.round(state.observer.elevationM)));
+  if (placeName) params.set('place', placeName);
+  params.set('lat', observer.latitude.toFixed(5));
+  params.set('lon', observer.longitude.toFixed(5));
+  if (elevationKnown) params.set('elev', String(Math.round(observer.elevationM)));
+  return params;
+}
+
+/** A place to remember between visits, as the address writes it. */
+export const serializePlace = (place: Place): string => placeParams(place).toString();
+
+/** A remembered place; null when there is none, or it is damaged. */
+export function parsePlace(raw: string | null): Place | null {
+  const nowhere: UrlState = {
+    observer: { latitude: 0, longitude: 0, elevationM: 0 },
+    elevationKnown: false,
+    placeName: null,
+    placeChosen: false,
+    instant: new Date(0),
+    refraction: true,
+  };
+  const { state, invalid } = parseUrlState(raw ?? '', nowhere);
+  if (invalid.length > 0 || !state.placeChosen) return null;
+  const { observer, elevationKnown, placeName, placeChosen } = state;
+  return { observer, elevationKnown, placeName, placeChosen };
+}
+
+/** The address: the place (once one is chosen), the moment and the refraction setting. */
+export function serializeUrlState(state: UrlState): string {
+  const params = state.placeChosen ? placeParams(state) : new URLSearchParams();
   params.set('t', state.instant.toISOString().replace(/\.\d{3}Z$/, 'Z'));
   params.set('refr', state.refraction ? '1' : '0');
   return `?${params.toString()}`;
