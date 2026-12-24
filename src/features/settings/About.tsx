@@ -1,7 +1,7 @@
 import { ALPS_CREDITS } from '../shared/alpsCredits';
 import controls from '../shared/controls.module.css';
 import { IconInfo } from '../shared/icons';
-import styles from './ViewOptions.module.css';
+import styles from './About.module.css';
 
 /**
  * Every data source, credited in one place. The map keeps its own credit line on
@@ -38,13 +38,6 @@ export function About() {
           <li>
             Clouds, rain and visibility: ECMWF forecasts via{' '}
             <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
-          </li>
-          <li>
-            3D view: terrain from Cesium World Terrain and buildings from Cesium OSM Buildings (data
-            © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>), via{' '}
-            <a href="https://cesium.com/platform/cesium-ion/">Cesium ion</a>, rendered with{' '}
-            <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>. Their sources are under
-            “Data attribution” in the 3D view.
           </li>
           <li>
             Compass: magnetic declination from the World Magnetic Model 2025 (NOAA NCEI and the

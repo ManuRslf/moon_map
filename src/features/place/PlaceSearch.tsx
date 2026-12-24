@@ -86,7 +86,7 @@ export function PlaceSearch({ geocoder, elevation }: Props) {
           type="search"
           autoComplete="off"
           spellCheck={false}
-          placeholder="City or address…"
+          placeholder="City, village or mountain…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className={styles.input}

@@ -6,7 +6,7 @@ import type { CompassState } from '../features/shared/compassSensor';
 import type { WeatherState } from '../features/weather/weatherEngine';
 import { paddingOf, type MapCover, type Padding } from './mapCover';
 import type { PanelName } from './panels';
-import { parseUrlState, roundObserver, type UrlState, type View } from './urlState';
+import { parseUrlState, roundObserver, type UrlState } from './urlState';
 
 const DEFAULT_PLACE: Pick<UrlState, 'observer' | 'elevationKnown' | 'placeName'> = {
   observer: { latitude: 51.4779, longitude: -0.0015, elevationM: 46 },
@@ -83,8 +83,6 @@ export interface AppStore extends UrlState {
   setInstant: (instant: Date) => void;
   setInstantToNow: () => void;
   setRefraction: (refraction: boolean) => void;
-  /** Switch between the map and the 3D view (kept in the link). */
-  setView: (view: View) => void;
   setUnits: (units: Units) => void;
   setShowVerdict: (show: boolean) => void;
   setMoonlight: (on: boolean) => void;
@@ -99,8 +97,6 @@ export interface AppStore extends UrlState {
   setCompass: (compass: CompassState) => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
   setMapCover: (id: string, cover: MapCover | null) => void;
-  /** Show a message about something the app could not do (once, however often it happens). */
-  addNotice: (message: string) => void;
   dismissNotices: () => void;
 }
 
@@ -111,12 +107,7 @@ function nowToTheMinute(): Date {
 
 /** Initial state from the current URL (falls back to Greenwich, now, refraction on). */
 function initialStateFromUrl(search: string): { state: UrlState; notices: string[] } {
-  const defaults: UrlState = {
-    ...DEFAULT_PLACE,
-    instant: nowToTheMinute(),
-    refraction: true,
-    view: '2d',
-  };
+  const defaults: UrlState = { ...DEFAULT_PLACE, instant: nowToTheMinute(), refraction: true };
   const { state, invalid } = parseUrlState(search, defaults);
   const notices = invalid.length
     ? [`Some link parameters were not usable and were replaced by defaults: ${invalid.join(', ')}.`]
@@ -183,7 +174,6 @@ export const useAppStore = create<AppStore>()((set) => ({
   setInstant: (instant) => set({ instant }),
   setInstantToNow: () => set({ instant: nowToTheMinute() }),
   setRefraction: (refraction) => set({ refraction }),
-  setView: (view) => set({ view }),
   setUnits: (units) => {
     writeStored(UNITS_KEY, units);
     set({ units });
@@ -222,8 +212,6 @@ export const useAppStore = create<AppStore>()((set) => ({
       const { [id]: _withdrawn, ...others } = s.mapCovers;
       return { mapCovers: cover ? { ...others, [id]: cover } : others };
     }),
-  addNotice: (message) =>
-    set((s) => (s.notices.includes(message) ? s : { notices: [...s.notices, message] })),
   dismissNotices: () => set({ notices: [] }),
 }));
 

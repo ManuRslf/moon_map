@@ -73,18 +73,16 @@ come from sites on `pages.dev`, the address this site uses. The search now goes 
 which already provides the weather. It finds towns, villages, mountains and postcodes (GeoNames
 data), but not street addresses.
 
-## 12. A 3D view and the phone's compass (21 December)
-
-A **3D** button swaps the map for the view from where you stand: eyes 1.7 m above the ground, real
-terrain and plain buildings from Cesium, and the Moon at its true size, phase and tilt, computed by
-Moon Map itself. Hills and houses hide it as they would. Drag, pinch or use the arrow keys to look
-around; the time controls move the Moon. **2D** goes back to the map.
+## 12. The phone's compass, and a 3D view that didn't stay (24 December)
 
 On a phone, the map shows which way you point it, corrected for the local magnetic declination, and
-lights up when you face the Moon. In 3D, the same button turns the phone into a window: hold it up
-and the view follows it. The privacy page names Cesium, the new outside service, and the browser
-rules allow it and nothing else.
+lights up when you face the Moon. The reading never leaves the phone.
+
+A street-level 3D view was built too, with terrain and buildings from Cesium, and taken out before it
+went online. Cesium's free plan would have covered about 1,300 openings a month for all visitors
+together, too few for a public site, and in a city the view was often just the nearest wall. The
+useful part, whether a hill hides the Moon, belongs to photo planning.
 
 ## Next
 
-Photo planning: when will the Moon stand behind a landmark?
+Photo planning: when will the Moon stand behind a landmark, or clear the ridge?

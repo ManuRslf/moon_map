@@ -1,22 +1,14 @@
 import { normalizeAngle } from '../../core/geo/angles';
 import { magneticDeclinationDeg } from '../../core/geo/declination';
-import {
-  alphaFromCompassHeading,
-  pointingHeadingDeg,
-  type DeviceAngles,
-} from '../../core/geo/orientation';
+import { alphaFromCompassHeading, pointingHeadingDeg } from '../../core/geo/orientation';
 import type { GeoPoint } from '../../core/types';
 
 /** One reading of the phone's orientation, referred to true north. */
 export interface CompassReading {
-  /** W3C angles with alpha turned to true north (the declination applied). */
-  angles: DeviceAngles;
   /** Where the phone points (back when held up, top edge when flat), true north. */
   headingDeg: number;
   /** Half the beam's width: the phone's stated accuracy, never under 10°. */
   halfWidthDeg: number;
-  /** The screen's orientation angle (0 portrait, 90 / 270 sideways). */
-  screenAngleDeg: number;
 }
 
 export type CompassState =
@@ -30,7 +22,6 @@ export interface CompassEnv {
   target: EventTarget;
   /** iOS Safari: `DeviceOrientationEvent.requestPermission`, which must run from a tap. */
   requestPermission?: (() => Promise<string>) | undefined;
-  screenAngle: () => number;
   now: () => Date;
   /** The chosen place, for the magnetic declination. */
   place: () => GeoPoint;
@@ -87,24 +78,16 @@ export function startCompass(env: CompassEnv, onState: (state: CompassState) => 
       timer = null;
     }
     // A heading clockwise + declination is true; alpha runs counter-clockwise, so subtract.
-    const angles = {
+    const headingDeg = pointingHeadingDeg({
       alphaDeg: normalizeAngle(alphaDeg - declinationAt()),
       betaDeg: beta,
       gammaDeg: gamma,
-    };
+    });
     const halfWidthDeg =
       accuracyDeg !== undefined && accuracyDeg > MIN_HALF_WIDTH_DEG
         ? accuracyDeg
         : MIN_HALF_WIDTH_DEG;
-    onState({
-      status: 'on',
-      reading: {
-        angles,
-        headingDeg: pointingHeadingDeg(angles),
-        halfWidthDeg,
-        screenAngleDeg: env.screenAngle(),
-      },
-    });
+    onState({ status: 'on', reading: { headingDeg, halfWidthDeg } });
   }
 
   function onAbsolute(event: Event) {

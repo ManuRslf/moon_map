@@ -304,32 +304,14 @@ Screenshots, upright and sideways: [docs/screenshots/phone/](screenshots/phone/)
    rises from the bottom; sideways it opens on the left, with the map beside it.
 3. The cross next to **Show more** hides it again. Every visit starts with it hidden.
 
-## Demo (M5: 3D view and the phone's compass)
+## Demo (M5: the phone's compass)
 
-Screenshots: [docs/screenshots/M5/](screenshots/M5/). The 3D view needs a Cesium ion token in
-`.env` (see the README); without one its button is hidden.
+Screenshot: [docs/screenshots/M5/](screenshots/M5/).
 
-1. Open
-   [Paris, 23 Dec 2026, 23:00](http://localhost:5173/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T22:00:00Z&refr=1)
-   and press **3D** among the map buttons. The map gives way to the street, seen from 1.7 m above
-   the ground, facing the Moon. The Moon is drawn at its true size with its phase and the tilt of
-   its lit side, as Moon Map computes them; Cesium only draws the terrain and the buildings.
-2. **Look around**: drag, use the arrow keys, or pinch, the wheel, `+`/`−` and the zoom buttons to
-   widen or narrow the view (20° to 90°). A new place turns you to face the Moon again; a new time
-   moves the Moon and leaves you facing where you were.
-3. **Hidden or not**: at
-   [Paris, 23 Dec 2026, 16:45](http://localhost:5173/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=2026-12-23T15:45:00Z&refr=1&view=3d)
-   the low Moon is behind the facade in front of you. In the Alps,
-   [Zermatt at dawn](http://localhost:5173/?lat=46.0207&lon=7.7491&elev=1608&place=Zermatt&t=2026-12-23T06:30:00Z&refr=1&view=3d)
-   shows the slopes around the village.
-4. **2D** goes back to the map. The address carries `view=3d`, so a shared link opens in 3D.
-5. **On a phone** (`pnpm dev:phone`, see the README): on the map, the compass button draws a beam
-   the way the phone points, at least ±10° wide, corrected for magnetic declination (World Magnetic
-   Model 2025). It turns the Moon's colour when you face the Moon. In 3D the same button, **Look
-   through the phone**, makes the view follow the phone, tilt included. Dragging turns it off;
-   zooming doesn't.
-6. **Failures**: without WebGL, or if Cesium can't load, a notice says "The 3D view can't load right
-   now. The map still works." and the map comes back.
-
-The credit line at the bottom right shows the Cesium ion logo and **Data attribution**, which lists
-the terrain's sources.
+1. Run `pnpm dev:phone` and open the `https://` address it prints on the phone (see the README).
+2. Tap the compass button on the map. The browser may ask for access to the motion sensors.
+3. Turn around. A beam shows the way the phone points, at least ±10° wide, corrected for magnetic
+   declination (World Magnetic Model 2025). It turns the Moon's colour, and the text says "Facing
+   the Moon", when the Moon is inside it.
+4. Tap the button again to turn it off. A device without a compass says so; computers without a
+   touch screen don't show the button.

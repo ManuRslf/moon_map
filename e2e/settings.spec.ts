@@ -88,6 +88,16 @@ test('the gear closes an open pill panel: one thing open at a time', async ({ pa
   await expect(menu).toBeVisible();
 });
 
+test('the Settings offer only what works, and the map has no 3D button', async ({ page }) => {
+  await page.goto(PARIS_EVENING);
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /3D/ })).toHaveCount(0);
+  const menu = await openSettings(page);
+  await expect(menu.getByRole('checkbox', { name: 'Clouds' })).toBeVisible();
+  await expect(menu.getByText(/later version/)).toHaveCount(0);
+  await expect(menu.locator('input:disabled')).toHaveCount(0);
+});
+
 test('units switch distances and elevations, and are remembered on this device', async ({
   page,
 }) => {

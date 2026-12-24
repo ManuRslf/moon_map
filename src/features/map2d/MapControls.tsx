@@ -6,7 +6,7 @@ import { CompassButton } from '../shared/CompassButton';
 import { IconLocate, IconMinus, IconMoon, IconNorth, IconPlus } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { IconButton } from '../shared/Tip';
-import styles from '../shared/viewControls.module.css';
+import styles from './MapControls.module.css';
 
 const LOCATING = 'Finding your location…';
 
@@ -25,14 +25,12 @@ interface Props {
   moonButton: RefObject<HTMLButtonElement | null>;
   /** "Pointing ESE", "Facing the Moon", or why the compass is off: '' when it is off. */
   compassStatus: string;
-  /** This build has the 3D view (a Cesium ion token): show its button. */
-  can3d: boolean;
 }
 
 /**
- * Zoom, the 3D view, "use my location", "move the Moon", the compass and a north mark (the map is locked north-up, so there is nothing for a
- * compass to reset). 44 px targets. The location is asked for only on click, and
- * becomes the observer like any other place.
+ * Zoom, "use my location", "move the Moon", the phone's compass and a north mark (the map is locked
+ * north-up). 44 px targets. The location is asked for only on click, and becomes the observer like
+ * any other place.
  */
 export function MapControls({
   map,
@@ -41,7 +39,6 @@ export function MapControls({
   onMoveMoon,
   moonButton,
   compassStatus,
-  can3d,
 }: Props) {
   const [status, setStatus] = useState('');
   const canLocate = 'geolocation' in navigator;
@@ -79,17 +76,6 @@ export function MapControls({
           <IconMinus />
         </IconButton>
       </div>
-      {can3d ? (
-        <div className={styles.group}>
-          <IconButton
-            label="Show the 3D view"
-            className={`${styles.button} ${styles.viewSwitch}`}
-            onClick={() => useAppStore.getState().setView('3d')}
-          >
-            3D
-          </IconButton>
-        </div>
-      ) : null}
       {canLocate ? (
         <div className={styles.group}>
           <IconButton

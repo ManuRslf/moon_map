@@ -12,7 +12,7 @@ export function facesAzimuth(
   return Math.abs(turnBetween(headingDeg, azimuthDeg)) <= halfWidthDeg;
 }
 
-/** The line under the round buttons (map or 3D view) while the compass is on. */
+/** The line under the round buttons while the compass is on. */
 export function compassStatus(state: CompassState, moon: HorizonDirection): string {
   switch (state.status) {
     case 'off':

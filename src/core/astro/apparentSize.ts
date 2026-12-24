@@ -13,8 +13,3 @@ export function moonApparentDiameterDeg(distanceKm: number): number {
   }
   return 2 * Math.asin(MOON_MEAN_RADIUS_KM / distanceKm) * RAD_TO_DEG;
 }
-
-/** Width (same unit as `distance`) that an angle spans at `distance`: 2·d·tan(angle / 2). */
-export function chordM(distance: number, angleDeg: number): number {
-  return 2 * distance * Math.tan((angleDeg / 2) * (Math.PI / 180));
-}

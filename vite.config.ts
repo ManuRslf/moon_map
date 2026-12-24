@@ -1,6 +1,4 @@
-import { cpSync, createReadStream, readFileSync, statSync } from 'node:fs';
-import { extname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -48,79 +46,10 @@ function astronomyNotice(): Plugin {
   };
 }
 
-const CESIUM_DIR = fileURLToPath(new URL('./node_modules/cesium/Build/Cesium/', import.meta.url));
-const CESIUM_VERSION = (
-  JSON.parse(
-    readFileSync(new URL('./node_modules/cesium/package.json', import.meta.url), 'utf8'),
-  ) as { version: string }
-).version;
-/** Where the site serves Cesium's own files. Versioned, so browsers may keep them for good. */
-const CESIUM_BASE = `/cesium/${CESIUM_VERSION}/`;
-/** The folders Cesium loads at run time from its base URL (web workers, decoders, images). */
-const CESIUM_FOLDERS = ['Workers', 'ThirdParty', 'Assets', 'Widgets'];
-const CONTENT_TYPES: Record<string, string> = {
-  '.css': 'text/css',
-  '.gif': 'image/gif',
-  '.jpg': 'image/jpeg',
-  '.js': 'text/javascript',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.wasm': 'application/wasm',
-  '.xml': 'application/xml',
-};
-
-function isFile(path: string): boolean {
-  try {
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-}
-
-/** Cesium's run-time files at CESIUM_BASE: served from node_modules in dev, copied at build. */
-function cesiumStatic(): Plugin {
-  let outDir = '';
-  return {
-    name: 'cesium-static',
-    configResolved(config) {
-      outDir = resolve(config.root, config.build.outDir);
-    },
-    configureServer(server) {
-      // The dev server is reachable from the Wi-Fi: answer only for files inside those folders.
-      server.middlewares.use(CESIUM_BASE, (req, res, next) => {
-        let file: string;
-        try {
-          file = resolve(
-            CESIUM_DIR,
-            `.${decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)}`,
-          );
-        } catch {
-          next();
-          return;
-        }
-        const folder = relative(CESIUM_DIR, file).split(sep)[0] ?? '';
-        if (!CESIUM_FOLDERS.includes(folder) || !isFile(file)) {
-          next();
-          return;
-        }
-        res.setHeader('Content-Type', CONTENT_TYPES[extname(file)] ?? 'application/octet-stream');
-        createReadStream(file).pipe(res);
-      });
-    },
-    writeBundle() {
-      for (const folder of CESIUM_FOLDERS) {
-        cpSync(join(CESIUM_DIR, folder), join(outDir, CESIUM_BASE, folder), { recursive: true });
-      }
-    },
-  };
-}
-
 export default defineConfig(({ mode }) => ({
-  // `pnpm dev:phone`: https with a self-made certificate, because phones give the compass and
-  // motion sensors only to secure pages. The browser warns once; that is expected.
-  plugins: [react(), astronomyNotice(), cesiumStatic(), mode === 'phone' && basicSsl()],
-  define: { __CESIUM_BASE__: JSON.stringify(CESIUM_BASE) },
+  // `pnpm dev:phone`: https with a self-made certificate, because phones give the compass only to
+  // secure pages. The browser warns once; that is expected.
+  plugins: [react(), astronomyNotice(), mode === 'phone' && basicSsl()],
   input: ['index.html', 'legal.html', '404.html'],
   // The licenses of the libraries in the bundle ask for their notices to travel with it.
   build: { license: { fileName: LICENSES } },

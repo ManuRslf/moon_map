@@ -7,7 +7,6 @@ const defaults: UrlState = {
   elevationKnown: true,
   instant: new Date('2026-12-08T20:00:00Z'),
   refraction: true,
-  view: '2d',
 };
 
 const paris: UrlState = {
@@ -16,7 +15,6 @@ const paris: UrlState = {
   elevationKnown: true,
   instant: new Date('2026-12-23T22:00:00Z'),
   refraction: false,
-  view: '2d',
 };
 
 describe('serializeUrlState / parseUrlState', () => {
@@ -107,38 +105,6 @@ describe('serializeUrlState / parseUrlState', () => {
     expect(parseUrlState(`?lat=1&lon=2&elev=3&place=${'x'.repeat(300)}`, defaults).invalid).toEqual(
       ['place'],
     );
-  });
-});
-
-describe('the view param', () => {
-  it('round-trips view=3d', () => {
-    const search = serializeUrlState({ ...paris, view: '3d' });
-    expect(new URLSearchParams(search).get('view')).toBe('3d');
-    expect(parseUrlState(search, defaults)).toEqual({
-      state: { ...paris, view: '3d' },
-      invalid: [],
-    });
-  });
-
-  it('leaves view out for the map, and reads a missing view as the map', () => {
-    const search = serializeUrlState(paris);
-    expect(new URLSearchParams(search).has('view')).toBe(false);
-    expect(parseUrlState(search, defaults).state.view).toBe('2d');
-  });
-
-  it('keeps view=3d when the place falls back to the default', () => {
-    expect(parseUrlState('?view=3d', defaults)).toEqual({
-      state: { ...defaults, view: '3d' },
-      invalid: [],
-    });
-  });
-
-  it('reads any other view as the map and reports it', () => {
-    for (const raw of ['x', '2d', '3D', '']) {
-      const { state, invalid } = parseUrlState(`?view=${raw}`, defaults);
-      expect(state.view).toBe('2d');
-      expect(invalid).toEqual(raw === '2d' ? [] : ['view']);
-    }
   });
 });
 

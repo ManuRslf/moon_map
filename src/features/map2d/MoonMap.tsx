@@ -102,12 +102,10 @@ function showWhole(map: MapLibreMap) {
 interface Props {
   elevation: ElevationProvider;
   weather: WeatherProvider;
-  /** This build has the 3D view. */
-  can3d: boolean;
 }
 
 /** The observer, the Moon's direction now and the day's rise/set directions on a 2D map. */
-export function MoonMap({ elevation, weather, can3d }: Props) {
+export function MoonMap({ elevation, weather }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<MapState>({ status: 'loading' });
   const [bounds, setBounds] = useState<ViewBounds | null>(null);
@@ -395,7 +393,6 @@ export function MoonMap({ elevation, weather, can3d }: Props) {
             onMoveMoon={moveMoon}
             moonButton={moonButton}
             compassStatus={compassStatus(compass, sky.position)}
-            can3d={can3d}
           />
           <CloudLayer map={state.map} weather={weather} onFailed={setCloudsFailed} />
         </>

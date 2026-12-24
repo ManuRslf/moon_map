@@ -1,2 +1,0 @@
-patchedDependencies:
-  '@cesium/engine@26.7.0': patches/@cesium__engine@26.7.0.patch

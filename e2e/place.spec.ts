@@ -14,7 +14,10 @@ const elevationField = { name: 'Elevation', exact: true } as const;
 test('searching a place updates observer, elevation and URL', async ({ page }) => {
   await page.goto('/?t=2026-12-23T22:00:00Z');
   const panel = await openPill(page, 'Place');
-  await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
+  const search = panel.getByRole('searchbox', { name: 'Find a place' });
+  // No street addresses: the search (GeoNames data) doesn't know them.
+  await expect(search).toHaveAttribute('placeholder', 'City, village or mountain…');
+  await search.fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
   await expect(panel.getByText('8 places found. Pick one.')).toBeVisible();
   await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();

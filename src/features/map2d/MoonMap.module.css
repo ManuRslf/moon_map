@@ -94,7 +94,7 @@
 
 /* Messages over the map keep clear of the cards (--map-inset, --map-inset-bottom: the shell). */
 .failed {
-  composes: message from '../shared/viewPanel.module.css';
+  composes: message from './MapPanel.module.css';
   position: absolute;
   inset: 0;
   padding-left: calc(var(--map-inset, 0px) + var(--space-3));

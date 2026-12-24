@@ -22,7 +22,5 @@ export default defineConfig({
     // Always build and serve fresh: reusing a running server can silently test a stale build.
     reuseExistingServer: false,
     timeout: 120_000,
-    // The 3D view shows the tests' own building: no token in the build, no request to Cesium ion.
-    env: { VITE_SCENE3D: 'fixture', VITE_CESIUM_ION_TOKEN: '' },
   },
 });

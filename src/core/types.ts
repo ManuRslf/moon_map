@@ -25,6 +25,3 @@ export interface HorizonDirection {
   azimuthDeg: number;
   altitudeDeg: number;
 }
-
-/** A vector in the observer's local east-north-up frame. */
-export type Vec3 = readonly [east: number, north: number, up: number];

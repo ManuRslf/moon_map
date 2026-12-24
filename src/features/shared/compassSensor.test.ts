@@ -21,7 +21,6 @@ function harness(requestPermission?: () => Promise<string>) {
   const env: CompassEnv = {
     target,
     requestPermission,
-    screenAngle: () => 0,
     now: () => NOW,
     place: () => PLACE,
     setTimeout: (run) => {

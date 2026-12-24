@@ -1,23 +1,14 @@
 import { useAppStore, type Units } from '../../app/store';
 import controls from '../shared/controls.module.css';
 import { TERMS } from '../shared/terms';
-import { Term, Tip } from '../shared/Tip';
-import styles from './ViewOptions.module.css';
+import { Term } from '../shared/Tip';
 
 const UNIT_CHOICES: { value: Units; label: string }[] = [
   { value: 'metric', label: 'km, m' },
   { value: 'imperial', label: 'mi, ft' },
 ];
 
-const LATER = {
-  view3d: 'The 3D view comes in a later version.',
-  buildings: 'Buildings come with the 3D view.',
-} as const;
-
-/**
- * View, layers, refraction and units: the settings that change how things are shown. Options not
- * built yet are disabled; a tooltip (and, for screen readers, a description) says when they come.
- */
+/** Layers, refraction and units: the settings that change how things are shown. */
 export function ViewOptions() {
   const refraction = useAppStore((s) => s.refraction);
   const units = useAppStore((s) => s.units);
@@ -25,40 +16,16 @@ export function ViewOptions() {
   return (
     <>
       <fieldset className={controls.group}>
-        <legend className={controls.groupTitle}>View</legend>
-        <div className={controls.segments}>
-          <label className={controls.segment}>
-            <input type="radio" name="view" value="2d" defaultChecked />
-            2D map
-          </label>
-          <Tip text={LATER.view3d}>
-            <label className={controls.segment}>
-              <input type="radio" name="view" value="3d" disabled aria-describedby="later-3d" />
-              3D view
-            </label>
-          </Tip>
-        </div>
-      </fieldset>
-
-      <fieldset className={controls.group}>
         <legend className={controls.groupTitle}>Layers</legend>
-        <div className={styles.row}>
-          <Tip text={LATER.buildings}>
-            <label className={controls.check}>
-              <input type="checkbox" name="buildings" disabled aria-describedby="later-buildings" />
-              Buildings
-            </label>
-          </Tip>
-          <label className={controls.check}>
-            <input
-              type="checkbox"
-              name="clouds"
-              checked={showClouds}
-              onChange={(e) => useAppStore.getState().setShowClouds(e.target.checked)}
-            />
-            Clouds
-          </label>
-        </div>
+        <label className={controls.check}>
+          <input
+            type="checkbox"
+            name="clouds"
+            checked={showClouds}
+            onChange={(e) => useAppStore.getState().setShowClouds(e.target.checked)}
+          />
+          Clouds
+        </label>
       </fieldset>
 
       <div className={controls.group}>
@@ -95,11 +62,6 @@ export function ViewOptions() {
           ))}
         </div>
       </fieldset>
-
-      <p className="visually-hidden">
-        <span id="later-3d">{LATER.view3d}</span>
-        <span id="later-buildings">{LATER.buildings}</span>
-      </p>
     </>
   );
 }

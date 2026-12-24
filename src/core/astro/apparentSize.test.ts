@@ -1,6 +1,6 @@
 import { Libration } from 'astronomy-engine';
 import { describe, expect, it } from 'vitest';
-import { chordM, moonApparentDiameterDeg } from './apparentSize';
+import { moonApparentDiameterDeg } from './apparentSize';
 
 describe('moonApparentDiameterDeg', () => {
   // astronomy-engine's Libration() returns the geocentric distance and the apparent diameter it
@@ -27,12 +27,5 @@ describe('moonApparentDiameterDeg', () => {
     ['NaN', NaN],
   ])('rejects a distance that is %s', (_, km) => {
     expect(() => moonApparentDiameterDeg(km)).toThrow(RangeError);
-  });
-});
-
-describe('chordM', () => {
-  it('is the width an angle spans at a distance', () => {
-    expect(chordM(1000, 0.5)).toBeCloseTo(8.726702, 6);
-    expect(chordM(1e6, 0)).toBe(0);
   });
 });

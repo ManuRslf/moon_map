@@ -13,7 +13,6 @@ function browserEnv(): CompassEnv {
   return {
     target: window,
     requestPermission: orientation?.requestPermission?.bind(orientation),
-    screenAngle: () => screen.orientation.angle,
     now: () => new Date(),
     place: () => useAppStore.getState().observer,
     setTimeout: (run, ms) => window.setTimeout(run, ms),
@@ -46,7 +45,7 @@ function report(state: CompassState) {
 }
 
 /** Turns the compass off. */
-export function stopCompass(): void {
+function stopCompass(): void {
   stop?.();
   stop = null;
   cancelAnimationFrame(frame);
