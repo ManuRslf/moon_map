@@ -130,7 +130,7 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 });
 
-test('a double-click moves the observer once; clicking the observer itself changes nothing', async ({
+test('one click moves the observer once; clicking the observer itself changes nothing', async ({
   page,
 }) => {
   await page.goto(PARIS_EVENING);
@@ -140,15 +140,60 @@ test('a double-click moves the observer once; clicking the observer itself chang
   const lookups = countElevationLookups(page);
 
   await marker.click();
+  await page.waitForTimeout(400);
   await expect(page).toHaveURL(/place=Paris/);
   expect(lookups()).toBe(0);
 
   const canvas = map.locator('canvas');
   const box = await boxOf(canvas);
-  await canvas.dblclick({ position: { x: box.width / 2 + 120, y: box.height / 2 + 60 } });
+  await canvas.click({ position: { x: box.width / 2 + 120, y: box.height / 2 + 60 } });
   await expect(page).not.toHaveURL(/place=/);
   await expect(page).toHaveURL(new RegExp(`elev=${ELEVATION_M}`));
   expect(lookups()).toBe(1);
+});
+
+/** Pixels from a point on the screen to the place: a zoom step round that point doubles it. */
+const awayFrom = async (page: Page, at: { x: number; y: number }) => {
+  const marker = await boxOf(mapRegion(page).getByRole('img', { name: 'Observer' }));
+  return Math.hypot(marker.x + marker.width / 2 - at.x, marker.y + marker.height / 2 - at.y);
+};
+
+test('a double-click zooms in and leaves the place alone', async ({ page }) => {
+  await page.goto(PARIS_EVENING);
+  const canvas = mapRegion(page).locator('canvas');
+  await expect(mapRegion(page).getByRole('img', { name: 'Observer' })).toBeVisible();
+  const lookups = countElevationLookups(page);
+  const box = await boxOf(canvas);
+  const at = { x: box.x + box.width / 2 + 60, y: box.y + box.height / 2 + 60 };
+  const before = await awayFrom(page, at);
+
+  await page.mouse.dblclick(at.x, at.y);
+  await expect.poll(async () => (await awayFrom(page, at)) / before).toBeCloseTo(2, 1);
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/place=Paris/);
+  expect(lookups()).toBe(0);
+});
+
+test.describe('with a finger', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a double tap zooms in, one tap moves the place', async ({ page }) => {
+    await page.goto(PARIS_EVENING);
+    const canvas = mapRegion(page).locator('canvas');
+    await expect(mapRegion(page).getByRole('img', { name: 'Observer' })).toBeVisible();
+    const box = await boxOf(canvas);
+    const at = { x: box.x + box.width / 2 - 100, y: box.y + box.height / 2 + 140 };
+    const before = await awayFrom(page, at);
+
+    await page.touchscreen.tap(at.x, at.y);
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(async () => (await awayFrom(page, at)) / before).toBeCloseTo(2, 1);
+    await page.waitForTimeout(400);
+    await expect(page).toHaveURL(/place=Paris/);
+
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(page).not.toHaveURL(/place=/);
+  });
 });
 
 test('a map tile that fails to load gives a notice, not the whole-map failure', async ({

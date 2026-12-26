@@ -21,6 +21,7 @@ import {
 } from './mapStyle';
 import styles from './MoonMap.module.css';
 import { moveObserver } from './moveObserver';
+import { createSingleTap } from './singleTap';
 
 setWorkerUrl(workerUrl);
 
@@ -64,9 +65,8 @@ export function MoonMap({ elevation, weather }: Props) {
         zoom: DEFAULT_ZOOM,
         // The app writes the credits itself (MapCredits): one line, the rest behind an "i".
         attributionControl: false,
-        // A click sets the observer, so double-click must not also zoom. North-up and flat:
-        // label placement uses the axis-aligned view bounds, and azimuths read naturally.
-        doubleClickZoom: false,
+        // North-up and flat: label placement uses the axis-aligned view bounds, and azimuths
+        // read naturally.
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -86,6 +86,13 @@ export function MoonMap({ elevation, weather }: Props) {
       };
     }
     let loaded = false;
+    // A tap sets the observer, a double tap zooms: a tap has to wait to be sure it is alone.
+    const singleTap = createSingleTap<GeoPoint>((at) => {
+      onMapClick(at);
+    });
+    map.getCanvasContainer().addEventListener('pointerdown', (e) => {
+      singleTap.press({ x: e.clientX, y: e.clientY }, e.timeStamp);
+    });
     map.setMissingStyleImageResolver((id) => {
       map.addImage(id, BLANK_IMAGE);
     });
@@ -115,9 +122,10 @@ export function MoonMap({ elevation, weather }: Props) {
         .composedPath()
         .some((part) => part instanceof Element && part.matches('.maplibregl-marker'));
       if (onMarker) return;
-      onMapClick({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
+      singleTap.tap({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
     });
     return () => {
+      singleTap.stop();
       map.remove();
     };
   }, []);
