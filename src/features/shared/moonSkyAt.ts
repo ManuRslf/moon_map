@@ -12,6 +12,7 @@ import type { Observer } from '../../core/types';
 import { localDayBounds } from '../../core/time/zone';
 import { memoizeLast } from './memoizeLast';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from './moonTrack';
+import { createUpcoming } from './upcoming';
 
 /**
  * Everything the UI shows about the Moon for the current observer, instant and settings, and the
@@ -39,36 +40,7 @@ const dayEvents = memoizeLast(
     moonEventsBetween(observer, new Date(startMs), new Date(endMs), { refraction }),
 );
 
-/** The last answer: it stays the same until its first event, so scrubbing time rarely searches. */
-let upcoming: {
-  observer: Observer;
-  refraction: boolean;
-  fromMs: number;
-  events: readonly MoonEvent[];
-} | null = null;
-
-function cachedNextRiseAndSet(
-  observer: Observer,
-  instant: Date,
-  refraction: boolean,
-): readonly MoonEvent[] {
-  const ms = instant.getTime();
-  const [first] = upcoming?.events ?? [];
-  if (
-    upcoming?.observer === observer &&
-    upcoming.refraction === refraction &&
-    // One of the two missing: it may come within reach at any later instant.
-    upcoming.events.length === 2 &&
-    first &&
-    ms >= upcoming.fromMs &&
-    ms <= first.time.getTime()
-  ) {
-    return upcoming.events;
-  }
-  const events = nextRiseAndSet(observer, instant, { refraction });
-  upcoming = { observer, refraction, fromMs: ms, events };
-  return events;
-}
+const upcoming = createUpcoming(nextRiseAndSet);
 
 /**
  * The Moon for an observer, instant, refraction setting and the observer's time zone. Pure (no
@@ -77,14 +49,15 @@ function cachedNextRiseAndSet(
 export const moonSkyAt = memoizeLast(
   (observer: Observer, instant: Date, refraction: boolean, timeZone: string): MoonSky => {
     const { start, end } = localDayBounds(instant, timeZone);
+    const day = dayEvents(observer, start.getTime(), end.getTime(), refraction);
     return {
       instant,
       timeZone,
       position: moonPosition(observer, instant, { refraction }),
       illumination: moonIllumination(observer, instant),
       sunAltitudeDeg: sunAltitude(observer, instant),
-      day: dayEvents(observer, start.getTime(), end.getTime(), refraction),
-      next: cachedNextRiseAndSet(observer, instant, refraction),
+      day,
+      next: upcoming(observer, instant, refraction, { start, end, events: day.events }),
       dayPath: cachedMoonTrack(
         observer,
         start.getTime(),

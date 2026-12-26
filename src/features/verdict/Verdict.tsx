@@ -37,7 +37,7 @@ function NextGoodTime() {
           type="button"
           className={`${controls.primary} ${styles.next}`}
           aria-label={`Next good time ${when}`}
-          onClick={() => useAppStore.getState().setInstant(next.time)}
+          onClick={() => useAppStore.getState().jumpTo(next.time)}
         >
           {when}
           <IconChevronRight />

@@ -4,6 +4,7 @@ import { IconClose } from '../features/shared/icons';
 import { IconButton } from '../features/shared/Tip';
 import { PANEL_LABEL, panelId, pillId, type PanelName } from './panels';
 import styles from './PillPanel.module.css';
+import { Resting } from './Resting';
 import { useAppStore } from './store';
 import { useIsTabletUp } from './useIsTabletUp';
 import { useMapCover } from './useMapCover';
@@ -12,7 +13,7 @@ const close = () => useAppStore.getState().setOpenPanel(null);
 
 /**
  * The panel a pill opens. Always mounted (typed text survives closing it and a change of
- * layout), hidden while closed. Its pill focuses its first field (TopBar); closing (Esc, Close,
+ * layout), hidden and resting while closed. Its pill focuses its first field (TopBar); closing (Esc, Close,
  * the pill, a tap on the map) hands focus back to the pill. From tablets up it drops down on the left;
  * on phones the place drops down from the top and the time rises from the bottom, so part of the
  * map stays in view. Reported as covering the map from that side.
@@ -76,7 +77,9 @@ export function PillPanel({
             <IconClose />
           </IconButton>
         </div>
-        <div className={styles.body}>{children}</div>
+        <div className={styles.body}>
+          <Resting shown={open}>{children}</Resting>
+        </div>
       </GlassPanel>
     </div>
   );

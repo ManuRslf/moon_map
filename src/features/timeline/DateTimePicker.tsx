@@ -43,7 +43,7 @@ export function DateTimePicker() {
 
   function commit(next: WallTime) {
     const { instant: resolved, resolution } = wallTimeToInstant(next, timeZone);
-    useAppStore.getState().setInstant(resolved);
+    useAppStore.getState().jumpTo(resolved);
     setNote(
       resolution === 'exact'
         ? null

@@ -1,5 +1,7 @@
 import type { AddLayerObject, FilterSpecification, SymbolLayerSpecification } from 'maplibre-gl';
 import type { DaySummit } from '../../core/alps/types';
+import type { Rect } from './freeRect';
+import { boxAround, meets, type Point } from './labelLayout';
 
 export const ALPS_SOURCE = 'alps';
 export const ALPS_GLOW_LAYER = 'alps-glow';
@@ -53,12 +55,40 @@ export function alpsGlowFilter(ids: readonly number[]): FilterSpecification {
   return ['in', ['get', 'id'], ['literal', [...ids]]];
 }
 
+/** The names' filter: every summit but these (see AlpsLayer). */
+export function alpsNamesFilter(leftOut: readonly number[]): FilterSpecification {
+  return ['!', ['in', ['get', 'id'], ['literal', [...leftOut]]]];
+}
+
+/** The names' largest size, the room under their point and their widest line (in ems): ALPS_NAMES. */
+const NAME_PX = 13;
+const NAME_OFFSET_EM = 0.7;
+const NAME_WIDEST_EM = 8;
+/** An average letter's width and a line's height, in ems. */
+const LETTER_EM = 0.55;
+const LINE_EM = 1.2;
+
 /**
- * The names' filter: every summit but the one the Moon is around now, which has its own marker.
- * Ids are never negative, so -1 leaves none out.
+ * The summits whose names would run under something on the map (canvas pixels). MapLibre knows
+ * nothing of the page's buttons, so this is reckoned from where it writes a name first: under its
+ * point.
  */
-export function alpsNamesFilter(markedId: number | undefined): FilterSpecification {
-  return ['!=', ['get', 'id'], markedId ?? -1];
+export function namesUnder(
+  names: readonly { id: number; name: string; at: Point }[],
+  over: readonly Rect[],
+): number[] {
+  return names
+    .filter(({ name, at }) => {
+      const width = name.length * LETTER_EM;
+      const size = {
+        width: Math.min(width, NAME_WIDEST_EM) * NAME_PX,
+        height: Math.ceil(width / NAME_WIDEST_EM) * LINE_EM * NAME_PX,
+      };
+      const middle = { x: at.x, y: at.y + NAME_OFFSET_EM * NAME_PX + size.height / 2 };
+      const box = boxAround(middle, size);
+      return over.some((other) => meets(box, other));
+    })
+    .map(({ id }) => id);
 }
 
 /**
@@ -70,15 +100,15 @@ export const ALPS_NAMES: SymbolLayerSpecification = {
   id: ALPS_NAMES_LAYER,
   type: 'symbol',
   source: ALPS_SOURCE,
-  filter: alpsNamesFilter(undefined),
+  filter: alpsNamesFilter([]),
   layout: {
     'text-field': ['get', 'name'],
     'text-font': ['Noto Sans Regular'],
-    'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 11, 13],
+    'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 11, NAME_PX],
     'symbol-sort-key': ['-', ['get', 'weight']],
     'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
-    'text-radial-offset': 0.7,
-    'text-max-width': 8,
+    'text-radial-offset': NAME_OFFSET_EM,
+    'text-max-width': NAME_WIDEST_EM,
   },
   paint: {
     'text-color': ALPS_GLOW_COLOR,

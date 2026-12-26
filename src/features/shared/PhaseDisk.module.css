@@ -1,4 +1,5 @@
 .disk {
+  display: block; /* not a letter on a line of text, which would push it off its middle */
   width: 100%;
   max-width: 11rem;
   height: auto;

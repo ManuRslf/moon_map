@@ -64,6 +64,8 @@ export interface AppStore extends UrlState {
   externalMoves: number;
   /** Set by the map's last move of the observer, until undone, forgotten or moved otherwise. */
   movedFrom: MovedFrom | null;
+  /** Counts the jumps in time (see `jumpTo`). */
+  jumps: number;
   units: Units;
   /** The viewing verdict is shown (a headline over the map; on phones, atop the Moon card). */
   showVerdict: boolean;
@@ -85,6 +87,8 @@ export interface AppStore extends UrlState {
   moonInfoOpen: boolean;
   /** The phone's compass: off, waiting, a reading, or why there is none. Never remembered. */
   compass: CompassState;
+  /** The map has drawn its first view: the mountains wait for it. */
+  mapDrawn: boolean;
   /** What covers the map's edges, by id (see mapCover.ts). */
   mapCovers: Record<string, MapCover>;
   /**
@@ -103,7 +107,10 @@ export interface AppStore extends UrlState {
   forgetMove: () => void;
   setElevation: (elevationM: number) => void;
   setElevationStatus: (status: ElevationStatus) => void;
+  /** Moves time step by step: the slider, the Moon dragged round. */
   setInstant: (instant: Date) => void;
+  /** Moves time in one go (a button, a date): the Moon is seen gliding there. */
+  jumpTo: (instant: Date) => void;
   setInstantToNow: () => void;
   setRefraction: (refraction: boolean) => void;
   setUnits: (units: Units) => void;
@@ -118,6 +125,7 @@ export interface AppStore extends UrlState {
   setDetailsOpen: (open: boolean) => void;
   setMoonInfoOpen: (open: boolean) => void;
   setCompass: (compass: CompassState) => void;
+  setMapDrawn: () => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
   setMapCover: (id: string, cover: MapCover | null) => void;
   dismissNotices: () => void;
@@ -177,6 +185,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   elevationStatus: { state: 'idle' },
   externalMoves: 0,
   movedFrom: null,
+  jumps: 0,
   units: readStored(UNITS_KEY, parseUnits),
   showVerdict: readStored(VERDICT_KEY, parseOn),
   moonlight: readStored(MOONLIGHT_KEY, parseOn),
@@ -189,6 +198,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   detailsOpen: false,
   moonInfoOpen: false,
   compass: { status: 'off' },
+  mapDrawn: false,
   mapCovers: {},
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) => {
     const before = get();
@@ -232,7 +242,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
   setElevationStatus: (elevationStatus) => set({ elevationStatus }),
   setInstant: (instant) => set({ instant }),
-  setInstantToNow: () => set({ instant: nowToTheMinute() }),
+  jumpTo: (instant) => set((s) => ({ instant, jumps: s.jumps + 1 })),
+  setInstantToNow: () => get().jumpTo(nowToTheMinute()),
   setRefraction: (refraction) => set({ refraction }),
   setUnits: (units) => {
     writeStored(UNITS_KEY, units);
@@ -264,6 +275,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
   setMoonInfoOpen: (moonInfoOpen) => set({ moonInfoOpen }),
   setCompass: (compass) => set({ compass }),
+  setMapDrawn: () => set({ mapDrawn: true }),
   setMapCover: (id, cover) =>
     set((s) => {
       // Unchanged (a resize that moved nothing, a hidden panel withdrawing again): no update.

@@ -4,7 +4,8 @@ import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import { IconUndo } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
-import { southIsFreer, type Direction } from './directions';
+import { directions, southIsFreer } from './directions';
+import { useMoonSky } from '../shared/moonSky';
 import { freeRect } from './freeRect';
 import { MapMarker } from './MapMarker';
 import styles from './MoonMap.module.css';
@@ -19,13 +20,12 @@ const GAP = 20;
 interface Props {
   map: MapLibreMap;
   elevation: ElevationProvider;
-  /** The lines drawn from the place. */
-  lines: Direction[];
 }
 
-function Offer({ map, elevation, lines }: Props) {
+function Offer({ map, elevation }: Props) {
   const movedFrom = useAppStore((s) => s.movedFrom);
   const observer = useAppStore((s) => s.observer);
+  const sky = useMoonSky();
   const [held, setHeld] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -39,7 +39,7 @@ function Offer({ map, elevation, lines }: Props) {
   }, [movedFrom, held]);
 
   // On the side of the place its lines leave free, unless the screen ends there.
-  const belowIsFreer = southIsFreer(lines.map((line) => line.azimuthDeg));
+  const belowIsFreer = southIsFreer(directions(sky).map((line) => line.azimuthDeg));
   // Not a layout effect: the marker joins the page in its own effect, and has no size before.
   useEffect(() => {
     const place = () => {

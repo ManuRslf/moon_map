@@ -6,6 +6,7 @@ import {
   alpsFeatures,
   alpsGlowFilter,
   alpsNamesFilter,
+  namesUnder,
 } from './alpsLayer';
 
 const summit = (id: number, weight: number, visibility: DaySummit['visibility']): DaySummit => ({
@@ -61,8 +62,28 @@ describe('the summit names', () => {
     expect(ALPS_NAMES.layout?.['text-allow-overlap']).not.toBe(true);
   });
 
-  it('leaves out the summit already named by the marker for the Moon now', () => {
-    expect(alpsNamesFilter(7)).toEqual(['!=', ['get', 'id'], 7]);
-    expect(alpsNamesFilter(undefined)).toEqual(['!=', ['get', 'id'], -1]);
+  it('leaves out the names it is told to', () => {
+    expect(alpsNamesFilter([7, 9])).toEqual(['!', ['in', ['get', 'id'], ['literal', [7, 9]]]]);
+  });
+});
+
+describe('namesUnder', () => {
+  const buttons = { left: 300, top: 40, right: 340, bottom: 240 };
+  const named = (id: number, name: string, x: number, y: number) => ({ id, name, at: { x, y } });
+
+  it('finds the names that would run under the buttons', () => {
+    const names = [
+      named(1, 'Mont Blanc', 290, 100), // written under its point, half of it past the buttons' edge
+      named(2, 'Mont Blanc', 200, 100),
+      named(3, 'Mont Blanc', 290, 300),
+      named(4, 'Mont Blanc', 290, 30), // its point is above them, its name is not
+    ];
+    expect(namesUnder(names, [buttons])).toEqual([1, 4]);
+  });
+
+  it('a long name breaks into lines rather than reach further', () => {
+    const long = 'Aiguille du Midi de la Grande Traversée';
+    expect(namesUnder([named(1, long, 230, 100)], [buttons])).toEqual([]);
+    expect(namesUnder([named(1, long, 260, 100)], [buttons])).toEqual([1]);
   });
 });

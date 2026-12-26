@@ -7,10 +7,23 @@ import type { WeatherProvider } from '../../providers/weather/WeatherProvider';
 import { CHECK_MS } from '../shared/forecastRefresh';
 import { weatherNow } from '../shared/useWeatherNow';
 import { createCloudCompute } from './cloudCompute';
+import { createCloudFader } from './cloudFader';
 import { createCloudEngine, type CloudImage } from './cloudEngine';
 import { cloudCorners, layerUnderNames } from './cloudLayerStyle';
 
-const CLOUDS = 'clouds';
+/** Two layers taking turns, so that one hour can fade into the next. */
+const CLOUDS = ['clouds-0', 'clouds-1'] as const;
+/** How long one hour takes to melt into the next, ms. */
+const FADE_MS = 300;
+/**
+ * Every change of the clouds redraws the map, so they follow the time once it has rested this long,
+ * or, on a long drag of the slider, this often.
+ */
+const REST_MS = 150;
+const FOLLOW_MS = 1200;
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const fadeMs = () => (reducedMotion.matches ? 0 : FADE_MS);
 
 /** The whole canvas, under the panels too. */
 function viewOf(map: MapLibreMap): MapView {
@@ -31,22 +44,34 @@ function viewOf(map: MapLibreMap): MapView {
   };
 }
 
-function show(map: MapLibreMap, { bitmap, region }: CloudImage) {
-  const coordinates = cloudCorners(region);
-  if (!map.getSource(CLOUDS)) {
-    map.addSource(CLOUDS, { type: 'image', coordinates });
-    map.addLayer(
-      { id: CLOUDS, type: 'raster', source: CLOUDS, paint: { 'raster-fade-duration': 0 } },
-      layerUnderNames(map.getStyle().layers),
-    );
-  }
-  map.getSource<ImageSource>(CLOUDS)?.updateImage({ image: bitmap, coordinates });
-}
-
-function hide(map: MapLibreMap) {
-  if (!map.getSource(CLOUDS)) return;
-  map.removeLayer(CLOUDS);
-  map.removeSource(CLOUDS);
+function faderOn(map: MapLibreMap) {
+  return createCloudFader<CloudImage>({
+    fadeMs,
+    put: (slot, { bitmap, region }) => {
+      const id = CLOUDS[slot];
+      const coordinates = cloudCorners(region);
+      if (!map.getSource(id)) {
+        map.addSource(id, { type: 'image', coordinates });
+        const paint = { 'raster-fade-duration': 0, 'raster-opacity': 0 };
+        map.addLayer(
+          { id, type: 'raster', source: id, paint },
+          layerUnderNames(map.getStyle().layers),
+        );
+      }
+      map.getSource<ImageSource>(id)?.updateImage({ image: bitmap, coordinates });
+    },
+    fade: (slot, opacity) => {
+      map.setPaintProperty(CLOUDS[slot], 'raster-opacity-transition', { duration: fadeMs() });
+      map.setPaintProperty(CLOUDS[slot], 'raster-opacity', opacity);
+    },
+    clear: () => {
+      for (const id of CLOUDS) {
+        if (!map.getSource(id)) continue;
+        map.removeLayer(id);
+        map.removeSource(id);
+      }
+    },
+  });
 }
 
 /**
@@ -64,13 +89,14 @@ export function CloudLayer({
   onFailed: (failed: boolean) => void;
 }) {
   useEffect(() => {
+    const fader = faderOn(map);
     const engine = createCloudEngine({
       weather,
       compute: createCloudCompute(),
       onState: (state) => {
         onFailed(state.status === 'failed');
-        if (state.status === 'ready') show(map, state.image);
-        else hide(map);
+        if (state.status === 'ready') fader.show(state.image);
+        else fader.hide();
       },
     });
     const feed = () => {
@@ -86,15 +112,31 @@ export function CloudLayer({
       engine.update({ on, view: viewOf(map), width, height, time: instant });
     };
     feed();
-    const unsubscribe = useAppStore.subscribe(feed);
+    let next: ReturnType<typeof setTimeout> | undefined;
+    let waitingSince: number | undefined;
+    const soon = () => {
+      const now = performance.now();
+      waitingSince ??= now;
+      clearTimeout(next);
+      next = setTimeout(
+        () => {
+          waitingSince = undefined;
+          feed();
+        },
+        Math.min(REST_MS, waitingSince + FOLLOW_MS - now),
+      );
+    };
+    const unsubscribe = useAppStore.subscribe(soon);
     map.on('moveend', feed);
     // A failed or old forecast is looked at again while nothing else happens.
     const timer = setInterval(feed, CHECK_MS);
     return () => {
       clearInterval(timer);
+      clearTimeout(next);
       map.off('moveend', feed);
       unsubscribe();
       engine.dispose();
+      fader.stop();
     };
   }, [map, weather, onFailed]);
   return null;

@@ -49,10 +49,41 @@ function missingNotices(): Plugin {
   };
 }
 
+/**
+ * The map's code is a chunk of its own, asked for by the page's code. Named in index.html, it is
+ * fetched at the same time instead of after: the Moon shows sooner on a phone's network.
+ */
+function preloadMap(): Plugin {
+  return {
+    name: 'preload-map',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_, { bundle, filename }) {
+        if (!bundle || !filename.endsWith('/index.html')) return [];
+        const map = Object.values(bundle).find(
+          (file) => file.type === 'chunk' && file.facadeModuleId?.endsWith('/map2d/MoonMap.tsx'),
+        );
+        if (map?.type !== 'chunk') throw new Error('The map has no chunk of its own to preload.');
+        const link = (href: string) => ({
+          tag: 'link',
+          attrs: { rel: 'modulepreload', crossorigin: true, href: `/${href}` },
+          injectTo: 'head' as const,
+        });
+        const styles = [...(map.viteMetadata?.importedCss ?? [])].map((href) => ({
+          tag: 'link',
+          attrs: { rel: 'preload', as: 'style', crossorigin: true, href: `/${href}` },
+          injectTo: 'head' as const,
+        }));
+        return [link(map.fileName), ...styles];
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   // `pnpm dev:phone`: https with a self-made certificate, because phones give the compass only to
   // secure pages. The browser warns once; that is expected.
-  plugins: [react(), missingNotices(), mode === 'phone' && basicSsl()],
+  plugins: [react(), missingNotices(), preloadMap(), mode === 'phone' && basicSsl()],
   input: ['index.html', 'legal.html', '404.html'],
   // The licenses of the libraries in the bundle ask for their notices to travel with it.
   build: { license: { fileName: LICENSES } },

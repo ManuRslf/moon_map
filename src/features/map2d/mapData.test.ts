@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { geodesicDestination, geodesicDistanceKm } from '../../core/geo/geodesic';
+import { geodesicDistanceKm } from '../../core/geo/geodesic';
 import { PARIS, skyAt } from '../shared/testing/skyAt';
 import { directions } from './directions';
-import { directionLines, toFeatureCollection, viewLengths } from './mapData';
+import { directionLine, lineLengthKm, toFeatureCollection } from './mapData';
 
-const VIEW = { lengthKm: 50, labelDistanceKm: 4 };
+const LENGTH_KM = 50;
 const evening = skyAt(PARIS, '2026-12-23T20:00:00Z', 'Europe/Paris');
+const linesOf = (sky: typeof evening, lengthKm = LENGTH_KM) =>
+  directions(sky).map((direction) => directionLine(PARIS, direction, lengthKm));
 
-describe('directionLines', () => {
-  it('draws each direction, in order', () => {
-    const lines = directionLines(PARIS, evening, VIEW);
+describe('directionLine', () => {
+  it('keeps what the direction says', () => {
     expect(
-      lines.map(({ kind, aboveHorizon, azimuthDeg, label }) => ({
+      linesOf(evening).map(({ kind, aboveHorizon, azimuthDeg, label }) => ({
         kind,
         aboveHorizon,
         azimuthDeg,
@@ -20,32 +21,26 @@ describe('directionLines', () => {
     ).toEqual(directions(evening));
   });
 
-  it('each line is a geodesic of the requested length starting at the observer', () => {
-    for (const line of directionLines(PARIS, evening, VIEW)) {
+  it('is a geodesic of the requested length starting at the observer', () => {
+    for (const line of linesOf(evening)) {
       expect(line.path[0]).toEqual({ latitude: PARIS.latitude, longitude: PARIS.longitude });
       const end = line.path.at(-1) ?? PARIS;
-      expect(geodesicDistanceKm(PARIS, end)).toBeCloseTo(VIEW.lengthKm, 6);
+      expect(geodesicDistanceKm(PARIS, end)).toBeCloseTo(LENGTH_KM, 6);
     }
   });
 
-  it('stops a line at the edge of the Mercator world (±85.05°) instead of crossing the pole', () => {
+  it('stops at the edge of the Mercator world (±85.05°) instead of crossing the pole', () => {
     const northward = { ...evening, position: { ...evening.position, azimuthDeg: 0 } };
-    const [moon] = directionLines(PARIS, northward, { lengthKm: 5000, labelDistanceKm: 4 });
+    const [moon] = linesOf(northward, 5000);
     const latitudes = moon?.path.map((p) => p.latitude) ?? [];
     expect(Math.max(...latitudes)).toBeLessThanOrEqual(85.051129);
     expect(latitudes.at(-1)).toBeGreaterThan(84.9);
-  });
-
-  it('pins each label on its line at the label distance', () => {
-    for (const line of directionLines(PARIS, evening, VIEW)) {
-      expect(line.labelAt).toEqual(geodesicDestination(PARIS, line.azimuthDeg, 4));
-    }
   });
 });
 
 describe('toFeatureCollection', () => {
   it('turns lines into GeoJSON LineStrings with [lon, lat] coordinates', () => {
-    const lines = directionLines(PARIS, evening, VIEW);
+    const lines = linesOf(evening);
     const collection = toFeatureCollection(lines);
     expect(collection.type).toBe('FeatureCollection');
     expect(collection.features).toHaveLength(lines.length);
@@ -64,7 +59,7 @@ describe('toFeatureCollection', () => {
   });
 });
 
-describe('viewLengths', () => {
+describe('lineLengthKm', () => {
   /** A view of ±dLat × ±dLon degrees centred on Paris. */
   const around = (dLat: number, dLon: number) => ({
     north: PARIS.latitude + dLat,
@@ -73,7 +68,7 @@ describe('viewLengths', () => {
     west: PARIS.longitude - dLon,
   });
 
-  it('line reaches 1.5× past the farthest corner; labels sit 70 % of the way to the nearest edge', () => {
+  it('reaches 1.5× past the farthest corner', () => {
     const view = around(0.1, 0.15);
     const corners = [
       { latitude: view.north, longitude: view.west },
@@ -81,41 +76,27 @@ describe('viewLengths', () => {
       { latitude: view.south, longitude: view.east },
       { latitude: view.south, longitude: view.west },
     ];
-    const edges = [
-      { latitude: view.north, longitude: PARIS.longitude },
-      { latitude: view.south, longitude: PARIS.longitude },
-      { latitude: PARIS.latitude, longitude: view.east },
-      { latitude: PARIS.latitude, longitude: view.west },
-    ];
-    const { lengthKm, labelDistanceKm } = viewLengths(PARIS, view);
-    expect(lengthKm).toBeCloseTo(
+    expect(lineLengthKm(PARIS, view)).toBeCloseTo(
       1.5 * Math.max(...corners.map((c) => geodesicDistanceKm(PARIS, c))),
-      9,
-    );
-    expect(labelDistanceKm).toBeCloseTo(
-      0.7 * Math.min(...edges.map((e) => geodesicDistanceKm(PARIS, e))),
       9,
     );
   });
 
   it('uses the farthest corner when the observer is off-centre', () => {
     const view = { north: 49.5, south: 48.85, east: 4, west: 2.35 };
-    expect(viewLengths(PARIS, view).lengthKm).toBeCloseTo(
+    expect(lineLengthKm(PARIS, view)).toBeCloseTo(
       1.5 * geodesicDistanceKm(PARIS, { latitude: 49.5, longitude: 4 }),
       9,
     );
   });
 
-  it('line is at least 1 km when zoomed right in', () => {
-    expect(viewLengths(PARIS, around(0.0001, 0.0001)).lengthKm).toBe(1);
+  it('is at least 1 km when zoomed right in', () => {
+    expect(lineLengthKm(PARIS, around(0.0001, 0.0001))).toBe(1);
   });
 
-  it('line is at most 5000 km, and labels never beyond its end, at world zoom', () => {
+  it('is at most 5000 km, at world zoom', () => {
     const world = { north: 85, south: -85, east: 180, west: -180 };
-    expect(viewLengths({ latitude: 0, longitude: 0 }, world)).toEqual({
-      lengthKm: 5000,
-      labelDistanceKm: 5000,
-    });
+    expect(lineLengthKm({ latitude: 0, longitude: 0 }, world)).toBe(5000);
   });
 
   it('copes with an unrolled east edge beyond 180°', () => {
@@ -125,6 +106,6 @@ describe('viewLengths', () => {
       geodesicDistanceKm(fiji, { latitude: -17.6, longitude: -178 }),
       geodesicDistanceKm(fiji, { latitude: -17.8, longitude: -178 }),
     );
-    expect(viewLengths(fiji, view).lengthKm).toBeCloseTo(1.5 * farthest, 9);
+    expect(lineLengthKm(fiji, view)).toBeCloseTo(1.5 * farthest, 9);
   });
 });

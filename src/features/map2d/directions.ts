@@ -7,6 +7,7 @@ import {
   formatPillTime,
   formatShortDate,
 } from '../shared/format';
+import { memoizeLast } from '../shared/memoizeLast';
 import type { MoonSky } from '../shared/moonSkyAt';
 
 export type DirectionKind = 'moon' | Exclude<MoonEventKind, 'transit'>;
@@ -24,37 +25,49 @@ export interface Direction {
   label: string;
 }
 
-/** "17:14", or "Thu 09:29" when that is not the local day of `now`. */
-function clockFrom(now: Date, time: Date, timeZone: string): string {
-  const day = formatShortDate(time, timeZone);
-  const clock = formatClock(time, timeZone);
-  if (day === formatShortDate(now, timeZone)) return clock;
-  return `${formatPillTime(time, timeZone).weekday} ${clock}`;
-}
-
-/** The Moon's current direction, then its next rise and set, soonest first. */
-export function directions(sky: MoonSky): Direction[] {
-  const { azimuthDeg, altitudeDeg } = sky.position;
-  const moon: Direction = {
+/** The Moon's direction now. */
+export function moonDirection({ position }: MoonSky): Direction {
+  const { azimuthDeg, altitudeDeg } = position;
+  return {
     kind: 'moon',
     aboveHorizon: altitudeDeg > 0,
     azimuthDeg,
     label: `Moon ${formatBearing(azimuthDeg)}`,
   };
-  const horizonCrossings = sky.next.flatMap((event): Direction[] =>
-    event.kind === 'transit'
-      ? []
-      : [
-          {
-            kind: event.kind,
-            aboveHorizon: event.altitudeDeg > 0,
-            azimuthDeg: event.azimuthDeg,
-            label: `${EVENT_NAMES[event.kind]} ${clockFrom(sky.instant, event.time, sky.timeZone)}`,
-          },
-        ],
-  );
-  return [moon, ...horizonCrossings];
 }
+
+/**
+ * Where the Moon rises and sets next, soonest first. The same answer until one has passed or the
+ * local day turns, so scrubbing time rarely draws these again.
+ */
+const eventsFrom = memoizeLast(
+  (next: MoonSky['next'], today: string, timeZone: string): readonly Direction[] =>
+    next.flatMap((event): Direction[] => {
+      if (event.kind === 'transit') return [];
+      const clock = formatClock(event.time, timeZone);
+      const when =
+        formatShortDate(event.time, timeZone) === today
+          ? clock
+          : `${formatPillTime(event.time, timeZone).weekday} ${clock}`;
+      return [
+        {
+          kind: event.kind,
+          aboveHorizon: event.altitudeDeg > 0,
+          azimuthDeg: event.azimuthDeg,
+          label: `${EVENT_NAMES[event.kind]} ${when}`,
+        },
+      ];
+    }),
+);
+
+export const eventDirections = ({ next, instant, timeZone }: MoonSky): readonly Direction[] =>
+  eventsFrom(next, formatShortDate(instant, timeZone), timeZone);
+
+/** The Moon's current direction, then its next rise and set, soonest first. */
+export const directions = (sky: MoonSky): Direction[] => [
+  moonDirection(sky),
+  ...eventDirections(sky),
+];
 
 /** Whether lines in these directions leave more room just south of the place than just north. */
 export function southIsFreer(azimuthsDeg: number[]): boolean {

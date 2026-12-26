@@ -55,6 +55,31 @@
   pointer-events: none;
 }
 
+/* From the place, out of the screen: the marker around it has no size, the line reaches over it. */
+.moonLine {
+  position: absolute;
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+  fill: none;
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.moonLine[data-up='false'] {
+  stroke-width: 3px;
+  stroke-linecap: butt;
+  stroke-dasharray: 6px;
+}
+
+.moonLine .casing {
+  stroke: #0b0f1e;
+  stroke-dasharray: none;
+  stroke-opacity: 0.75;
+  stroke-width: 7px;
+}
+
 .phase {
   width: 2.75rem;
   filter: drop-shadow(0 0 6px rgb(15 20 35 / 0.9));
@@ -69,7 +94,11 @@
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
-  transform: translateX(var(--shift, 0px));
+}
+
+/* No room for it: it waits unseen, still measured. */
+.label[data-shown='false'] {
+  visibility: hidden;
 }
 
 /* The summit the Moon is around now: its name above its glow. */

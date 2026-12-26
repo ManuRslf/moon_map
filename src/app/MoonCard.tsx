@@ -15,6 +15,7 @@ import { useAppStore } from './store';
 import { flushSync } from 'react-dom';
 import { IconButton } from '../features/shared/Tip';
 import { MORE_INFO_ID } from './MoreInfo';
+import { Resting } from './Resting';
 import { useIsCompact, useIsTabletUp } from './useIsTabletUp';
 import { useMapCover } from './useMapCover';
 
@@ -49,12 +50,13 @@ export function MoonCard({ className }: { className?: string | undefined }) {
   const detailsOpen = useAppStore((s) => s.detailsOpen);
   const panelOpen = useAppStore((s) => s.openPanel !== null);
   const cover = useMapCover(tabletUp ? 'left' : 'bottom');
+  const shown = !panelOpen && (!compact || moonInfoOpen);
 
   return (
     <div
       ref={cover}
       className={className ? `${styles.slot} ${className}` : styles.slot}
-      hidden={panelOpen || (compact && !moonInfoOpen)}
+      hidden={!shown}
     >
       <GlassPanel
         as="section"
@@ -64,40 +66,42 @@ export function MoonCard({ className }: { className?: string | undefined }) {
         variant="overlay"
         className={styles.card}
       >
-        {compact && showVerdict ? <Verdict className={styles.verdict} /> : null}
-        <ComputeBoundary>
-          <MoonGlance />
-          <MapKey />
-        </ComputeBoundary>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.more}
-            aria-expanded={detailsOpen}
-            aria-controls="moon-details"
-            onClick={() => useAppStore.getState().setDetailsOpen(!detailsOpen)}
-          >
-            {detailsOpen ? 'Show less' : 'Show more'}
-            <span className={controls.caret}>
-              <IconChevronDown />
-            </span>
-          </button>
-          <div className={styles.end}>
-            <ShareButton />
-            {compact ? (
-              <IconButton label="Hide the Moon" onClick={hide}>
-                <IconClose />
-              </IconButton>
+        <Resting shown={shown}>
+          {compact && showVerdict ? <Verdict className={styles.verdict} /> : null}
+          <ComputeBoundary>
+            <MoonGlance />
+            <MapKey />
+          </ComputeBoundary>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.more}
+              aria-expanded={detailsOpen}
+              aria-controls="moon-details"
+              onClick={() => useAppStore.getState().setDetailsOpen(!detailsOpen)}
+            >
+              {detailsOpen ? 'Show less' : 'Show more'}
+              <span className={controls.caret}>
+                <IconChevronDown />
+              </span>
+            </button>
+            <div className={styles.end}>
+              <ShareButton />
+              {compact ? (
+                <IconButton label="Hide the Moon" onClick={hide}>
+                  <IconClose />
+                </IconButton>
+              ) : null}
+            </div>
+          </div>
+          <div id="moon-details" className={styles.details} hidden={!detailsOpen}>
+            {detailsOpen ? (
+              <ComputeBoundary>
+                <MoonDetails weather={<WeatherDetails />} details={DETAILS} />
+              </ComputeBoundary>
             ) : null}
           </div>
-        </div>
-        <div id="moon-details" className={styles.details} hidden={!detailsOpen}>
-          {detailsOpen ? (
-            <ComputeBoundary>
-              <MoonDetails weather={<WeatherDetails />} details={DETAILS} />
-            </ComputeBoundary>
-          ) : null}
-        </div>
+        </Resting>
       </GlassPanel>
     </div>
   );

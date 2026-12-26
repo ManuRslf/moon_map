@@ -141,10 +141,10 @@ export function Timeline() {
   const events = riseAndSet(
     span === '1d' ? day.events : windowEvents(observer, startMs, endMs, refraction),
   );
-  const setInstant = (next: Date) => useAppStore.getState().setInstant(next);
+  const jumpTo = (next: Date) => useAppStore.getState().jumpTo(next);
   // A click on the chart's last sample (the window end) stays on the window's last step.
   const pick = (time: Date) =>
-    setInstant(new Date(Math.min(time.getTime(), endMs - option.sliderMinutes * 60_000)));
+    jumpTo(new Date(Math.min(time.getTime(), endMs - option.sliderMinutes * 60_000)));
 
   return (
     <>
@@ -155,7 +155,7 @@ export function Timeline() {
         <div className={styles.nav}>
           <IconButton
             label={`Previous ${option.label.toLowerCase()}`}
-            onClick={() => setInstant(adjacentWindowInstant(instant, span, -1, timeZone))}
+            onClick={() => jumpTo(adjacentWindowInstant(instant, span, -1, timeZone))}
           >
             <IconChevronLeft />
           </IconButton>
@@ -168,7 +168,7 @@ export function Timeline() {
           </button>
           <IconButton
             label={`Next ${option.label.toLowerCase()}`}
-            onClick={() => setInstant(adjacentWindowInstant(instant, span, 1, timeZone))}
+            onClick={() => jumpTo(adjacentWindowInstant(instant, span, 1, timeZone))}
           >
             <IconChevronRight />
           </IconButton>

@@ -39,7 +39,6 @@ test('the slider scrubs the time in the place zone and keeps focus', async ({ pa
     if (msg.type() === 'warning') warnings.push(msg.text());
   });
   await page.goto(SATURDAY);
-  // The details render under the panel, so every step re-renders them too.
   await showMore(page);
   await openPill(page, 'Time');
   const time = slider(page);
@@ -50,16 +49,22 @@ test('the slider scrubs the time in the place zone and keeps focus', async ({ pa
   await time.focus();
   await page.keyboard.press('End');
   await expect(page).toHaveURL(/t=2026-03-28T22%3A59%3A00Z/);
-  await expect(altitude).not.toHaveText(before ?? '');
+  // The card is hidden behind the panel and rests: only what is in view follows the slider.
+  await expect(altitude).toHaveText(before ?? '');
   await page.keyboard.press('Home');
   await expect(page).toHaveURL(/t=2026-03-27T23%3A00%3A00Z/);
 
-  // Every step re-renders every card: the slider must stay the same, focused element.
+  // Every step renders the panel again: the slider must stay the same, focused element.
   await pressRight(page, 210);
   await expect(time).toBeFocused();
   await expect(time).toHaveAttribute('aria-valuetext', /03:30 local time/);
   await expect(page).toHaveURL(/t=2026-03-28T02%3A30%3A00Z/);
   expect(warnings.filter((w) => /throttl/i.test(w))).toEqual([]);
+
+  // Back in view, the card shows the time the slider was left at.
+  await page.keyboard.press('Escape');
+  await expect(altitude).toBeVisible();
+  await expect(altitude).not.toHaveText(before ?? '');
 });
 
 test('the spring-forward day is 23 hours long on the slider and the chart', async ({ page }) => {

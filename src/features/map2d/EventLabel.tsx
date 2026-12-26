@@ -1,22 +1,41 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
-import type { DirectionLine } from './mapData';
+import { useEffect, useEffectEvent, type CSSProperties } from 'react';
+import type { GeoPoint } from '../../core/types';
+import type { DirectionKind } from './directions';
+import type { Size } from './labelLayout';
 import { MapMarker } from './MapMarker';
 import { DIRECTION_COLORS } from './mapStyle';
 import styles from './MoonMap.module.css';
-import { slideLabel } from './slideLabel';
+import { useSize } from './useSize';
 
-/** "Moonset Thu 09:29" on its line, slid along where the screen's edge or the buttons would cut it. */
-export function EventLabel({ map, line }: { map: MapLibreMap; line: DirectionLine }) {
-  const label = useRef<HTMLSpanElement>(null);
-  const { labelAt, kind, label: text } = line;
-  // Not a layout effect: the marker joins the page in its own effect, and has no size before.
+interface Props {
+  map: MapLibreMap;
+  kind: DirectionKind;
+  text: string;
+  /** Its place on its line; null while there is no room for it, or its size isn't known yet. */
+  at: GeoPoint | null;
+  /** Where it waits meanwhile, unseen. */
+  home: GeoPoint;
+  /** Moved right and down from its place, px: off the screen's edge, the buttons, another label. */
+  shift: number;
+  lift: number;
+  onSize: (size: Size) => void;
+}
+
+/** "Moonset Thu 09:29" on its line. */
+export function EventLabel({ map, kind, text, at, home, shift, lift, onSize }: Props) {
+  const [ref, size] = useSize();
+  const report = useEffectEvent(onSize);
   useEffect(() => {
-    if (label.current) slideLabel(map, labelAt, label.current);
-  }, [map, labelAt]);
+    if (size) report(size);
+  }, [size]);
+  const style: CSSProperties = {
+    color: DIRECTION_COLORS[kind],
+    transform: `translate(${String(shift)}px, ${String(lift)}px)`,
+  };
   return (
-    <MapMarker map={map} at={labelAt} className={styles.passive}>
-      <span ref={label} className={styles.label} style={{ color: DIRECTION_COLORS[kind] }}>
+    <MapMarker map={map} at={at ?? home} className={styles.passive}>
+      <span ref={ref} className={styles.label} style={style} data-shown={at !== null}>
         {text}
       </span>
     </MapMarker>

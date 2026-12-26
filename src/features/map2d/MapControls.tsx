@@ -6,6 +6,7 @@ import { CompassButton } from '../shared/CompassButton';
 import { IconGrab, IconLocate, IconMinus, IconNorth, IconPlus } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { IconButton } from '../shared/Tip';
+import { CompassStatus } from './CompassBeam';
 import styles from './MapControls.module.css';
 
 const LOCATING = 'Finding your location…';
@@ -23,8 +24,6 @@ interface Props {
   movingMoon: boolean;
   onMoveMoon: (on: boolean) => void;
   moonButton: RefObject<HTMLButtonElement | null>;
-  /** "Pointing ESE", "Facing the Moon", or why the compass is off: '' when it is off. */
-  compassStatus: string;
 }
 
 /**
@@ -32,14 +31,7 @@ interface Props {
  * north-up). 44 px targets. The location is asked for only on click, and becomes the observer like
  * any other place.
  */
-export function MapControls({
-  map,
-  elevation,
-  movingMoon,
-  onMoveMoon,
-  moonButton,
-  compassStatus,
-}: Props) {
+export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton }: Props) {
   const [status, setStatus] = useState('');
   const canLocate = 'geolocation' in navigator;
 
@@ -109,7 +101,7 @@ export function MapControls({
         {status}
       </p>
       <p className={styles.status} aria-live="polite" data-testid="compass-status">
-        {compassStatus}
+        <CompassStatus />
       </p>
     </div>
   );

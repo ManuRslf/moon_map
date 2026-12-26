@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useAppStore } from '../../app/store';
 import type { DaySummit } from '../../core/alps/types';
 import { formatClock, formatElevation } from '../shared/format';
@@ -80,7 +80,16 @@ function place(map: MapLibreMap, targets: readonly DaySummit[]): Placed | null {
  * map; the height and the doubts are in its accessible name. A tap moves time to the alignment and
  * frames the observer and the summit.
  */
-export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonly DaySummit[] }) {
+export function AlpsArrow({
+  map,
+  targets,
+  onPlaced,
+}: {
+  map: MapLibreMap;
+  targets: readonly DaySummit[];
+  /** It has moved on a map at rest: labels keep clear of it. */
+  onPlaced: () => void;
+}) {
   const [placed, setPlaced] = useState<Placed | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const units = useAppStore((s) => s.units);
@@ -111,6 +120,7 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
   }, [map, targets]);
 
   // Measured before paint, so the arrow never shows outside the map.
+  const moved = useEffectEvent(onPlaced);
   useLayoutEffect(() => {
     const element = button.current;
     if (!element || !placed) return;
@@ -121,6 +131,7 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
     );
     element.style.left = `${String(left)}px`;
     element.style.top = `${String(top)}px`;
+    if (!map.isMoving()) moved();
   }, [map, placed]);
 
   if (!placed) return null;
@@ -135,8 +146,8 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
     (summit.visibility === 'borderline' ? ', may be hidden' : '');
 
   const frameIt = () => {
-    const { observer, setInstant } = useAppStore.getState();
-    setInstant(linesUpAt);
+    const { observer, jumpTo } = useAppStore.getState();
+    jumpTo(linesUpAt);
     // Frame them in the free map. MapLibre adds this padding to the map's own (the panels): pass
     // what the credit line covers beyond it, plus margins kept to what fits.
     const rect = freeRect(map);
@@ -165,6 +176,7 @@ export function AlpsArrow({ map, targets }: { map: MapLibreMap; targets: readonl
       type="button"
       ref={button}
       className={styles.arrow}
+      data-map-arrow=""
       data-points={angleDeg < 180 ? 'right' : 'left'}
       aria-label={label}
       title={label}

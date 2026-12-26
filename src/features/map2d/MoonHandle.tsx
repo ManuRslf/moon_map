@@ -8,6 +8,7 @@ import type { GeoPoint } from '../../core/types';
 import { directionWord, formatClock, formatPillTime, formatShortDate } from '../shared/format';
 import { useMoonSky } from '../shared/moonSky';
 import { cachedTrackAround } from '../shared/moonTrack';
+import { LABEL_OFFSET } from './handleBox';
 import { MapMarker } from './MapMarker';
 import styles from './MoonHandle.module.css';
 import { slideLabel } from './slideLabel';
@@ -24,9 +25,6 @@ const KEYS: Partial<Record<string, number>> = {
 };
 /** Closer to the place than this the pointer gives no steady direction, px. */
 const DEAD_ZONE = 16;
-
-/** Half the handle and the gap to its label (MoonHandle.module.css), px. */
-const LABEL_OFFSET = 32 + 10;
 
 /** Keeps the label on the map: slid sideways near its edges, below the Moon near its top. */
 function placeLabel(map: MapLibreMap, at: GeoPoint, label: HTMLElement) {
