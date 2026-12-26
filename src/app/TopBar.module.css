@@ -35,6 +35,19 @@
   transition: background-color 120ms ease-out;
 }
 
+/* On touch screens a finger's height, unseen where the pill is lower. */
+@media (pointer: coarse) {
+  .pills .pill {
+    position: relative;
+  }
+
+  .pills .pill::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, (100% - var(--target)) / 2) 0;
+  }
+}
+
 .pill:hover,
 .pill[aria-expanded='true'] {
   background: rgb(40 52 82 / 0.85);

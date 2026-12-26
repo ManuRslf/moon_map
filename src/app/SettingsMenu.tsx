@@ -23,7 +23,8 @@ function place(menu: HTMLElement) {
   const width = document.documentElement.clientWidth;
   menu.style.top = `${String(r.bottom + GAP + window.scrollY)}px`;
   menu.style.right = `${String(Math.max(MARGIN, width - r.right))}px`;
-  menu.style.maxHeight = `${String(Math.max(MIN_HEIGHT, window.innerHeight - r.bottom - GAP - MARGIN))}px`;
+  const room = window.innerHeight - r.bottom - GAP - MARGIN;
+  menu.style.maxHeight = `max(${String(MIN_HEIGHT)}px, ${String(room)}px - var(--safe-bottom))`;
 }
 
 function Switch({

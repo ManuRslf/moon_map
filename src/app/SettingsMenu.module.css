@@ -2,8 +2,8 @@
 .corner {
   position: absolute;
   z-index: 3;
-  top: var(--space-2);
-  right: var(--space-2);
+  top: max(var(--space-2), var(--safe-top));
+  right: max(var(--space-2), var(--safe-right));
 }
 
 .corner svg {
@@ -18,7 +18,7 @@
   inset: auto;
   display: flex;
   flex-direction: column;
-  width: min(21rem, calc(100vw - 16px));
+  width: min(21rem, calc(100vw - 16px - var(--safe-left) - var(--safe-right)));
   margin: 0;
   padding: 0;
   overflow: hidden;

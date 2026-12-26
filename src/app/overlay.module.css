@@ -22,16 +22,16 @@
  */
 @media (max-width: 767px), (max-height: 499px) {
   .slot[data-map-cover='bottom'] {
-    --away: 0 calc(100% + var(--space-3) + env(safe-area-inset-bottom));
+    --away: 0 calc(100% + var(--space-3) + var(--safe-bottom));
   }
 
   /* From behind the pills. */
   .slot[data-map-cover='top'] {
-    --away: 0 calc(-100% - 2 * var(--space-3) - var(--target) - env(safe-area-inset-top));
+    --away: 0 calc(-100% - 2 * var(--space-3) - var(--target) - var(--safe-top));
   }
 
   .slot[data-map-cover='left'] {
-    --away: calc(-100% - var(--space-3) - env(safe-area-inset-left));
+    --away: calc(-100% - var(--space-3) - var(--safe-left));
   }
 
   .slot[hidden] {

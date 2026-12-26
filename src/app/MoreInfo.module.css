@@ -2,8 +2,8 @@
 .button {
   composes: pill from './TopBar.module.css';
   position: absolute;
-  right: max(var(--space-1), env(safe-area-inset-right));
-  bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  right: max(var(--space-1), var(--safe-right));
+  bottom: max(var(--space-1), var(--safe-bottom));
   min-height: var(--target);
   padding: 0 14px 0 12px;
 }

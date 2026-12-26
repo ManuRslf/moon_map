@@ -189,7 +189,10 @@
 }
 
 /* A <details> opened by a small text link ("More details", "Show as a table"). */
+/* Over the unseen touch areas of the terms under it. */
 .disclosure > summary {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   width: fit-content;

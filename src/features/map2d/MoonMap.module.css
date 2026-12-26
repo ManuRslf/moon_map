@@ -146,9 +146,9 @@
 .bottom {
   position: absolute;
   z-index: 1;
-  right: var(--space-1);
-  bottom: var(--map-inset-bottom, 0px);
-  left: calc(var(--map-inset, 0px) + var(--space-1));
+  right: max(var(--space-1), var(--safe-right));
+  bottom: max(var(--map-inset-bottom, 0px), var(--safe-bottom));
+  left: max(calc(var(--map-inset, 0px) + var(--space-1)), var(--safe-left));
   display: flex;
   flex-direction: column;
   align-items: flex-start;

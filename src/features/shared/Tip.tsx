@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import controls from './controls.module.css';
+import { safeInsets } from './safeArea';
 import styles from './Tip.module.css';
 
 /** Hover this long before a tooltip opens: long enough not to flash while the pointer passes. */
@@ -60,10 +61,12 @@ function Tooltip({ text, children, term }: Props) {
     // wrapper has no box of its own (display: contents): measure the button.
     const r = (term ? a : (a.firstElementChild ?? a)).getBoundingClientRect();
     const above = r.top - GAP - t.offsetHeight;
-    const maxLeft = window.innerWidth - t.offsetWidth - VIEWPORT_MARGIN;
+    const safe = safeInsets();
+    const minLeft = Math.max(VIEWPORT_MARGIN, safe.left);
+    const maxLeft = window.innerWidth - t.offsetWidth - Math.max(VIEWPORT_MARGIN, safe.right);
     const left = r.left + r.width / 2 - t.offsetWidth / 2;
-    t.style.top = `${above >= VIEWPORT_MARGIN ? above : r.bottom + GAP}px`;
-    t.style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(left, maxLeft))}px`;
+    t.style.top = `${above >= Math.max(VIEWPORT_MARGIN, safe.top) ? above : r.bottom + GAP}px`;
+    t.style.left = `${Math.max(minLeft, Math.min(left, maxLeft))}px`;
 
     const controller = new AbortController();
     whileOpen.current = controller;

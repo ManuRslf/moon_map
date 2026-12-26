@@ -12,6 +12,23 @@
   cursor: help;
 }
 
+/* On touch screens a finger's size round the word, unseen. */
+@media (pointer: coarse) {
+  .term {
+    position: relative;
+  }
+
+  .term::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--target));
+    height: var(--target);
+    translate: -50% -50%;
+  }
+}
+
 .term:hover {
   text-decoration-color: currentColor;
 }
