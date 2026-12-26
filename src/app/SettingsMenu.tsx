@@ -86,6 +86,13 @@ function PanelOptions() {
  * closes it, and Tab goes from the gear straight into it.
  */
 export function SettingsMenu() {
+  // Closed by something else: Back, or a pill pressed from the keyboard.
+  const open = useAppStore((s) => s.settingsOpen);
+  useEffect(() => {
+    const menu = document.getElementById(SETTINGS_MENU_ID);
+    if (!open && menu?.matches(':popover-open')) menu.hidePopover();
+  }, [open]);
+
   // Kept under the gear when the window resizes (an iPad turning) while it is open.
   useEffect(() => {
     const onResize = () => {
@@ -114,7 +121,6 @@ export function SettingsMenu() {
         aria-labelledby="settings-heading"
         onBeforeToggle={(e: ToggleEvent<HTMLElement>) => {
           const opens = e.newState === 'open';
-          // One thing open at a time: the gear closes a pill's panel.
           useAppStore.getState().setSettingsOpen(opens);
           if (opens) place(e.currentTarget);
         }}

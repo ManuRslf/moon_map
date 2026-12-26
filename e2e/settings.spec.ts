@@ -88,6 +88,14 @@ test('the gear closes an open pill panel: one thing open at a time', async ({ pa
   await expect(menu).toBeVisible();
 });
 
+test('a pill opened from the keyboard closes the Settings', async ({ page }) => {
+  await page.goto(`/?${PARIS}&t=2026-12-23T20:00:00Z`);
+  const menu = await openSettings(page);
+  await page.getByRole('button', { name: /^Place:/ }).press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Place', exact: true })).toBeVisible();
+  await expect(menu).toBeHidden();
+});
+
 test('the Settings offer only what works, and the map has no 3D button', async ({ page }) => {
   await page.goto(PARIS_EVENING);
   await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();

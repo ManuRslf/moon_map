@@ -87,7 +87,7 @@ export function AlpsArrow({
 }: {
   map: MapLibreMap;
   targets: readonly DaySummit[];
-  /** It has moved on a map at rest: labels keep clear of it. */
+  /** It has moved on a map at rest, or gone: labels keep clear of it. */
   onPlaced: () => void;
 }) {
   const [placed, setPlaced] = useState<Placed | null>(null);
@@ -123,7 +123,10 @@ export function AlpsArrow({
   const moved = useEffectEvent(onPlaced);
   useLayoutEffect(() => {
     const element = button.current;
-    if (!element || !placed) return;
+    if (!element || !placed) {
+      moved();
+      return;
+    }
     element.style.display = '';
     const { offsetWidth: width, offsetHeight: height } = element;
     const size = { width, height };

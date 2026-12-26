@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromMercator, MERCATOR_MAX_LATITUDE, toMercator } from './mercator';
+import { fromMercator, MERCATOR_MAX_LATITUDE, onMercatorMap, toMercator } from './mercator';
 
 describe('Web Mercator', () => {
   it('runs from 0 to 1, west to east and north to south', () => {
@@ -21,5 +21,20 @@ describe('Web Mercator', () => {
         expect(back.longitude).toBeCloseTo(point.longitude, 9);
       }
     }
+  });
+});
+
+describe('onMercatorMap', () => {
+  it('leaves a place on the map as it is, the very same', () => {
+    const place = { latitude: 84, longitude: 10 };
+    expect(onMercatorMap(place)).toBe(place);
+  });
+
+  it('brings a place beyond the map to its edge', () => {
+    expect(onMercatorMap({ latitude: -90, longitude: 10 })).toEqual({
+      latitude: -MERCATOR_MAX_LATITUDE,
+      longitude: 10,
+    });
+    expect(onMercatorMap({ latitude: 89, longitude: 10 }).latitude).toBe(MERCATOR_MAX_LATITUDE);
   });
 });

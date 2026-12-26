@@ -10,6 +10,12 @@ export const MERCATOR_MAX_LATITUDE = 85.05112877980659;
 
 const DEG = Math.PI / 180;
 
+/** The nearest place the map can show: a pole is drawn at its edge. */
+export function onMercatorMap(at: GeoPoint): GeoPoint {
+  if (Math.abs(at.latitude) <= MERCATOR_MAX_LATITUDE) return at;
+  return { ...at, latitude: Math.sign(at.latitude) * MERCATOR_MAX_LATITUDE };
+}
+
 export function toMercator({ latitude, longitude }: GeoPoint): { x: number; y: number } {
   const phi = latitude * DEG;
   return {

@@ -81,7 +81,7 @@ export interface AppStore extends UrlState {
   /** The clouds are drawn on the map. */
   showClouds: boolean;
   openPanel: OpenPanel;
-  /** The Settings menu is open; opening it closes a pill's panel. */
+  /** The Settings menu is open: never together with a pill's panel. */
   settingsOpen: boolean;
   /** The Moon card shows its full details ("Show more"); never remembered. */
   detailsOpen: boolean;
@@ -275,7 +275,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     storeOn(CLOUDS_KEY, showClouds);
     set({ showClouds });
   },
-  setOpenPanel: (openPanel) => set({ openPanel }),
+  // One thing open at a time.
+  setOpenPanel: (openPanel) =>
+    set(openPanel === null ? { openPanel } : { openPanel, settingsOpen: false }),
   setSettingsOpen: (settingsOpen) =>
     set(settingsOpen ? { settingsOpen, openPanel: null } : { settingsOpen }),
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),

@@ -2,11 +2,11 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, useMemo, useRef } from 'react';
 import { toMercator } from '../../core/geo/mercator';
 import type { GeoPoint } from '../../core/types';
+import { WORLD_PX } from './flatProjection';
 import { linePath } from './mapData';
 import { MapMarker } from './MapMarker';
 import { DIRECTION_COLORS } from './mapStyle';
 import styles from './MoonMap.module.css';
-import { WORLD_PX } from './useMapView';
 
 interface Props {
   map: MapLibreMap;

@@ -1,14 +1,13 @@
 import { useEffect } from 'react';
 import { createBackStack } from './backStack';
 import { hideMoonCard } from './moonCardFocus';
-import { SETTINGS_MENU_ID } from './panels';
 import { useAppStore } from './store';
 import { useHasTouch, useIsCompact } from './useIsTabletUp';
 
 /** Settings and a pill's panel never show together; under them, on a phone, the Moon card. */
 function closeTop() {
-  const { settingsOpen, openPanel, setOpenPanel } = useAppStore.getState();
-  if (settingsOpen) document.getElementById(SETTINGS_MENU_ID)?.hidePopover();
+  const { settingsOpen, setSettingsOpen, openPanel, setOpenPanel } = useAppStore.getState();
+  if (settingsOpen) setSettingsOpen(false);
   else if (openPanel !== null) setOpenPanel(null);
   else hideMoonCard();
 }

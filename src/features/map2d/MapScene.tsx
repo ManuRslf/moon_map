@@ -44,14 +44,17 @@ export function MapScene({ map, elevation, weather, onCloudsFailed }: Props) {
   useEffect(() => {
     if (!movingMoon) return;
     const box = map.getContainer().parentElement;
+    // On the document, after the page's own parts: a button's tip takes the key first.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (!(event.target instanceof Node && box?.contains(event.target))) return;
+      event.preventDefault();
       setMovingMoon(false);
       moonButton.current?.focus();
     };
-    box?.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey);
     return () => {
-      box?.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onKey);
     };
   }, [map, movingMoon]);
 

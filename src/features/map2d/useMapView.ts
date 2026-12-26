@@ -1,13 +1,10 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toMercator } from '../../core/geo/mercator';
-import type { GeoPoint } from '../../core/types';
+import { useAppStore } from '../../app/store';
+import { useIsCompact } from '../../app/useIsTabletUp';
+import { flatProjection } from './flatProjection';
 import { creditsElement, freeRect, type Rect } from './freeRect';
-import type { Point } from './labelLayout';
 import type { ViewBounds } from './mapData';
-
-/** MapLibre's world is this many pixels wide at zoom 0. */
-export const WORLD_PX = 512;
 
 /** The map as it lies on the screen, at rest (canvas pixels). */
 export interface MapView {
@@ -18,7 +15,8 @@ export interface MapView {
   free: Rect;
   /** …and what stands over it: the buttons and their messages, the verdict, the summit arrow. */
   over: readonly Rect[];
-  project: (at: GeoPoint) => Point;
+  /** From the world to the screen; what belongs to a place is found `beside` it. */
+  project: ReturnType<typeof flatProjection>;
 }
 
 const OVER = '[data-arrow-moves="left"] > *, [data-arrow-moves="down"], [data-map-arrow]';
@@ -35,19 +33,11 @@ function thingsOver(map: MapLibreMap): Rect[] {
     }));
 }
 
-/**
- * From the world to the screen as the map lies now: `map.project` would follow a map that has moved
- * on. Flat and north-up (MoonMap), it is a scale and a shift.
- */
+/** As the map lies now: `map.project` would follow a map that has moved on. */
 function projection(map: MapLibreMap): MapView['project'] {
   const centre = map.getCenter();
-  const at = map.project(centre);
-  const from = toMercator({ latitude: centre.lat, longitude: centre.lng });
-  const worldPx = WORLD_PX * 2 ** map.getZoom();
-  return (point) => {
-    const { x, y } = toMercator(point);
-    return { x: at.x + (x - from.x) * worldPx, y: at.y + (y - from.y) * worldPx };
-  };
+  const { x, y } = map.project(centre);
+  return flatProjection({ latitude: centre.lat, longitude: centre.lng }, { x, y }, map.getZoom());
 }
 
 function look(map: MapLibreMap): MapView {
@@ -84,6 +74,9 @@ export function useMapView(map: MapLibreMap): { view: MapView; again: () => void
       setView((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
     });
   }, [map]);
+  // With them the verdict's headline comes and goes over the map: looked up anew.
+  const showVerdict = useAppStore((s) => s.showVerdict);
+  const compact = useIsCompact();
   useEffect(() => {
     again();
     map.on('moveend', again);
@@ -97,6 +90,6 @@ export function useMapView(map: MapLibreMap): { view: MapView; again: () => void
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [map, again]);
+  }, [map, again, showVerdict, compact]);
   return { view, again };
 }

@@ -10,6 +10,7 @@ import {
   markerOffsetFromCentre,
   moonCard,
   openMoonInfo,
+  openSettings,
   openPill,
   PARIS,
   pill,
@@ -267,7 +268,11 @@ async function crowded(page: Page): Promise<string[]> {
     (visible, i) => (visible ? [things[i]] : []),
   );
   const boxes = await Promise.all(
-    seen.map(async (thing) => (thing ? { name: thing[0], ...(await boxOf(thing[1])) } : null)),
+    seen.map(async (thing) => {
+      // Null for one that has just made way.
+      const box = await thing?.[1].boundingBox();
+      return thing && box ? { name: thing[0], ...box } : null;
+    }),
   );
   const { width = 0 } = page.viewportSize() ?? {};
   const labels = ['Moonrise', 'Moonset', 'Moon', 'arrow'];
@@ -403,4 +408,103 @@ test('with reduced motion the Moon jumps', async ({ page }) => {
   const there = await boxOf(moon);
   await page.waitForTimeout(300);
   expect(await boxOf(moon)).toEqual(there);
+});
+
+test('across the 180° meridian the Moon and the labels stay with the place', async ({ page }) => {
+  await page.goto('/?lat=-17&lon=179.99&elev=0&place=Fiji&t=2026-12-23T08:00:00Z');
+  const map = mapRegion(page);
+  await expect(map.getByText(/^Moonrise /)).toBeVisible();
+  const box = await boxOf(map.locator('canvas'));
+  const from = { x: box.x + box.width * 0.7, y: box.y + box.height * 0.75 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 100, from.y, { steps: 5 });
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  await expect.poll(() => crowded(page)).toEqual([]);
+  await expect(map.getByText(/^Moonrise /)).toBeVisible();
+  await expect(map.getByText(/^Moonset /)).toBeVisible();
+});
+
+test('at the South Pole the Moon and its line are drawn from the edge of the map', async ({
+  page,
+}) => {
+  // The Moon in the north of the map there: up the 0° meridian.
+  await page.goto('/?lat=-90&lon=0&elev=2835&place=South%20Pole&t=2026-12-23T00:00:00Z');
+  const map = mapRegion(page);
+  const moon = await boxOf(map.getByRole('img', { name: /^Moon: Moon/ }));
+  const place = await boxOf(map.getByRole('img', { name: 'Observer' }));
+  const apart = Math.hypot(
+    moon.x + moon.width / 2 - place.x - place.width / 2,
+    moon.y + moon.height / 2 - place.y - place.height / 2,
+  );
+  expect(apart).toBeGreaterThan(30);
+});
+
+/** Remembered choices, as Settings writes them. */
+const remember = (page: Page, key: string, value: string) =>
+  page.addInitScript(`localStorage.setItem('moon-map:${key}', '${value}')`);
+
+test('the Moon makes way for the verdict when it is switched on', async ({ page }) => {
+  await remember(page, 'verdict', 'off');
+  await page.setViewportSize({ width: 1024, height: 600 });
+  // The Moon due north, below the horizon: straight above the place on the map.
+  await page.goto(`/?${PARIS}&t=2026-12-23T11:25:00Z`);
+  const map = mapRegion(page);
+  const place = map.getByRole('img', { name: 'Observer' });
+  await expect(place).toBeVisible();
+  const { x, y } = await centreOf(place);
+  await page.mouse.move(x + 60, y + 60);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, 60 + 190, { steps: 5 });
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  const moon = map.getByRole('img', { name: /^Moon: Moon/ });
+  await expect.poll(async () => (await centreOf(moon)).y).toBeLessThan(110);
+
+  const settings = await openSettings(page);
+  await settings.getByRole('switch', { name: 'Viewing verdict' }).check();
+  const verdict = await boxOf(page.locator('[data-arrow-moves="down"]'));
+  await expect.poll(async () => (await boxOf(moon)).y).toBeGreaterThan(verdict.y + verdict.height);
+});
+
+test.describe('once the summit arrow is gone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the labels take back its room', async ({ page }) => {
+    // A time when the arrow stands where the Moonrise label would be.
+    const nice = '/?lat=43.7102&lon=7.262&elev=10&place=Nice&t=2026-12-26T17:00:00Z';
+    const label = mapRegion(page).getByText(/^Moonrise /);
+    await page.goto(nice);
+    await expect(page.locator('[data-map-arrow]')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => crowded(page)).toEqual([]);
+    const beside = await boxOf(label);
+    const settings = await openSettings(page);
+    await settings.getByRole('switch', { name: 'Alps alignments' }).uncheck();
+    await expect(page.locator('[data-map-arrow]')).toHaveCount(0);
+    await expect.poll(() => boxOf(label)).not.toEqual(beside);
+    await page.waitForTimeout(500); // It slides to its new spot.
+    const free = await boxOf(label);
+    // Where it is when there never was an arrow.
+    await page.reload();
+    await expect(label).toBeVisible();
+    await expect.poll(() => boxOf(label)).toEqual(free);
+  });
+});
+
+test('Escape on a button’s tip closes the tip, not the moving of the Moon', async ({ page }) => {
+  await page.goto(PARIS_EVENING);
+  const toggle = page.getByRole('button', { name: 'Move the Moon' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.focus();
+  await page.keyboard.press('Shift+Tab');
+  // The tip only shows the button's name: hidden from screen readers, so found by its text.
+  const tip = page.locator('[popover]:popover-open');
+  await expect(tip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });

@@ -98,6 +98,16 @@ describe('createSingleTap', () => {
     expect(act.mock.calls).toEqual([['a'], ['b']]);
   });
 
+  it('acts on a tap right after the map was dragged from there', () => {
+    const { act, single, press, tap, wait } = setUp();
+    press(HERE);
+    single.dragged();
+    wait(200);
+    tap(HERE, 'a');
+    wait(1000);
+    expect(act).toHaveBeenCalledExactlyOnceWith('a');
+  });
+
   it('forgets a tap when stopped', () => {
     const { act, single, tap, wait } = setUp();
     tap(HERE, 'a');

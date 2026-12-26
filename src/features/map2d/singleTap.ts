@@ -11,6 +11,8 @@ export interface SingleTap<T> {
   press: (at: Point, time: number) => void;
   /** It came up again without moving. */
   tap: (value: T) => void;
+  /** The press turned into a drag of the map: it was no tap. */
+  dragged: () => void;
   stop: () => void;
 }
 
@@ -37,6 +39,9 @@ export function createSingleTap<T>(act: (value: T) => void): SingleTap<T> {
       timer = setTimeout(() => {
         act(value);
       }, TAP_WAIT_MS);
+    },
+    dragged: () => {
+      last = null;
     },
     stop: () => {
       clearTimeout(timer);

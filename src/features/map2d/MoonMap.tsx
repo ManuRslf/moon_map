@@ -93,6 +93,7 @@ export function MoonMap({ elevation, weather }: Props) {
     map.getCanvasContainer().addEventListener('pointerdown', (e) => {
       singleTap.press({ x: e.clientX, y: e.clientY }, e.timeStamp);
     });
+    map.on('dragstart', singleTap.dragged);
     map.setMissingStyleImageResolver((id) => {
       map.addImage(id, BLANK_IMAGE);
     });

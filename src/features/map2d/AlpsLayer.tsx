@@ -74,7 +74,11 @@ export function AlpsLayer({ map, view, onArrow }: Props) {
     () => [...new Set([aroundNow, best])].filter((s) => s !== undefined && s !== null),
     [aroundNow, best],
   );
-  return targets.length > 0 ? <AlpsArrow map={map} targets={targets} onPlaced={onArrow} /> : null;
+  const pointing = targets.length > 0;
+  useEffect(() => {
+    if (!pointing) onArrow();
+  }, [pointing, onArrow]);
+  return pointing ? <AlpsArrow map={map} targets={targets} onPlaced={onArrow} /> : null;
 }
 
 const idsOf = (key: string) => (key ? key.split(',').map(Number) : []);

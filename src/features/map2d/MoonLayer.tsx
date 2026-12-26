@@ -2,12 +2,14 @@ import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, useMemo, useState } from 'react';
 import { useAppStore } from '../../app/store';
 import { geodesicDestination } from '../../core/geo/geodesic';
+import { onMercatorMap } from '../../core/geo/mercator';
 import type { GeoPoint } from '../../core/types';
 import { formatPercent, phaseLabel } from '../shared/format';
 import { useMoonSky } from '../shared/moonSky';
 import { PhaseDisk } from '../shared/PhaseDisk';
 import { eventDirections, moonDirection, type Direction } from './directions';
 import { EventLabel } from './EventLabel';
+import { WORLD_PX } from './flatProjection';
 import type { Rect } from './freeRect';
 import { HANDLE_PX, timeBox } from './handleBox';
 import { boxAround, layOut, ringPx, type Size } from './labelLayout';
@@ -19,7 +21,7 @@ import { MoonHandle } from './MoonHandle';
 import { MoonLine } from './MoonLine';
 import styles from './MoonMap.module.css';
 import { useAlpsNow } from './useAlpsNow';
-import { WORLD_PX, type MapView } from './useMapView';
+import type { MapView } from './useMapView';
 import { useSize } from './useSize';
 
 /** The Moon's disk and the place's ring with its halo (MoonMap.module.css), px. */
@@ -57,7 +59,8 @@ interface LayoutInput {
  */
 function spots(view: MapView, input: LayoutInput): { moon: GeoPoint; events: LabelSpot[] } {
   const { observer, events, sizes } = input;
-  const { free, project, zoom } = view;
+  const { free, zoom } = view;
+  const project = (at: GeoPoint) => view.project(at, observer);
   const centre = project(observer);
   const ring = ringPx(centre, free);
   const kmPerPx =
@@ -116,7 +119,9 @@ interface Props {
 
 /** The Moon where it is now, its line from the place, and those of its next rise and set. */
 export function MoonLayer({ map, lengthKm, view, movingMoon }: Props) {
-  const observer = useAppStore((s) => s.observer);
+  const place = useAppStore((s) => s.observer);
+  // Everything drawn starts on the map, also from a pole.
+  const observer = useMemo(() => onMercatorMap(place), [place]);
   const sky = useMoonSky();
   const [aroundNow] = useAlpsNow().around;
   const glideDeg = useMoonGlide();
