@@ -40,6 +40,43 @@ test.describe('on a phone', () => {
     await expect(status).toHaveText('');
   });
 
+  test('keeps the screen on while it points, and lets go after', async ({ page }) => {
+    // Headless Chromium has no screen to keep on: a stand-in that only takes notes, and that
+    // lets go when the page is hidden, as browsers do.
+    await page.addInitScript(`(() => {
+      const held = new Set();
+      let asked = 0;
+      window.screenLock = {
+        read: () => ({ asked, held: held.size }),
+        hidden: () => held.clear(),
+      };
+      const request = async () => {
+        const lock = { release: async () => void held.delete(lock) };
+        asked += 1;
+        held.add(lock);
+        return lock;
+      };
+      Object.defineProperty(navigator, 'wakeLock', { value: { request } });
+    })()`);
+    const lock = () => page.evaluate<{ asked: number; held: number }>('window.screenLock.read()');
+    await page.goto(URL);
+    const button = page.getByRole('button', { name: 'Use the compass' });
+    await button.click();
+    await sendOrientation(page, 0);
+    await expect.poll(lock).toEqual({ asked: 1, held: 1 });
+    await sendOrientation(page, 90);
+    await expect(page.getByTestId('compass-status')).toHaveText(/^Pointing|^Facing/);
+    expect((await lock()).asked).toBe(1);
+
+    // Back from another app: asked for again.
+    await page.evaluate(`window.screenLock.hidden();
+      document.dispatchEvent(new Event('visibilitychange'));`);
+    await expect.poll(lock).toEqual({ asked: 2, held: 1 });
+
+    await button.click();
+    await expect.poll(lock).toEqual({ asked: 2, held: 0 });
+  });
+
   test('says so when the device has no compass', async ({ page }) => {
     await page.goto(URL);
     await page.getByRole('button', { name: 'Use the compass' }).click();

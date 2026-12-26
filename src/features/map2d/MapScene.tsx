@@ -7,6 +7,7 @@ import { AlpsLayer } from './AlpsLayer';
 import { showWhole, useCamera } from './camera';
 import { CloudLayer } from './CloudLayer';
 import { CompassBeam } from './CompassBeam';
+import { EventBuzz } from './EventBuzz';
 import { MapControls } from './MapControls';
 import { lineLengthKm } from './mapData';
 import { MapMarker } from './MapMarker';
@@ -70,6 +71,7 @@ export function MapScene({ map, elevation, weather, onCloudsFailed }: Props) {
         onMoveMoon={moveMoon}
         moonButton={moonButton}
       />
+      <EventBuzz />
       <CloudLayer map={map} weather={weather} onFailed={onCloudsFailed} />
     </>
   );

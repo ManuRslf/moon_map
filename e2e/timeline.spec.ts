@@ -67,6 +67,34 @@ test('the slider scrubs the time in the place zone and keeps focus', async ({ pa
   await expect(altitude).not.toHaveText(before ?? '');
 });
 
+test('the phone buzzes as the slider passes a moonrise or a moonset, and only then', async ({
+  page,
+}) => {
+  await page.addInitScript(`
+    window.buzzes = 0;
+    Object.defineProperty(navigator, 'vibrate', { value: () => { window.buzzes += 1; return true; } });
+  `);
+  const buzzes = () => page.evaluate<number>('window.buzzes');
+  await page.goto(SATURDAY);
+  await openPill(page, 'Time');
+  const time = slider(page);
+  await time.focus();
+  // That day the Moon sets at 04:55 and rises at 13:59, local time.
+  await page.keyboard.press('Home');
+  await expect(time).toHaveAttribute('aria-valuetext', /00:00 local time/);
+  const start = await buzzes();
+  await pressRight(page, 290); // 04:50
+  await expect(time).toHaveAttribute('aria-valuetext', /04:50 local time/);
+  expect(await buzzes()).toBe(start);
+  await pressRight(page, 10); // 05:00
+  await expect(time).toHaveAttribute('aria-valuetext', /05:00 local time/);
+  await expect.poll(buzzes).toBe(start + 1);
+  // A jump is not a slide.
+  await page.getByRole('button', { name: 'Next day' }).click();
+  await page.waitForTimeout(200);
+  expect(await buzzes()).toBe(start + 1);
+});
+
 test('the spring-forward day is 23 hours long on the slider and the chart', async ({ page }) => {
   await page.goto(`/?${PARIS}&t=2026-03-29T12:00:00Z&refr=1`);
   const panel = await openPill(page, 'Time');
