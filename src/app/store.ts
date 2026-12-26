@@ -81,6 +81,8 @@ export interface AppStore extends UrlState {
   /** The clouds are drawn on the map. */
   showClouds: boolean;
   openPanel: OpenPanel;
+  /** The Settings menu is open; opening it closes a pill's panel. */
+  settingsOpen: boolean;
   /** The Moon card shows its full details ("Show more"); never remembered. */
   detailsOpen: boolean;
   /** On a phone, the Moon card is shown ("More info"); every visit starts without it. */
@@ -122,6 +124,7 @@ export interface AppStore extends UrlState {
   setWeather: (weather: WeatherState) => void;
   setShowClouds: (show: boolean) => void;
   setOpenPanel: (panel: OpenPanel) => void;
+  setSettingsOpen: (open: boolean) => void;
   setDetailsOpen: (open: boolean) => void;
   setMoonInfoOpen: (open: boolean) => void;
   setCompass: (compass: CompassState) => void;
@@ -195,6 +198,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   weather: { status: 'loading' },
   showClouds: readStored(CLOUDS_KEY, parseOn),
   openPanel: null,
+  settingsOpen: false,
   detailsOpen: false,
   moonInfoOpen: false,
   compass: { status: 'off' },
@@ -272,6 +276,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     set({ showClouds });
   },
   setOpenPanel: (openPanel) => set({ openPanel }),
+  setSettingsOpen: (settingsOpen) =>
+    set(settingsOpen ? { settingsOpen, openPanel: null } : { settingsOpen }),
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
   setMoonInfoOpen: (moonInfoOpen) => set({ moonInfoOpen }),
   setCompass: (compass) => set({ compass }),

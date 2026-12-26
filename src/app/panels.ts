@@ -13,3 +13,10 @@ export function focusFirstField(panel: PanelName): void {
     ?.querySelector<HTMLElement>('input, select, textarea')
     ?.focus();
 }
+
+/** The Settings menu and the gear that opens it. */
+export const SETTINGS_MENU_ID = 'settings-menu';
+export const SETTINGS_BUTTON_ID = 'settings-button';
+/** On a phone: the Moon card and the button that brings it. */
+export const MOON_CARD_ID = 'moon-card';
+export const MORE_INFO_ID = 'more-info';

@@ -6,11 +6,10 @@ import controls from '../features/shared/controls.module.css';
 import { GlassPanel } from '../features/shared/GlassPanel';
 import { IconClose, IconSettings } from '../features/shared/icons';
 import { IconButton } from '../features/shared/Tip';
+import { SETTINGS_BUTTON_ID, SETTINGS_MENU_ID } from './panels';
 import styles from './SettingsMenu.module.css';
 import { useAppStore } from './store';
 
-const MENU_ID = 'settings-menu';
-const BUTTON_ID = 'settings-button';
 const GAP = 6;
 const MARGIN = 8;
 /** Below this the menu scrolls inside the page rather than shrink further. */
@@ -18,7 +17,7 @@ const MIN_HEIGHT = 240;
 
 /** Puts the menu under the gear, right edges aligned, in page coordinates. */
 function place(menu: HTMLElement) {
-  const button = document.getElementById(BUTTON_ID);
+  const button = document.getElementById(SETTINGS_BUTTON_ID);
   if (!button) return;
   const r = button.getBoundingClientRect();
   const width = document.documentElement.clientWidth;
@@ -89,7 +88,7 @@ export function SettingsMenu() {
   // Kept under the gear when the window resizes (an iPad turning) while it is open.
   useEffect(() => {
     const onResize = () => {
-      const menu = document.getElementById(MENU_ID);
+      const menu = document.getElementById(SETTINGS_MENU_ID);
       if (menu?.matches(':popover-open')) place(menu);
     };
     window.addEventListener('resize', onResize);
@@ -101,29 +100,33 @@ export function SettingsMenu() {
   return (
     <>
       <div className={styles.corner}>
-        <IconButton label="Settings" id={BUTTON_ID} popoverTarget={MENU_ID}>
+        <IconButton label="Settings" id={SETTINGS_BUTTON_ID} popoverTarget={SETTINGS_MENU_ID}>
           <IconSettings />
         </IconButton>
       </div>
       <GlassPanel
-        id={MENU_ID}
+        id={SETTINGS_MENU_ID}
         variant="overlay"
         className={styles.menu}
         popover="auto"
         role="dialog"
         aria-labelledby="settings-heading"
         onBeforeToggle={(e: ToggleEvent<HTMLElement>) => {
-          if (e.newState !== 'open') return;
+          const opens = e.newState === 'open';
           // One thing open at a time: the gear closes a pill's panel.
-          useAppStore.getState().setOpenPanel(null);
-          place(e.currentTarget);
+          useAppStore.getState().setSettingsOpen(opens);
+          if (opens) place(e.currentTarget);
         }}
       >
         <div className={styles.header}>
           <h2 id="settings-heading" className={styles.title}>
             Settings
           </h2>
-          <IconButton label="Close settings" popoverTarget={MENU_ID} popoverTargetAction="hide">
+          <IconButton
+            label="Close settings"
+            popoverTarget={SETTINGS_MENU_ID}
+            popoverTargetAction="hide"
+          >
             <IconClose />
           </IconButton>
         </div>

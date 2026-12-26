@@ -12,20 +12,12 @@ import { WeatherDetails } from '../features/weather/WeatherDetails';
 import styles from './MoonCard.module.css';
 import { ShareButton } from './ShareButton';
 import { useAppStore } from './store';
-import { flushSync } from 'react-dom';
 import { IconButton } from '../features/shared/Tip';
-import { MORE_INFO_ID } from './MoreInfo';
+import { hideMoonCard } from './moonCardFocus';
+import { MOON_CARD_ID } from './panels';
 import { Resting } from './Resting';
 import { useIsCompact, useIsTabletUp } from './useIsTabletUp';
 import { useMapCover } from './useMapCover';
-
-/** Back to the map alone, and to the button that brings the card back. */
-function hide() {
-  flushSync(() => {
-    useAppStore.getState().setMoonInfoOpen(false);
-  });
-  document.getElementById(MORE_INFO_ID)?.focus();
-}
 
 /** The place's and the moment's rows in the details' "More details". */
 const DETAILS = (
@@ -60,7 +52,7 @@ export function MoonCard({ className }: { className?: string | undefined }) {
     >
       <GlassPanel
         as="section"
-        id="moon-card"
+        id={MOON_CARD_ID}
         tabIndex={-1}
         aria-label="Moon"
         variant="overlay"
@@ -88,7 +80,7 @@ export function MoonCard({ className }: { className?: string | undefined }) {
             <div className={styles.end}>
               <ShareButton />
               {compact ? (
-                <IconButton label="Hide the Moon" onClick={hide}>
+                <IconButton label="Hide the Moon" onClick={hideMoonCard}>
                   <IconClose />
                 </IconButton>
               ) : null}

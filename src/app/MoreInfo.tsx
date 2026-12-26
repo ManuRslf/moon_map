@@ -1,13 +1,12 @@
-import { flushSync } from 'react-dom';
 import { ComputeBoundary } from '../features/shared/ComputeBoundary';
 import { IconInfo } from '../features/shared/icons';
 import { useVerdict } from '../features/verdict/useVerdict';
 import { VerdictArrow } from '../features/verdict/VerdictArrow';
+import { showMoonCard } from './moonCardFocus';
 import styles from './MoreInfo.module.css';
+import { MOON_CARD_ID, MORE_INFO_ID } from './panels';
 import { useAppStore } from './store';
 import { useIsCompact } from './useIsTabletUp';
-
-export const MORE_INFO_ID = 'more-info';
 
 const PLAIN = (
   <>
@@ -45,13 +44,8 @@ export function MoreInfo() {
       type="button"
       className={styles.button}
       hidden={!visible}
-      aria-controls="moon-card"
-      onClick={() => {
-        flushSync(() => {
-          useAppStore.getState().setMoonInfoOpen(true);
-        });
-        document.getElementById('moon-card')?.focus();
-      }}
+      aria-controls={MOON_CARD_ID}
+      onClick={showMoonCard}
     >
       {visible && showVerdict ? (
         <ComputeBoundary fallback={PLAIN}>

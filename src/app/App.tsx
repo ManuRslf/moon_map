@@ -1,5 +1,4 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
 import { AlpsAlignments } from '../features/alps/AlpsAlignments';
 import { MapPanel } from '../features/map2d/MapPanel';
 import { CoordinatesForm } from '../features/place/CoordinatesForm';
@@ -12,14 +11,17 @@ import { DateTimePicker } from '../features/timeline/DateTimePicker';
 import { Timeline } from '../features/timeline/Timeline';
 import styles from './App.module.css';
 import { MoonCard } from './MoonCard';
+import { showMoonCard } from './moonCardFocus';
 import { MoonLight } from './MoonLight';
 import { MoreInfo } from './MoreInfo';
+import { MOON_CARD_ID } from './panels';
 import { PillPanel, Scrim } from './PillPanel';
 import { Weather } from '../features/weather/Weather';
 import { services } from './services';
 import { SettingsMenu } from './SettingsMenu';
 import { selectMapPadding, useAppStore } from './store';
 import { TopBar } from './TopBar';
+import { useBackCloses } from './useBackCloses';
 import { useUrlSync } from './useUrlSync';
 import { MAP_REGION_ID } from './useMapCover';
 
@@ -61,19 +63,9 @@ function MapRegion({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * An open pill panel hides the Moon card, and on a phone it waits behind "More info": show it now,
- * before the browser jumps to the card, so the jump (and focus) can land on it.
- */
-function revealMoonCard() {
-  flushSync(() => {
-    useAppStore.getState().setOpenPanel(null);
-    useAppStore.getState().setMoonInfoOpen(true);
-  });
-}
-
 export function App() {
   useUrlSync();
+  useBackCloses();
 
   useEffect(() => {
     // A shared link with coordinates but no elevation: look it up once on load.
@@ -87,7 +79,15 @@ export function App() {
       </ComputeBoundary>
       <AlpsAlignments terrain={services.terrain} />
       <Weather weather={services.weather} />
-      <a href="#moon-card" className="skip-link" onClick={revealMoonCard}>
+      <a
+        href={`#${MOON_CARD_ID}`}
+        className="skip-link"
+        onClick={(e) => {
+          // Straight to the card, shown first: a jump would leave a step in the browser's history.
+          e.preventDefault();
+          showMoonCard();
+        }}
+      >
         Skip to the Moon
       </a>
       <h1 className="visually-hidden">Moon Map: where the Moon is, for any place and moment</h1>

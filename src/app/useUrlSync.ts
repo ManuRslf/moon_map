@@ -14,7 +14,8 @@ export function useUrlSync(): void {
     const write = (s: AppStore) => {
       const search = serializeUrlState(s);
       if (search !== window.location.search) {
-        window.history.replaceState(null, '', `${window.location.pathname}${search}`);
+        const { history, location } = window;
+        history.replaceState(history.state, '', `${location.pathname}${search}`);
       }
     };
     write(useAppStore.getState());
@@ -34,7 +35,13 @@ export function useUrlSync(): void {
       }, URL_DEBOUNCE_MS);
     });
     window.addEventListener('pagehide', flush);
+    // Back closes what is open (useBackCloses): the step it lands on has the address of its time.
+    const onPop = () => {
+      write(useAppStore.getState());
+    };
+    window.addEventListener('popstate', onPop);
     return () => {
+      window.removeEventListener('popstate', onPop);
       window.removeEventListener('pagehide', flush);
       unsubscribe();
       flush();
