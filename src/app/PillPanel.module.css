@@ -1,8 +1,4 @@
-/* The slot, title bar and scrolling body are the overlays' (overlay.module.css). */
-.slot {
-  composes: slot from './overlay.module.css';
-}
-
+/* The title bar and scrolling body are the overlays' (overlay.module.css). */
 .panel {
   display: flex;
   flex-direction: column;

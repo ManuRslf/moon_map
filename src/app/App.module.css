@@ -8,6 +8,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
+  overflow: clip; /* and nothing sliding in can scroll it, by focus or otherwise */
 }
 
 /*
@@ -114,6 +115,11 @@
   .placeSlot,
   .noticesSlot {
     grid-area: top;
+  }
+
+  /* The place panel slides out from behind the pills. */
+  .bar {
+    z-index: 2;
   }
 
   /* Clear of the gear and the map's controls on the right. */

@@ -16,8 +16,8 @@ import { IconButton } from '../features/shared/Tip';
 import { hideMoonCard } from './moonCardFocus';
 import { MOON_CARD_ID } from './panels';
 import { Resting } from './Resting';
+import { Slot } from './Slot';
 import { useIsCompact, useIsTabletUp } from './useIsTabletUp';
-import { useMapCover } from './useMapCover';
 
 /** The place's and the moment's rows in the details' "More details". */
 const DETAILS = (
@@ -41,14 +41,14 @@ export function MoonCard({ className }: { className?: string | undefined }) {
   const showVerdict = useAppStore((s) => s.showVerdict);
   const detailsOpen = useAppStore((s) => s.detailsOpen);
   const panelOpen = useAppStore((s) => s.openPanel !== null);
-  const cover = useMapCover(tabletUp ? 'left' : 'bottom');
   const shown = !panelOpen && (!compact || moonInfoOpen);
 
   return (
-    <div
-      ref={cover}
-      className={className ? `${styles.slot} ${className}` : styles.slot}
-      hidden={!shown}
+    <Slot
+      side={tabletUp ? 'left' : 'bottom'}
+      shown={shown}
+      onSwipeAway={hideMoonCard}
+      className={className}
     >
       <GlassPanel
         as="section"
@@ -95,6 +95,6 @@ export function MoonCard({ className }: { className?: string | undefined }) {
           </div>
         </Resting>
       </GlassPanel>
-    </div>
+    </Slot>
   );
 }

@@ -8,7 +8,8 @@ export function showMoonCard(): void {
     useAppStore.getState().setOpenPanel(null);
     useAppStore.getState().setMoonInfoOpen(true);
   });
-  document.getElementById(MOON_CARD_ID)?.focus();
+  // On a phone it is still sliding in: the browser must not scroll to where it starts.
+  document.getElementById(MOON_CARD_ID)?.focus({ preventScroll: true });
 }
 
 /** On a phone: back to the map alone, and to the button that brings the card back. */

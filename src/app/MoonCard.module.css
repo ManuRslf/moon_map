@@ -1,7 +1,3 @@
-.slot {
-  composes: slot from './overlay.module.css';
-}
-
 .card {
   composes: scroll from './overlay.module.css';
   display: flex;

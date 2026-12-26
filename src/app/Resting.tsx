@@ -1,7 +1,7 @@
 import { Activity, useEffect, useState, type ReactNode } from 'react';
 
-/** A card or panel is seen leaving this long, ms (overlay.module.css). */
-export const LEAVE_MS = 200;
+/** A card or panel has slid out of view by then, ms (200 in overlay.module.css, and a margin). */
+export const LEAVE_MS = 250;
 
 /**
  * The content of a card or panel that hides and comes back. Hidden, it keeps what was typed in it

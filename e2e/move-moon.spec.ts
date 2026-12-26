@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { boxOf, centreOf, expect, PARIS, pill, test } from './support';
+import { boxOf, centreOf, drawFinger, expect, PARIS, pill, test } from './support';
 
 const START = '2026-12-23T20:00:00Z';
 const EVENING = `/?${PARIS}&t=${START}`;
@@ -135,11 +135,7 @@ test.describe('on a phone', () => {
     expect(label.x + label.width).toBeLessThanOrEqual(zoom.x);
     const before = await centreOf(observer(page));
     const path = await quarterTurn(page);
-    const client = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: typeof path) =>
-      client.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    for (const [k, point] of path.entries()) await touch(k ? 'touchMove' : 'touchStart', [point]);
-    await touch('touchEnd', []);
+    await drawFinger(page, path);
     await expect.poll(() => hoursMoved(page)).toBeGreaterThan(2);
     const after = await centreOf(observer(page));
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1);

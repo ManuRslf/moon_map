@@ -369,3 +369,35 @@ export async function sendOrientation(page: Page, alpha: number, beta = 90, gamm
     `window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', ${init}))`,
   );
 }
+
+/** A finger drawn along `path` (viewport pixels), one step a frame or so, then lifted. */
+export async function drawFinger(
+  page: Page,
+  path: readonly { x: number; y: number }[],
+  { stepMs = 16, restMs = 0 } = {},
+): Promise<void> {
+  const client = await page.context().newCDPSession(page);
+  const touch = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    points: { x: number; y: number }[],
+  ) => client.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  for (const [k, point] of path.entries()) {
+    await touch(k === 0 ? 'touchStart' : 'touchMove', [point]);
+    await page.waitForTimeout(stepMs);
+  }
+  if (restMs > 0) await page.waitForTimeout(restMs);
+  await touch('touchEnd', []);
+  await client.detach();
+}
+
+/** A straight way in `steps` steps. */
+export function line(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  steps = 8,
+): { x: number; y: number }[] {
+  return Array.from({ length: steps + 1 }, (_, k) => ({
+    x: from.x + ((to.x - from.x) * k) / steps,
+    y: from.y + ((to.y - from.y) * k) / steps,
+  }));
+}

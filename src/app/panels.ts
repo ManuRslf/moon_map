@@ -6,12 +6,15 @@ export const PANEL_LABEL: Record<PanelName, string> = { place: 'Place', time: 'T
 export const pillId = (panel: PanelName): string => `${panel}-pill`;
 export const panelId = (panel: PanelName): string => `${panel}-panel`;
 
-/** Focuses the first field of a pill's panel: the place search, or the time slider. */
+/**
+ * Focuses the first field of a pill's panel: the place search, or the time slider. The panel may
+ * still be sliding in: the browser must not scroll to where it starts.
+ */
 export function focusFirstField(panel: PanelName): void {
   document
     .getElementById(panelId(panel))
     ?.querySelector<HTMLElement>('input, select, textarea')
-    ?.focus();
+    ?.focus({ preventScroll: true });
 }
 
 /** The Settings menu and the gear that opens it. */

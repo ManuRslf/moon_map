@@ -5,9 +5,9 @@ import { IconButton } from '../features/shared/Tip';
 import { PANEL_LABEL, panelId, pillId, type PanelName } from './panels';
 import styles from './PillPanel.module.css';
 import { Resting } from './Resting';
+import { Slot } from './Slot';
 import { useAppStore } from './store';
 import { useIsTabletUp } from './useIsTabletUp';
-import { useMapCover } from './useMapCover';
 
 const close = () => useAppStore.getState().setOpenPanel(null);
 
@@ -16,7 +16,7 @@ const close = () => useAppStore.getState().setOpenPanel(null);
  * layout), hidden and resting while closed. Its pill focuses its first field (TopBar); closing (Esc, Close,
  * the pill, a tap on the map) hands focus back to the pill. From tablets up it drops down on the left;
  * on phones the place drops down from the top and the time rises from the bottom, so part of the
- * map stays in view. Reported as covering the map from that side.
+ * map stays in view.
  */
 export function PillPanel({
   panel,
@@ -29,7 +29,6 @@ export function PillPanel({
 }) {
   const open = useAppStore((s) => s.openPanel === panel);
   const tabletUp = useIsTabletUp();
-  const cover = useMapCover(tabletUp ? 'left' : panel === 'place' ? 'top' : 'bottom');
   const wasOpen = useRef(open);
 
   useEffect(() => {
@@ -60,13 +59,14 @@ export function PillPanel({
   }, [open]);
 
   return (
-    <div
-      ref={cover}
+    <Slot
+      side={tabletUp ? 'left' : panel === 'place' ? 'top' : 'bottom'}
+      shown={open}
+      onSwipeAway={close}
       id={panelId(panel)}
       role="dialog"
       aria-labelledby={`${panelId(panel)}-title`}
-      hidden={!open}
-      className={className ? `${styles.slot} ${className}` : styles.slot}
+      className={className}
     >
       <GlassPanel variant="overlay" className={styles.panel}>
         <div className={styles.header}>
@@ -81,7 +81,7 @@ export function PillPanel({
           <Resting shown={open}>{children}</Resting>
         </div>
       </GlassPanel>
-    </div>
+    </Slot>
   );
 }
 
