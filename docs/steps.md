@@ -104,6 +104,9 @@ The browser tests now also run in WebKit, the engine of every browser on an iPho
 in the tests but none in the site. The font changed to Jersey, a pixel font.
 [Screenshots](screenshots/smooth/)
 
+A link shared in a chat now comes with a picture, a plain crescent Moon in pixels.
+[The picture](../public/thumbnail.png)
+
 ## Next
 
 Photo planning: when will the Moon stand behind a landmark, or clear the ridge?
