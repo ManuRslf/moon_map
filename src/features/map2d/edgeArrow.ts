@@ -64,3 +64,28 @@ export function keepClear(
   }
   return { left, top };
 }
+
+/** Round the place, px: the Moon at its nearest, held by a finger (MoonLayer, MoonHandle). */
+export const PLACE_ROOM = 68;
+
+/**
+ * Where the pill goes so the place, and the Moon beside it, keep their room: above or below, or
+ * nowhere (null) on a map too small for them all.
+ */
+export function besidePlace(
+  pill: { left: number; top: number; width: number; height: number },
+  place: { x: number; y: number },
+  rect: { top: number; bottom: number },
+): { left: number; top: number } | null {
+  const { left, top, width, height } = pill;
+  const aside = Math.max(0, left - place.x, place.x - left - width);
+  if (aside >= PLACE_ROOM) return { left, top };
+  const room = Math.sqrt(PLACE_ROOM ** 2 - aside ** 2);
+  const below = place.y + room;
+  const above = place.y - room - height;
+  if (top >= below || top <= above) return { left, top };
+  const [nearest] = [below, above]
+    .filter((at) => at >= rect.top && at + height <= rect.bottom)
+    .sort((a, b) => Math.abs(a - top) - Math.abs(b - top));
+  return nearest === undefined ? null : { left, top: nearest };
+}

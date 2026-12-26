@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeArrow, keepClear } from './edgeArrow';
+import { besidePlace, edgeArrow, keepClear, PLACE_ROOM } from './edgeArrow';
 
 const RECT = { left: 0, top: 0, right: 400, bottom: 200 };
 
@@ -63,5 +63,46 @@ describe('keepClear', () => {
         { left: 340, top: 120, right: 390, bottom: 300, move: 'left' },
       ]),
     ).toEqual({ left: 252, top: 128 });
+  });
+});
+
+describe('besidePlace', () => {
+  const MAP = { left: 0, top: 0, right: 400, bottom: 600 };
+  const place = { x: 200, y: 300 };
+  const size = { width: 140, height: 44 };
+
+  it('leaves an arrow far enough from the place where it is', () => {
+    const pill = { left: 200 + PLACE_ROOM, top: 280, ...size };
+    expect(besidePlace(pill, place, MAP)).toEqual({ left: 200 + PLACE_ROOM, top: 280 });
+  });
+
+  it('goes above or below the room the Moon needs, whichever is nearer', () => {
+    // The place is over or under the arrow: its whole room has to be free.
+    expect(besidePlace({ left: 150, top: 290, ...size }, place, MAP)).toEqual({
+      left: 150,
+      top: 300 + PLACE_ROOM,
+    });
+    expect(besidePlace({ left: 150, top: 260, ...size }, place, MAP)).toEqual({
+      left: 150,
+      top: 300 - PLACE_ROOM - size.height,
+    });
+  });
+
+  it('goes less far when it is partly beside the place', () => {
+    const beside = besidePlace({ left: 240, top: 290, ...size }, place, MAP);
+    expect(beside?.top).toBeCloseTo(300 + Math.sqrt(PLACE_ROOM ** 2 - 40 ** 2), 6);
+  });
+
+  it('takes the other side when the nearer one is out of the map', () => {
+    const low = { ...MAP, bottom: 400 };
+    expect(besidePlace({ left: 150, top: 290, ...size }, place, low)).toEqual({
+      left: 150,
+      top: 300 - PLACE_ROOM - size.height,
+    });
+  });
+
+  it('gives way when there is room on neither', () => {
+    const small = { ...MAP, top: 220, bottom: 380 };
+    expect(besidePlace({ left: 150, top: 290, ...size }, place, small)).toBeNull();
   });
 });

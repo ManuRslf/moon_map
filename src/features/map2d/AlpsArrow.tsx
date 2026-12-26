@@ -7,7 +7,7 @@ import { IconPointer } from '../shared/icons';
 import { useTimeZone } from '../shared/useTimeZone';
 import styles from './AlpsArrow.module.css';
 import { creditsElement, freeRect, type Rect } from './freeRect';
-import { edgeArrow, keepClear, type EdgeArrow, type Obstacle } from './edgeArrow';
+import { besidePlace, edgeArrow, keepClear, type EdgeArrow, type Obstacle } from './edgeArrow';
 
 /** How far in from the free map's edge the arrow sits. */
 const INSET = 12;
@@ -124,13 +124,20 @@ export function AlpsArrow({
   useLayoutEffect(() => {
     const element = button.current;
     if (!element || !placed) return;
+    element.style.display = '';
     const { offsetWidth: width, offsetHeight: height } = element;
-    const { left, top } = keepClear(
-      { ...arrowAt(placed, width, height), width, height },
-      obstacles(map),
-    );
-    element.style.left = `${String(left)}px`;
-    element.style.top = `${String(top)}px`;
+    const size = { width, height };
+    const clear = keepClear({ ...arrowAt(placed, width, height), ...size }, obstacles(map));
+    const { latitude, longitude } = useAppStore.getState().observer;
+    const at = map.project([longitude, latitude]);
+    const spot = besidePlace({ ...clear, ...size }, at, placed.rect);
+    if (spot) {
+      element.style.left = `${String(spot.left)}px`;
+      element.style.top = `${String(spot.top)}px`;
+    } else {
+      // No room for it and the Moon: the Moon matters more.
+      element.style.display = 'none';
+    }
     if (!map.isMoving()) moved();
   }, [map, placed]);
 

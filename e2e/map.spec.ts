@@ -270,7 +270,7 @@ async function crowded(page: Page): Promise<string[]> {
     seen.map(async (thing) => (thing ? { name: thing[0], ...(await boxOf(thing[1])) } : null)),
   );
   const { width = 0 } = page.viewportSize() ?? {};
-  const labels = ['Moonrise', 'Moonset', 'Moon'];
+  const labels = ['Moonrise', 'Moonset', 'Moon', 'arrow'];
   return boxes.flatMap((a, i) => {
     if (!a) return [];
     const cut = labels.includes(a.name) && (a.x < 0 || a.x + a.width > width);
@@ -323,6 +323,8 @@ for (const [name, width, height] of [
     test('the labels make way for the arrow to a summit', async ({ page }) => {
       await page.goto('/?lat=43.7102&lon=7.262&elev=10&place=Nice&t=2026-12-26T15:00:00Z');
       await expect(page.locator('[data-map-arrow]')).toBeVisible({ timeout: 10_000 });
+      await expect.poll(() => crowded(page)).toEqual([]);
+      await openMoonInfo(page);
       await expect.poll(() => crowded(page)).toEqual([]);
     });
 
