@@ -129,8 +129,8 @@ The steps that led to today's app are told in [docs/steps.md](docs/steps.md).
 - **Compass:** magnetic declination from the
   [World Magnetic Model 2025](https://www.ncei.noaa.gov/products/world-magnetic-model) (NOAA NCEI
   and the British Geological Survey).
-- **Font and icons:** [Inter](https://rsms.me/inter/) (OFL 1.1), [Phosphor](https://phosphoricons.com)
-  (MIT).
+- **Font and icons:** [Jersey 25](https://github.com/scfried/soft-type-jersey) (OFL 1.1),
+  [Phosphor](https://phosphoricons.com) (MIT).
 
 The free Open-Meteo service is for non-commercial use.
 

@@ -54,6 +54,7 @@ test('the notices of the open-source libraries are served with the app', async (
     'maplibre-gl',
     'react-dom',
     'astronomy-engine',
+    'soft-type-jersey',
     'SIL OPEN FONT LICENSE',
     'Don Cross',
   ]) {

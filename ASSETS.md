@@ -1,8 +1,9 @@
 # Third-party assets
 
-## Inter (`@fontsource-variable/inter`)
+## Jersey 25 (`@fontsource/jersey-25`)
 
-- Inter by Rasmus Andersson, SIL Open Font License 1.1, self-hosted from the npm package.
+- [Jersey 25](https://github.com/scfried/soft-type-jersey) by The Soft Type Project Authors, SIL Open
+  Font License 1.1, self-hosted from the npm package.
 
 ## Phosphor icons (`@phosphor-icons/react`)
 

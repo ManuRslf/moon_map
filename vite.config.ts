@@ -20,27 +20,30 @@ function siteHeaders(): Record<string, string> {
 const LICENSES = 'licenses.txt';
 
 /**
- * Vite lists the license file of every library in the bundle, but astronomy-engine has its notice
- * only at the top of its code: copied from there to its place in the list.
+ * Vite lists the license file of every library that code imports. Two are missing: astronomy-engine
+ * has its notice only at the top of its code, copied from there to its place in the list; the font
+ * is loaded by a stylesheet, so its license is added at the end.
  */
-function astronomyNotice(): Plugin {
+function missingNotices(): Plugin {
+  const read = (path: string) =>
+    readFileSync(new URL(`./node_modules/${path}`, import.meta.url), 'utf8');
   const heading = /^## astronomy-engine .*$/m;
   return {
-    name: 'astronomy-notice',
+    name: 'missing-notices',
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
         const list = bundle[LICENSES];
-        const code = readFileSync(
-          new URL('./node_modules/astronomy-engine/esm/astronomy.js', import.meta.url),
-          'utf8',
-        );
+        const code = read('astronomy-engine/esm/astronomy.js');
         const notice = /MIT License\s+Copyright[\s\S]*?(?=\*\/)/.exec(code)?.[0];
         if (list?.type !== 'asset' || !heading.test(String(list.source)) || !notice) {
           this.error('The astronomy-engine notice could not be added to the license list.');
         }
         const text = notice.replace(/^ +/gm, '').trim();
-        list.source = String(list.source).replace(heading, (line) => `${line}\n\n${text}`);
+        const font = read('@fontsource/jersey-25/LICENSE').trim();
+        list.source =
+          String(list.source).replace(heading, (line) => `${line}\n\n${text}`) +
+          `\n## @fontsource/jersey-25 (OFL-1.1)\n\n${font}\n`;
       },
     },
   };
@@ -49,7 +52,7 @@ function astronomyNotice(): Plugin {
 export default defineConfig(({ mode }) => ({
   // `pnpm dev:phone`: https with a self-made certificate, because phones give the compass only to
   // secure pages. The browser warns once; that is expected.
-  plugins: [react(), astronomyNotice(), mode === 'phone' && basicSsl()],
+  plugins: [react(), missingNotices(), mode === 'phone' && basicSsl()],
   input: ['index.html', 'legal.html', '404.html'],
   // The licenses of the libraries in the bundle ask for their notices to travel with it.
   build: { license: { fileName: LICENSES } },
