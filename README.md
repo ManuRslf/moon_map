@@ -18,6 +18,8 @@ are likely to let you see it.
   face the Moon.
 - **The Moon over the Alps.** See which summits the Moon passes today from where you stand, with
   those hidden behind other mountains left out.
+- **Made for a phone in your hand.** The map fills the screen. Cards slide in and leave with a swipe,
+  a double tap zooms, and the screen stays on while you use the compass.
 - **A day or a week at a glance.** The Moon's height through the day, with the clouds behind it.
 - **Easy to share.** One tap sends or copies a link to the place and the moment you are looking at.
 - **Yours, without an account.** It opens at the last place you chose, remembered only in your
@@ -106,10 +108,14 @@ Imports only go one way (app → features → providers → core), which ESLint 
 | `pnpm build`, `pnpm preview`  | Production build, then serve it                                |
 | `pnpm test`, `pnpm test:cov`  | Unit tests; with coverage, at least 95% of `src/core`          |
 | `pnpm e2e`                    | Browser tests (first: `pnpm exec playwright install chromium`) |
+| `pnpm e2e:safari`             | The same in Safari's engine (first: the same with `webkit`)    |
 | `pnpm typecheck`, `pnpm lint` | Types; code rules and formatting                               |
 | `pnpm fixtures:horizons`      | Fetch the JPL Horizons reference values again (by hand)        |
 | `pnpm fixtures:sightlines`    | Fetch the real-terrain sight lines again (by hand)             |
 | `pnpm data:alps-peaks`        | Extract the Alpine summits from OpenStreetMap again (by hand)  |
+
+The browser tests serve the app on port 4173. If it is taken, choose another one:
+`E2E_PORT=4199 pnpm e2e`.
 
 The steps that led to today's app are told in [docs/steps.md](docs/steps.md).
 

@@ -37,8 +37,7 @@ changed the look of earlier ones, so older screenshots show older versions. Link
 2. **Move the observer**: click the map, or drag the ring. The heading switches to coordinates,
    the elevation is looked up again and the URL updates. The map stays where you put it. A place
    from search, the coordinates form or a link recentres it, even when it is the same place
-   again. Double-click does not zoom, because a click sets the observer. Zoom with the wheel,
-   pinch or `+`/`−`.
+   again. Zoom with the wheel, a pinch, a double-click or `+`/`−`.
 3. **Lines** are geodesics on the WGS-84 ellipsoid (GeographicLib) that start along the
    topocentric azimuth. They always reach past the edge of the view (at most 5000 km). They stay
    continuous across the 180° meridian (try Suva, Fiji, zoomed out) and stop at the Mercator
@@ -337,3 +336,32 @@ Screenshots (desktop, phone upright and sideways): [docs/screenshots/everyday/](
    phones and sideways too. **Now** sits between the arrows.
 8. **Credits.** OpenFreeMap, OpenMapTiles, OpenStreetMap and Open-Meteo stay named on the map, in
    small text. The "i" beside them opens the rest, and moving the map closes it.
+
+## Demo (smooth in the hand)
+
+Screenshots (phone upright and sideways, computer): [docs/screenshots/smooth/](screenshots/smooth/).
+Best tried on a phone, or in a browser that imitates one.
+
+1. **The Moon comes first.** Open the site: the Moon and its lines appear as soon as the map can hold
+   them. The mountains are worked out afterwards.
+2. **Slide the time.** Open the time and move the slider. The Moon follows the finger; the cards and
+   the glow catch up when it rests. On an Android phone, passing moonrise or moonset gives a tiny buzz.
+3. **Jump in time.** Press **Now**, an arrow or the next good time: the Moon glides there in under half
+   a second, and the clouds of one hour melt into the next. With reduced motion switched on, it jumps.
+4. **Swipe a card away.** **More info**, the place and the time slide in. Swipe them back the way they came,
+   or press the cross.
+5. **Back.** With a card open, Back closes it. With nothing open, it leaves the site as usual.
+6. **Double tap** to zoom in. A single tap still moves your place, a quarter of a second later: the
+   time it takes to know that no second tap is coming.
+7. **Keep the Moon in view.** Open a card: the place and the Moon stay in the part that is still free, and
+   labels make room for each other. On very small screens a label or the summit arrow may step aside.
+8. **The compass** keeps the screen on while it is in use.
+
+Measured on a simulated phone, before and after. Real phones will differ.
+
+|                                                     | Before    | After     |
+| --------------------------------------------------- | --------- | --------- |
+| Moon on the map, slow 4G                            | 12–13 s   | 5.5 s     |
+| Moon on the map, fast 4G                            | 2.6–2.7 s | 1.5–2.0 s |
+| Time slider, processor slowed 7 times (cheap phone) | 25–43 fps | 51–54 fps |
+| Time slider, processor slowed 4 times               | 52–58 fps | 60 fps    |

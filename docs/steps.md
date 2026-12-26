@@ -91,6 +91,19 @@ the map can be undone, the times shown are the next ones, the Moon card speaks i
 the credits no longer hide the map, and there is a Share button. On a phone, the answer is on the map
 before you open anything. [Screenshots](screenshots/everyday/)
 
+## 14. Smooth in the hand (26 December)
+
+Most people will use the site on a phone, so this round looked only at how it feels there. The Moon
+shows up in about half the time on a slow connection, and the time slider follows the finger even on a
+simulated cheap phone. The Moon glides to a new time, the clouds of one hour melt into the next, and
+cards slide in and leave with a swipe. Back closes what is open instead of leaving the site. A double
+tap zooms, buttons are easier to hit, the map runs under the iPhone's notch, and the Moon stays clear of
+the cards and labels.
+
+The browser tests now also run in WebKit, the engine of every browser on an iPhone, which found problems
+in the tests but none in the site. The font changed to Jersey, a pixel font.
+[Screenshots](screenshots/smooth/)
+
 ## Next
 
 Photo planning: when will the Moon stand behind a landmark, or clear the ridge?
