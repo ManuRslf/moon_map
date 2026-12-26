@@ -1,13 +1,27 @@
-import { expect, moonCard, openMoonInfo, PARIS, test } from './support';
+import type { Page } from '@playwright/test';
+import { expect, isChromium, moonCard, openMoonInfo, PARIS, test } from './support';
 
 const EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
 
-test('Share copies a link to this place and moment', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+/** Lets the test read what was copied. Safari's engine copies but never lets a page read it back. */
+async function watchClipboard(page: Page): Promise<() => Promise<URL>> {
+  if (isChromium(page)) {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    return async () => new URL(await page.evaluate<string>('navigator.clipboard.readText()'));
+  }
+  await page.addInitScript(`(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = (text) => write(text).then(() => void (window.copied = text));
+  })()`);
+  return async () => new URL(await page.evaluate<string>('window.copied'));
+}
+
+test('Share copies a link to this place and moment', async ({ page }) => {
+  const copiedLink = await watchClipboard(page);
   await page.goto(EVENING);
   await moonCard(page).getByRole('button', { name: 'Share' }).click();
   await expect(moonCard(page).getByRole('status')).toHaveText('Link copied');
-  const copied = new URL(await page.evaluate<string>('navigator.clipboard.readText()'));
+  const copied = await copiedLink();
   expect(copied.origin).toBe(new URL(page.url()).origin);
   expect(copied.searchParams.get('place')).toBe('Paris');
   expect(copied.searchParams.get('lat')).toBe('48.85660');
@@ -15,15 +29,12 @@ test('Share copies a link to this place and moment', async ({ page, context }) =
   await expect(moonCard(page).getByRole('status')).toHaveText('', { timeout: 6_000 });
 });
 
-test('before a place is chosen, the link still says which place is shown', async ({
-  page,
-  context,
-}) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('before a place is chosen, the link still says which place is shown', async ({ page }) => {
+  const copiedLink = await watchClipboard(page);
   await page.goto('/');
   await moonCard(page).getByRole('button', { name: 'Share' }).click();
   await expect(moonCard(page).getByRole('status')).toHaveText('Link copied');
-  const copied = new URL(await page.evaluate<string>('navigator.clipboard.readText()'));
+  const copied = await copiedLink();
   expect(copied.searchParams.get('lat')).toBe('51.47790');
 });
 

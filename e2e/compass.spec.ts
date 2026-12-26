@@ -18,7 +18,12 @@ test.describe('on a phone', () => {
   // Chromium asks for these through DeviceOrientationEvent.requestPermission,
   // and Playwright refuses every permission it was not given. A phone's Chrome
   // allows the motion sensors by default.
-  test.use({ ...pixel, permissions: ['accelerometer', 'gyroscope', 'magnetometer'] });
+  test.use({
+    ...pixel,
+    permissions: async ({ browserName }, use) => {
+      await use(browserName === 'chromium' ? ['accelerometer', 'gyroscope', 'magnetometer'] : []);
+    },
+  });
 
   test('shows where the phone points, and says when it faces the Moon', async ({ page }) => {
     const moon = moonPosition(PARIS, new Date(AT), { refraction: true });

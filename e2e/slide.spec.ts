@@ -3,6 +3,7 @@ import {
   boxOf,
   drawFinger,
   expect,
+  isChromium,
   line,
   moonCard,
   moreInfo,
@@ -87,6 +88,7 @@ test.describe('on a phone', () => {
   });
 
   test('a finger that scrolls the details only scrolls them', async ({ page }) => {
+    test.skip(!isChromium(page), 'only a real finger scrolls');
     await page.goto(PARIS_EVENING);
     await openMoonInfo(page);
     await showMore(page);

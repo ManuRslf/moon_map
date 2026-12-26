@@ -361,21 +361,56 @@ export async function markerOffsetFromCentre(page: Page): Promise<number> {
 
 /**
  * A phone orientation event as Chrome sends it (absolute, alpha counter-clockwise from magnetic
- * north). Default: held upright, so its back points at 360 − alpha.
+ * north), or as Safari does (its own compass heading, clockwise). Default: held upright, so its
+ * back points at 360 − alpha.
  */
 export async function sendOrientation(page: Page, alpha: number, beta = 90, gamma = 0) {
-  const init = JSON.stringify({ alpha, beta, gamma, absolute: true });
+  const angles = isChromium(page)
+    ? { alpha, beta, gamma, absolute: true }
+    : {
+        alpha: 0,
+        beta,
+        gamma,
+        webkitCompassHeading: (360 - alpha) % 360,
+        webkitCompassAccuracy: 10,
+      };
+  const type = isChromium(page) ? 'deviceorientationabsolute' : 'deviceorientation';
   await page.evaluate(
-    `window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', ${init}))`,
+    `window.dispatchEvent(Object.assign(new Event('${type}'), ${JSON.stringify(angles)}))`,
   );
 }
 
-/** A finger drawn along `path` (viewport pixels), one step a frame or so, then lifted. */
+/** Chromium takes real fingers, keys and notches from a test; Safari's engine has no such door. */
+export const isChromium = (page: Page): boolean =>
+  page.context().browser()?.browserType().name() === 'chromium';
+
+/**
+ * A finger drawn along `path` (viewport pixels), one step a frame or so, then lifted. In Safari's
+ * engine only the page's own listeners feel it: nothing scrolls and no button is pressed.
+ */
 export async function drawFinger(
   page: Page,
   path: readonly { x: number; y: number }[],
   { stepMs = 16, restMs = 0 } = {},
 ): Promise<void> {
+  if (!isChromium(page)) {
+    await page.evaluate(`(async (path, stepMs, restMs) => {
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      const target = document.elementFromPoint(path[0].x, path[0].y);
+      const send = (type, at) => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        const touches = type === 'touchend' ? [] : [{ target, clientX: at.x, clientY: at.y }];
+        target.dispatchEvent(Object.assign(event, { touches }));
+      };
+      for (const [k, at] of path.entries()) {
+        send(k === 0 ? 'touchstart' : 'touchmove', at);
+        await wait(stepMs);
+      }
+      await wait(restMs);
+      send('touchend', path.at(-1));
+    })(${JSON.stringify(path)}, ${String(stepMs)}, ${String(restMs)})`);
+    return;
+  }
   const client = await page.context().newCDPSession(page);
   const touch = (
     type: 'touchStart' | 'touchMove' | 'touchEnd',

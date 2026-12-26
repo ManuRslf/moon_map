@@ -3,6 +3,7 @@ import {
   boxOf,
   credits,
   expect,
+  isChromium,
   mapRegion,
   moonCard,
   openDrawer,
@@ -91,7 +92,13 @@ test('the timeline draws the clouds, with a column in its table', async ({ page,
 test('the map draws the clouds, credits the forecast, and drops them when switched off', async ({
   page,
   weather,
+  allowConsoleError,
 }) => {
+  // Playwright's own screenshots add an empty style to the page in Safari's engine.
+  if (!isChromium(page)) {
+    allowConsoleError('Refused to apply a stylesheet');
+    allowConsoleError('style-src-elem inline');
+  }
   weather.cover(() => 100);
   await page.goto(EVENING);
   const map = mapRegion(page);

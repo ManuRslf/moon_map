@@ -4,6 +4,7 @@ import {
   centreOf,
   credits,
   expect,
+  isChromium,
   mapRegion,
   moonCard,
   moreInfo,
@@ -72,8 +73,16 @@ async function withNotch(
   page: Page,
   insets: { top: number; right: number; bottom: number; left: number },
 ) {
-  const client = await page.context().newCDPSession(page);
-  await client.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  if (isChromium(page)) {
+    const client = await page.context().newCDPSession(page);
+    await client.send('Emulation.setSafeAreaInsetsOverride', { insets });
+    return;
+  }
+  // Safari's engine takes no notch from a test: the page's own names for it (global.css) do.
+  await page.addInitScript(`document.addEventListener('DOMContentLoaded', () => {
+    for (const [edge, px] of Object.entries(${JSON.stringify(insets)}))
+      document.documentElement.style.setProperty('--safe-' + edge, px + 'px');
+  });`);
 }
 
 /** The buttons, links and labels in view that reach under the notch or the bottom bar. */

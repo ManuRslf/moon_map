@@ -80,6 +80,7 @@ test('opening someone’s link does not replace your place', async ({ page }) =>
   await findParis(page);
   await page.goto('/?lat=45.19&lon=5.72&elev=212&place=Grenoble');
   await expect(placeName(page)).toHaveText('Grenoble');
+  await expect(marker(page)).toBeVisible();
   await page.goto('/');
   await expect(placeName(page)).toHaveText(PARIS_FOUND);
 });

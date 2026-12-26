@@ -7,5 +7,11 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "scripts", "e2e"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.safari.config.ts",
+    "scripts",
+    "e2e"
+  ]
 }

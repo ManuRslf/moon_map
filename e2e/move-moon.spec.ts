@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { boxOf, centreOf, drawFinger, expect, PARIS, pill, test } from './support';
+import { boxOf, centreOf, drawFinger, expect, isChromium, PARIS, pill, test } from './support';
 
 const START = '2026-12-23T20:00:00Z';
 const EVENING = `/?${PARIS}&t=${START}`;
@@ -123,6 +123,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('a finger moves it too, clear of the credits and the card', async ({ page }) => {
+    test.skip(!isChromium(page), 'only a real finger drags; the mouse does it above');
     await page.goto(EVENING);
     await toggle(page).tap();
     await page.waitForTimeout(600);

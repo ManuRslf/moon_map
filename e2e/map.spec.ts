@@ -201,7 +201,7 @@ test('a map tile that fails to load gives a notice, not the whole-map failure', 
   allowConsoleError,
 }) => {
   allowConsoleError('Failed to load resource');
-  const tiles = 'https://tiles.example.test';
+  const tiles = 'https://tiles.openfreemap.org/broken';
   await page.route(`${tiles}/**`, (route) => route.fulfill({ status: 500 }));
   await page.route(MAP_STYLE_URL, (route) =>
     route.fulfill({

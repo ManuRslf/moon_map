@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openDrawer, openPill, PARIS, showMore, test } from './support';
+import { expect, isChromium, openDrawer, openPill, PARIS, showMore, test } from './support';
 
 test('local time input uses the place zone and flags a DST gap', async ({ page }) => {
   await page.goto(`/?${PARIS}&t=2026-03-28T12:00:00Z&refr=1`);
@@ -24,6 +24,10 @@ const SATURDAY = `/?${PARIS}&t=2026-03-28T12:00:00Z&refr=1`;
  * trace, with the whole page each time, which takes longer than the steps themselves.
  */
 async function pressRight(page: Page, times: number) {
+  if (!isChromium(page)) {
+    for (let i = 0; i < times; i += 1) await page.keyboard.press('ArrowRight');
+    return;
+  }
   const browser = await page.context().newCDPSession(page);
   const key = { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 };
   for (let i = 0; i < times; i += 1) {
