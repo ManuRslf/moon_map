@@ -36,45 +36,50 @@ async function grip(card: Locator) {
   return { box, at: { x: box.x + box.width / 2, y: box.y + 24 } };
 }
 
-/** The Moon card takes a whole second, so that a busy computer draws enough of its slide to judge. */
-const slowSlides = (page: Page) =>
-  page.evaluate(
-    `document.getElementById('moon-card').parentElement.style.transitionDuration = '1s';`,
-  );
-
 /**
- * The Moon card's top edge at every frame of its next slide, px (e2e has no DOM types); for
- * `waitMs` if it doesn't slide. Not between the end of the slide and its clean-up: Safari's engine
- * then answers with an old place of the card, while the screen shows the right one (checked on films).
+ * The Moon card's top edge along its next slide, px: at the start, every tenth of the way, and once
+ * it is over (e2e has no DOM types). The slide is stopped as it starts and moved on step by step: a
+ * busy computer draws too few frames of it to judge, and around its end Safari's engine answers with
+ * an old place of the card, while the screen shows the right one (checked on films).
  */
-const nextSlide = (page: Page, waitMs = 4000) =>
-  page.evaluate<number[]>(`(async () => {
-    const card = document.getElementById('moon-card');
-    const tops = [];
-    const giveUp = performance.now() + ${waitMs};
-    for (let slid = false; performance.now() < giveUp; ) {
-      await new Promise(requestAnimationFrame);
-      const states = card.parentElement.getAnimations().map((a) => a.playState);
-      if (!states.includes('finished') && card.getClientRects().length > 0) {
-        tops.push(card.getBoundingClientRect().top);
+const nextSlide = (page: Page) =>
+  page.evaluate<number[]>(`new Promise((done, failed) => {
+    const slot = document.getElementById('moon-card').parentElement;
+    const top = () => slot.getBoundingClientRect().top;
+    new MutationObserver((_, observer) => {
+      observer.disconnect();
+      const slides = slot.getAnimations();
+      const tops = [];
+      for (const slide of slides) slide.pause();
+      for (let step = 0; step < 10 && slides.length > 0; step++) {
+        for (const slide of slides) {
+          slide.currentTime = (slide.effect.getComputedTiming().duration * step) / 10;
+        }
+        tops.push(top());
       }
-      if (slid && states.length === 0) break;
-      slid ||= states.length > 0;
-    }
-    return tops;
-  })()`);
+      for (const slide of slides) slide.play();
+      // Fails when something breaks the slide off on its way.
+      Promise.all(slides.map((slide) => slide.finished)).then(() => {
+        const settle = () => {
+          if (slot.getAnimations().length > 0) return requestAnimationFrame(settle);
+          if (!slot.hidden) tops.push(top());
+          done(tops);
+        };
+        settle();
+      }, failed);
+    }).observe(slot, { attributeFilter: ['hidden'] });
+  })`);
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('the card slides up from the bottom, and back down', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    await slowSlides(page);
     const up = nextSlide(page);
     await moreInfo(page).tap();
     const rising = await up;
     const { y } = await settled(moonCard(page));
-    expect(Math.max(...rising)).toBeGreaterThan(y + 50);
+    expect(rising[0]).toBeGreaterThan(y + 50);
     expect(rising.at(-1)).toBe(y);
     expect(rising).toEqual(rising.toSorted((a, b) => b - a));
     // Nothing scrolled to reach it while it was still out of view.
@@ -84,7 +89,9 @@ test.describe('on a phone', () => {
     await moonCard(page).getByRole('button', { name: 'Hide the Moon' }).tap();
     const falling = await down;
     await expect(moonCard(page)).toBeHidden();
-    expect(Math.max(...falling)).toBeGreaterThan(y + 50);
+    expect(falling[0]).toBe(y);
+    expect(falling.at(-1)).toBeGreaterThan(y + 50);
+    expect(falling).toEqual(falling.toSorted((a, b) => a - b));
   });
 
   test('a swipe down closes the card', async ({ page }) => {
@@ -166,7 +173,7 @@ test.describe('with reduced motion', () => {
 
   test('the card is simply there', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    const tops = nextSlide(page, 600);
+    const tops = nextSlide(page);
     await moreInfo(page).tap();
     const { y } = await settled(moonCard(page));
     expect(new Set(await tops)).toEqual(new Set([y]));

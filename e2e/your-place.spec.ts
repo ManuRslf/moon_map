@@ -3,7 +3,6 @@ import {
   boxOf,
   credits,
   expect,
-  isChromium,
   mapRegion,
   moonCard,
   openPill,
@@ -76,9 +75,7 @@ test('the next visit starts at the last place chosen', async ({ page }) => {
   await expect(page).toHaveURL(/elev=36/);
 });
 
-test('opening someone’s link does not replace your place', async ({ page, allowConsoleError }) => {
-  // Safari's engine complains when a page is left while the map is still starting.
-  if (!isChromium(page)) allowConsoleError('Worker failed to load');
+test('opening someone’s link does not replace your place', async ({ page }) => {
   await page.goto('/');
   await findParis(page);
   await page.goto('/?lat=45.19&lon=5.72&elev=212&place=Grenoble');

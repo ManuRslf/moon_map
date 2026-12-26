@@ -137,6 +137,9 @@ interface Fixtures {
   allowConsoleError: (fragment: string) => void;
 }
 
+/** What Safari's engine says of a download that ends because the page is being left. */
+const CUT_SHORT = /due to access control checks|Worker failed to load/;
+
 export const test = base.extend<Fixtures>({
   stubbedApis: [
     async ({ page }, use) => {
@@ -221,10 +224,22 @@ export const test = base.extend<Fixtures>({
     async ({ page }, use) => {
       const errors: string[] = [];
       const allowed: string[] = [];
-      page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(msg.text());
+      let leaving = false;
+      page.on('request', (request) => {
+        if (request.isNavigationRequest()) leaving = true;
       });
-      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('framenavigated', () => {
+        leaving = false;
+      });
+      const note = (message: string) => {
+        if (!(leaving && CUT_SHORT.test(message))) errors.push(message);
+      };
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') note(msg.text());
+      });
+      page.on('pageerror', (error) => {
+        note(error.message);
+      });
       // Anything the security policy blocks, also what the code catches and the console never shows.
       await page.addInitScript(
         `document.addEventListener('securitypolicyviolation', (e) => {
