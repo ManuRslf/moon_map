@@ -3,6 +3,9 @@ import { expect, moonCard, openInfo, PARIS, test, timeSlider } from './support';
 // The Moon sets at 11:30 this day: "too low", then "not up", and a line less in the card.
 const LOW = `/?${PARIS}&t=2026-12-27T09:50:00Z`;
 
+/** The furthest 21 px can ease in this time (Soft.module.css: 280 ms). A busy computer draws fewer, longer frames. */
+const furthest = (ms: number) => 22 * (1 - Math.max(0, 1 - ms / 280) ** 5.5) + 0.5;
+
 for (const [name, width, height] of [
   ['a phone', 390, 844],
   ['a laptop', 1280, 800],
@@ -27,17 +30,19 @@ for (const [name, width, height] of [
       width: 0,
       height: 0,
     };
-    // In every frame: the top of the card, and how much of the words is there.
+    // The top of the card in every frame, and when; and the words that fade in.
     await page.evaluate(`(() => {
       const card = document.getElementById('moon-card');
       window.frames_ = [];
-      const look = () => {
-        const words = card.querySelector('[data-testid="moon-glance"] p:not([aria-hidden] *)');
-        const { opacity } = getComputedStyle(words.parentElement);
-        window.frames_.push([card.getBoundingClientRect().top, Number(opacity)]);
+      window.faded_ = [];
+      card.querySelector('[data-testid="moon-glance"]').addEventListener('animationstart', (event) => {
+        window.faded_.push(event.target.textContent);
+      });
+      const look = (now) => {
+        window.frames_.push([card.getBoundingClientRect().top, now]);
         requestAnimationFrame(look);
       };
-      look();
+      requestAnimationFrame(look);
     })()`);
     const at = (hour: number) => x + 10 + ((long - 20) * hour) / 24;
     await page.mouse.move(at(10.8), y + high / 2);
@@ -49,11 +54,14 @@ for (const [name, width, height] of [
 
     const frames = await page.evaluate<[number, number][]>('window.frames_');
     const tops = frames.map(([top]) => top);
-    const steps = tops.slice(1).map((top, i) => Math.abs(top - (tops[i] ?? top)));
+    const jumps = frames.slice(1).filter(([top, now], i) => {
+      const [before, then] = frames[i] ?? [top, now];
+      return Math.abs(top - before) > furthest(now - then);
+    });
     // The line that went (21 px) closed up, over several frames.
     expect(Math.abs((tops.at(-1) ?? 0) - (tops[0] ?? 0))).toBeGreaterThan(15);
-    expect(Math.max(...steps)).toBeLessThan(15);
-    expect(frames.some(([, opacity]) => opacity > 0.05 && opacity < 0.95)).toBe(true);
+    expect(jumps).toEqual([]);
+    expect(await page.evaluate<string[]>('window.faded_')).toContain('Below the horizon');
     await expect(moonCard(page)).toBeVisible();
   });
 }
