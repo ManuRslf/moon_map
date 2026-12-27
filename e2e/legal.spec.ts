@@ -37,7 +37,7 @@ test('the settings lead to the privacy page, which names every service the app c
   const text = await page.getByRole('main').innerText();
   for (const host of hosts) expect(text).toContain(host);
   // Who is responsible for the site and how to reach them, from the first section.
-  expect(text).toContain('Responsible for this site: Emmanuel Rasolofo');
+  expect(text).toContain('Responsible for this site: ManuRslf');
   await expect(
     page.getByRole('main').getByRole('link', { name: 'moonmap.contact@gmail.com' }).first(),
   ).toHaveAttribute('href', 'mailto:moonmap.contact@gmail.com');
