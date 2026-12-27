@@ -4,11 +4,12 @@
 the Moon's direction on the map, how high it stands, when it rises and sets, and whether the clouds
 are likely to let you see it.
 
-![Moon Map: the Moon's direction from Nice, with forecast clouds on the map and a green arrow saying it is a great time to see the Moon](docs/images/hero.png)
+![Moon Map: the Moon's direction from Nice, with forecast clouds on the map and a small picture of the clear night sky saying it is a great time to see the Moon](docs/images/hero.png)
 
 ## What it does
 
-- **A clear answer.** A green, amber or red arrow says whether it's a good time to look, and why.
+- **A clear answer.** A small picture shows what you will see from there: a bright Moon, fog, rain, or
+  a Moon behind the mountains. Its green, amber or red ring says whether it's a good time to look.
   When it isn't, one tap takes you to the next good time.
 - **The Moon on the map.** Lines show where it is now, where it rises and where it sets. Drag the
   Moon around your place to move through time.

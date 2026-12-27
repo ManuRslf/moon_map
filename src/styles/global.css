@@ -11,7 +11,7 @@
   --earthshine-strong: #b3d0ea; /* focus ring, hover */
   --dusk: #e0a5b4; /* moonset */
   --amber: #e2c06b; /* notices, errors */
-  --good: #7fd1a0; /* the verdict's arrow: up, sideways, down */
+  --good: #7fd1a0; /* the ring of the verdict's picture: good, uncertain, poor */
   --unsure: #e2c06b;
   --poor: #f0938a;
   --cloud: #ced8ee; /* the clouds in the key and on the timeline; shaded on the map */

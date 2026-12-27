@@ -1,6 +1,3 @@
-import { ArrowFatDownIcon } from '@phosphor-icons/react/dist/csr/ArrowFatDown';
-import { ArrowFatRightIcon } from '@phosphor-icons/react/dist/csr/ArrowFatRight';
-import { ArrowFatUpIcon } from '@phosphor-icons/react/dist/csr/ArrowFatUp';
 import { ArrowUUpLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowUUpLeft';
 import { ArrowUpIcon } from '@phosphor-icons/react/dist/csr/ArrowUp';
 import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown';
@@ -53,7 +50,4 @@ export const IconShare = () => <ShareNetworkIcon {...ACTION} />;
 export const IconPlace = () => <MapPinIcon {...THING} />;
 export const IconClock = () => <ClockIcon {...THING} />;
 export const IconElevation = () => <MountainsIcon {...THING} />;
-export const IconUp = () => <ArrowFatUpIcon {...THING} />;
-export const IconSide = () => <ArrowFatRightIcon {...THING} />;
-export const IconDown = () => <ArrowFatDownIcon {...THING} />;
 export const IconNorth = () => <CaretUpIcon {...THING} />;

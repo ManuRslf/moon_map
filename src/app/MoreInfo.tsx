@@ -1,7 +1,7 @@
 import { ComputeBoundary } from '../features/shared/ComputeBoundary';
 import { IconInfo } from '../features/shared/icons';
 import { useVerdict } from '../features/verdict/useVerdict';
-import { VerdictArrow } from '../features/verdict/VerdictArrow';
+import { VerdictPicture } from '../features/verdict/VerdictPicture';
 import { showMoonCard } from './moonCardFocus';
 import styles from './MoreInfo.module.css';
 import { MOON_CARD_ID, MORE_INFO_ID } from './panels';
@@ -15,12 +15,14 @@ const PLAIN = (
   </>
 );
 
-/** The button's face with the verdict on it: its arrow, and its headline for a screen reader. */
+/** The button's face with the verdict on it: its picture, and its headline for a screen reader. */
 function WithVerdict() {
-  const { outlook, headline } = useVerdict();
+  const { outlook, picture, headline } = useVerdict();
   return (
     <>
-      <VerdictArrow outlook={outlook} />
+      <span className={styles.picture}>
+        <VerdictPicture outlook={outlook} {...picture} />
+      </span>
       More info
       <span className="visually-hidden">{headline}</span>
     </>
@@ -29,7 +31,7 @@ function WithVerdict() {
 
 /**
  * On a phone, upright or sideways, the map comes alone: this button at the bottom right brings the
- * Moon card, with the verdict, and focus moves to it. It carries the verdict's arrow, so the answer
+ * Moon card, with the verdict, and focus moves to it. It carries the verdict's picture, so the answer
  * is on the map already. Hidden while the card or a pill's panel is
  * shown. The map's credits leave it its corner (MapCredits.module.css).
  */

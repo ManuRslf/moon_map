@@ -91,7 +91,7 @@ describe('cloudBand', () => {
     return {
       hours: perHour.map((_, k) => firstMs + k * HOUR),
       members: [0, 1].map((run) => perHour.map((pair) => pair?.[run] ?? null)),
-      layers: { low: none, mid: none, high: none, rainMm: none, visibilityM: none },
+      layers: { low: none, mid: none, high: none, rainMm: none, visibilityM: none, code: none },
       runAt: new Date(0),
       layersRunAt: new Date(0),
     };

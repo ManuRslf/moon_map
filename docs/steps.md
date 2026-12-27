@@ -107,6 +107,19 @@ in the tests but none in the site. The font changed to Jersey, a pixel font.
 A link shared in a chat now comes with a picture, a plain crescent Moon in pixels.
 [The picture](../public/thumbnail.png)
 
+## 15. A picture instead of an arrow (27 December)
+
+The verdict had an arrow, green, amber or red. It said yes or no, not why. A small picture now takes its
+place and shows what you would see: the Moon in a clear sky, near the horizon, behind some clouds, through
+thin clouds or in fog, a covered sky, rain, snow, a storm, or the Moon under the ground, behind a
+mountain or too thin. It follows the time of day, and the Moon in it is lit as it is at that moment. A
+thin ring keeps the green, amber or red. A pixel version, to match the font, was tried and dropped: at that
+size the shape of the Moon was lost.
+
+The pictures also showed two gaps in the rules. Fog wasn't looked at, and thin high clouds counted like
+thick ones. The verdict now names both, and the next good time waits for fog to lift. Rain, snow, storm
+and fog come from the weather code of the same forecast. [Screenshots](screenshots/pictures/)
+
 ## Next
 
 Photo planning: when will the Moon stand behind a landmark, or clear the ridge?

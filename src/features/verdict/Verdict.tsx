@@ -11,7 +11,7 @@ import { useWeatherNow } from '../shared/useWeatherNow';
 import { unknownClouds, useVerdict } from './useVerdict';
 import { cachedNextGoodTime, clearSky } from './verdict';
 import styles from './Verdict.module.css';
-import { VerdictArrow } from './VerdictArrow';
+import { VerdictPicture } from './VerdictPicture';
 
 const NAMES: Record<Outlook, string> = { up: 'Good', side: 'Uncertain', down: 'Poor' };
 
@@ -51,11 +51,11 @@ function NextGoodTime() {
 }
 
 function VerdictLine() {
-  const { outlook, headline, detail } = useVerdict();
+  const { outlook, picture, headline, detail } = useVerdict();
   return (
     <>
-      <span role="img" aria-label={NAMES[outlook]} className={styles.arrow}>
-        <VerdictArrow outlook={outlook} />
+      <span role="img" aria-label={NAMES[outlook]} className={styles.picture}>
+        <VerdictPicture outlook={outlook} {...picture} />
       </span>
       <div className={styles.text} data-testid="verdict">
         <p className={styles.headline}>{headline}</p>
@@ -70,7 +70,7 @@ const FORECAST_TIP =
   'How many of 51 ECMWF forecasts show less than 30% cloud here, up to about 15 days ahead';
 
 /**
- * Is now a good time to see the Moon, clouds included, and if not, when? An arrow and a short
+ * Is now a good time to see the Moon, clouds included, and if not, when? A picture and a short
  * headline for a glance, the reasons below; how the chance is counted waits behind an info icon.
  */
 export function Verdict({ className }: { className?: string | undefined }) {

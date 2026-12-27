@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cloudsAt, layersAt } from '../../core/weather/clouds';
-import { NO_COVER, type LatticePoint } from '../../core/weather/types';
+import { NO_COVER, type LatticePoint, type PlaceForecast } from '../../core/weather/types';
 import { createTtlCache } from '../cache/ttlCache';
 import { json, stubFetch } from '../testing/stubFetch';
 import forecastGeneva from './fixtures/forecast-geneva.json';
@@ -60,6 +60,7 @@ describe('placeForecast', () => {
       high: FORECAST.hourly.cloud_cover_high?.[21],
       rainMm: FORECAST.hourly.precipitation?.[21],
       visibilityM: FORECAST.hourly.visibility?.[21],
+      code: FORECAST.hourly.weather_code?.[21],
     });
     expect(cloudsAt(forecast, new Date(forecast.hours[383] ?? 0))).toBeNull(); // past its end
   });
@@ -83,6 +84,16 @@ describe('placeForecast', () => {
     const weather = provider(fetchFn);
     await weather.placeForecast(46.2096, 6.1503);
     await weather.placeForecast(46.2101, 6.1499);
+    expect(calls).toHaveLength(4);
+  });
+
+  it('does not use what the browser kept from a version without the weather code', async () => {
+    const placeCache = memory<PlaceForecast>();
+    const old = { hours: [0], members: [[0]], layers: { low: [0] } };
+    await placeCache.set('46.21,6.15', old as unknown as PlaceForecast);
+    const { fetchFn, calls } = stubFetch((url) => answers(url));
+    const weather = createOpenMeteoWeather({ fetchFn, placeCache, pointCache: memory() });
+    expect((await weather.placeForecast(46.2096, 6.1503)).layers.code).toHaveLength(384);
     expect(calls).toHaveLength(4);
   });
 

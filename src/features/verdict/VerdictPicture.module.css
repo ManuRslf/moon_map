@@ -1,0 +1,190 @@
+/* A round window on the sky, in a thin ring of the outlook's colour. Its width is up to the place. */
+.picture {
+  display: block;
+  flex: none;
+  padding: 2px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.picture svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.up {
+  border-color: var(--good);
+}
+
+.side {
+  border-color: var(--unsure);
+}
+
+.down {
+  border-color: var(--poor);
+}
+
+/* The colours of the time of day. */
+.night {
+  --sky: #1c2647;
+  --glow: transparent;
+  --ember: transparent;
+  --star: #d9def0;
+  --dull: #38425f;
+  --storm: #292f47;
+  --lit: var(--moonlight);
+  --dark: #323e69;
+  --faint: #273257;
+  --near: #b3bedb;
+  --behind: #7a88ac;
+  --ground: #0a0e1b;
+  --mist: #3f4a66;
+  --fog: #aeb8ce;
+  --rain: #8fb8de;
+}
+
+.twilight {
+  --sky: #66547f;
+  --glow: #a5718b;
+  --ember: #d0928a;
+  --star: transparent;
+  --dull: #5a5270;
+  --storm: #3b3550;
+  --lit: #f3e6cf;
+  --dark: #57476f;
+  --faint: #5c4b75;
+  --near: #dcc3cc;
+  --behind: #a48fab;
+  --ground: #1d1630;
+  --mist: #77687f;
+  --fog: #d5bfc9;
+  --rain: #b5cdea;
+}
+
+.day {
+  --sky: #5f95c6;
+  --glow: transparent;
+  --ember: transparent;
+  --star: transparent;
+  --dull: #8493ac;
+  --storm: #56617b;
+  --lit: #eef3f7;
+  --dark: #78a8d1;
+  --faint: #6c9fcc;
+  --near: #f3f6fb;
+  --behind: #c3ccdc;
+  --ground: #274a66;
+  --mist: #93a2b8;
+  --fog: #edf1f6;
+  --rain: #cfe5fa;
+}
+
+.sky {
+  fill: var(--sky);
+}
+
+.glow {
+  fill: var(--glow);
+}
+
+.ember {
+  fill: var(--ember);
+}
+
+.dull {
+  fill: var(--dull);
+}
+
+.storm {
+  fill: var(--storm);
+}
+
+.mist {
+  fill: var(--mist);
+}
+
+.star {
+  fill: var(--star);
+  fill-opacity: 0.9;
+}
+
+.moonLit {
+  fill: var(--lit);
+}
+
+.moonDark {
+  fill: var(--dark);
+}
+
+.moonFaint {
+  fill: var(--faint);
+}
+
+.halo {
+  fill: var(--lit);
+  fill-opacity: 0.12;
+}
+
+/* The Moon under the ground. */
+.hidden {
+  fill: none;
+  stroke: var(--lit);
+  stroke-width: 1.6;
+  stroke-dasharray: 2.4 3.5;
+  stroke-linecap: round;
+  stroke-opacity: 0.7;
+}
+
+.ground {
+  fill: var(--ground);
+}
+
+.cloud {
+  fill: var(--near);
+}
+
+.cloudBehind {
+  fill: var(--behind);
+}
+
+.veil {
+  fill: var(--near);
+  fill-opacity: 0.5;
+}
+
+.cloudOutline {
+  fill: var(--sky);
+  fill-opacity: 0.82;
+  stroke: var(--near);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.question {
+  fill: none;
+  stroke: var(--near);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fog {
+  fill: var(--fog);
+}
+
+.rain {
+  stroke: var(--rain);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.snow {
+  fill: #fff;
+}
+
+.lightning {
+  fill: #f2cf6b;
+}

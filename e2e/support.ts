@@ -81,16 +81,22 @@ export const clearIn =
   (_, run) =>
     run < clear ? 10 : 90;
 
+/** The hour's other figures, the same all along the forecast. */
+const LAYERS = { low: 12, mid: 34, high: 56, rainMm: 0.4, visibilityM: 24_000, code: 61 };
+type Layers = typeof LAYERS;
+
 interface Weather {
   /** Every weather URL the page asked for. */
   requests: string[];
   /** From the next request on. All 51 runs clear by default. */
   cover: (cover: Cover) => void;
+  /** From the next request on: cloud layers, rain, visibility, weather code. */
+  layers: (layers: Partial<Layers>) => void;
   /** From now on, every weather request gets this status (0: answers again). */
   status: (status: number) => void;
 }
 
-function weatherAnswer(url: URL, cover: Cover): unknown {
+function weatherAnswer(url: URL, cover: Cover, layers: Layers): unknown {
   if (url.pathname.startsWith('/data/')) {
     return { last_run_initialisation_time: FORECAST_START + 6 * 3600 };
   }
@@ -101,11 +107,12 @@ function weatherAnswer(url: URL, cover: Cover): unknown {
     return {
       hourly: {
         time,
-        cloud_cover_low: series(() => 12),
-        cloud_cover_mid: series(() => 34),
-        cloud_cover_high: series(() => 56),
-        precipitation: series(() => 0.4),
-        visibility: series(() => 24_000),
+        cloud_cover_low: series(() => layers.low),
+        cloud_cover_mid: series(() => layers.mid),
+        cloud_cover_high: series(() => layers.high),
+        precipitation: series(() => layers.rainMm),
+        visibility: series(() => layers.visibilityM),
+        weather_code: series(() => layers.code),
       },
     };
   }
@@ -197,6 +204,7 @@ export const test = base.extend<Fixtures>({
     async ({ page }, use) => {
       const requests: string[] = [];
       let cover: Cover = clearIn(RUNS);
+      let layers = LAYERS;
       let status = 0;
       await page.route(WEATHER_URLS, (route) => {
         const url = route.request().url();
@@ -205,13 +213,16 @@ export const test = base.extend<Fixtures>({
           ? route.fulfill({ status })
           : route.fulfill({
               contentType: 'application/json',
-              body: JSON.stringify(weatherAnswer(new URL(url), cover)),
+              body: JSON.stringify(weatherAnswer(new URL(url), cover, layers)),
             });
       });
       await use({
         requests,
         cover: (next) => {
           cover = next;
+        },
+        layers: (next) => {
+          layers = { ...LAYERS, ...next };
         },
         status: (next) => {
           status = next;

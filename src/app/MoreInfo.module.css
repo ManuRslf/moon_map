@@ -8,6 +8,10 @@
   padding: 0 14px 0 12px;
 }
 
+.picture > span {
+  width: 32px;
+}
+
 .button[hidden] {
   display: none;
 }

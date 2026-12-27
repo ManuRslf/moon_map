@@ -243,23 +243,27 @@ test.describe('on a phone', () => {
 
 test.describe('on a phone, the verdict at a glance', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  const arrow = (page: Page) => moreInfo(page).locator('[data-outlook]');
+  const picture = (page: Page) => moreInfo(page).locator('[data-outlook]');
 
-  test('More info carries the verdict’s arrow, or none when the verdict is off', async ({
+  test('More info carries the verdict’s picture, or none when the verdict is off', async ({
     page,
   }) => {
     await page.goto(PARIS_NOON);
-    await expect(arrow(page)).toHaveAttribute('data-outlook', 'down');
+    await expect(picture(page)).toHaveAttribute('data-outlook', 'down');
     await expect(moreInfo(page)).toHaveAccessibleName('More info The Moon is not up');
     await page.goto(`/?${PARIS}&t=2026-12-23T20:00:00Z`);
-    await expect(arrow(page)).toHaveAttribute('data-outlook', 'up');
+    await expect(picture(page)).toHaveAttribute('data-outlook', 'up');
     await expect(moreInfo(page)).toHaveAccessibleName('More info Great time to see the Moon');
+    // Small enough to leave the button as low as without it.
+    expect((await boxOf(picture(page))).width).toBeCloseTo(32, 0);
+    const { height } = await boxOf(moreInfo(page));
 
     await openSettings(page);
     await page.getByRole('switch', { name: 'Viewing verdict' }).uncheck();
     await page.keyboard.press('Escape');
     await expect(moreInfo(page)).toHaveAccessibleName('More info');
-    await expect(arrow(page)).toHaveCount(0);
+    await expect(picture(page)).toHaveCount(0);
+    expect((await boxOf(moreInfo(page))).height).toBeCloseTo(height, 0);
   });
 });
 

@@ -6,7 +6,8 @@ import {
   type ViewingQuality,
 } from '../../core/astro/viewing';
 import type { Observer } from '../../core/types';
-import { cloudsAt } from '../../core/weather/clouds';
+import { cloudsAt, layersAt } from '../../core/weather/clouds';
+import { isFoggy } from '../../core/weather/obstacles';
 import type { Clouds, PlaceForecast } from '../../core/weather/types';
 import { CLEAR_ENOUGH, type Verdict } from '../../core/weather/verdict';
 import { formatPercent } from '../shared/format';
@@ -20,11 +21,11 @@ let last: {
 } | null = null;
 
 /**
- * `nextGoodTime` under the forecast clouds (null: unknown), remembered across slider steps. The
- * search depends on the start only through its first 10-minute mark, so starts in the same 10
- * minutes share an answer (null included). A great answer is the first great time after the last
- * start, so a later start up to it gets the same answer. A good one is not: a later start
- * searches further ahead and may reach a great one.
+ * `nextGoodTime` under the forecast clouds and fog (null: unknown), remembered across slider
+ * steps. The search depends on the start only through its first 10-minute mark, so starts in the
+ * same 10 minutes share an answer (null included). A great answer is the first great time after
+ * the last start, so a later start up to it gets the same answer. A good one is not: a later
+ * start searches further ahead and may reach a great one.
  */
 export function cachedNextGoodTime(
   observer: Observer,
@@ -46,7 +47,9 @@ export function cachedNextGoodTime(
   }
   const found = nextGoodTime(observer, from, refraction, (time) => {
     const clouds = forecast && cloudsAt(forecast, time);
-    return clouds && clouds.clearChance >= CLEAR_ENOUGH;
+    if (!clouds) return null;
+    const layers = layersAt(forecast, time);
+    return clouds.clearChance >= CLEAR_ENOUGH && !(layers && isFoggy(layers));
   });
   last = { key, forecast, firstMs, found };
   return found;
@@ -84,6 +87,16 @@ export function verdictText({
     return { headline: `${day ? 'Visible' : time} if the sky is clear`, detail: unknown };
   }
   const detail = clearSky(clouds);
+  if (verdict.because === 'fog') {
+    const down = verdict.outlook === 'down';
+    // The fog lies under that sky.
+    return {
+      headline: down ? 'Probably too foggy' : 'Fog may hide the Moon',
+      detail: `${detail} above`,
+    };
+  }
+  if (verdict.because === 'thin clouds')
+    return { headline: 'Thin clouds may dim the Moon', detail };
   if (verdict.outlook === 'down') return { headline: 'Probably too cloudy', detail };
   if (verdict.because === 'clouds') return { headline: 'Clouds may hide the Moon', detail };
   if (day) return { headline: 'Visible but pale in daylight', detail };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PoorReason, ViewingQuality } from '../../core/astro/viewing';
-import type { Clouds, PlaceForecast } from '../../core/weather/types';
+import type { Clouds, Layers, PlaceForecast } from '../../core/weather/types';
 import { outlookOf } from '../../core/weather/verdict';
 import { cachedNextGoodTime, verdictText } from './verdict';
 
@@ -56,7 +56,7 @@ function clearingForecast(clearsAt: Date): PlaceForecast {
   return {
     hours,
     members: [hours.map((ms) => (ms < clearsAt.getTime() ? 100 : 0))],
-    layers: { low: none, mid: none, high: none, rainMm: none, visibilityM: none },
+    layers: { low: none, mid: none, high: none, rainMm: none, visibilityM: none, code: none },
     runAt: new Date(start),
     layersRunAt: new Date(start),
   };
@@ -76,6 +76,22 @@ describe('cachedNextGoodTime with a forecast', () => {
   });
 });
 
+describe('cachedNextGoodTime with fog', () => {
+  it('waits for the fog to lift, even under a clear sky', () => {
+    const noon = new Date('2026-12-23T11:00:00Z');
+    const lifts = Date.parse('2026-12-25T12:00:00Z');
+    const clear = clearingForecast(new Date(0));
+    const foggy: PlaceForecast = {
+      ...clear,
+      layers: { ...clear.layers, visibilityM: clear.hours.map((ms) => (ms < lifts ? 200 : 9000)) },
+    };
+    expect(cachedNextGoodTime(PARIS, noon, true, clear)?.time.getTime()).toBeLessThan(lifts);
+    const next = cachedNextGoodTime(PARIS, noon, true, foggy);
+    expect(next).toMatchObject({ quality: 'great', clouds: 'clear' });
+    expect(next?.time.getTime()).toBeGreaterThan(lifts);
+  });
+});
+
 describe('verdictText', () => {
   const clouds = (clearChance: number): Clouds => ({
     clearChance,
@@ -86,8 +102,12 @@ describe('verdictText', () => {
   const NIGHT: ViewingQuality = { quality: 'great', sky: 'night' };
   const DUSK: ViewingQuality = { quality: 'good', sky: 'twilight' };
   const DAY: ViewingQuality = { quality: 'good', sky: 'day' };
-  const text = (quality: ViewingQuality, sky: Clouds | null, unknown = 'Clouds not known yet') =>
-    verdictText({ quality, verdict: outlookOf(quality, sky), clouds: sky, unknown });
+  const text = (
+    quality: ViewingQuality,
+    sky: Clouds | null,
+    unknown = 'Clouds not known yet',
+    layers: Layers | null = null,
+  ) => verdictText({ quality, verdict: outlookOf(quality, sky, layers), clouds: sky, unknown });
 
   it('says it is a good time, and how sure the clear sky is', () => {
     expect(text(NIGHT, clouds(0.72))).toEqual({
@@ -109,6 +129,21 @@ describe('verdictText', () => {
     expect(text(DUSK, null, 'Checking the clouds')).toEqual({
       headline: 'Good time if the sky is clear',
       detail: 'Checking the clouds',
+    });
+  });
+
+  it('names fog and thin clouds', () => {
+    const high = { low: 0, mid: 0, high: 90, rainMm: 0, visibilityM: 24_000, code: 3 };
+    const fog = { ...high, visibilityM: 200, code: 45 };
+    const words = (chance: number, layers: Layers) => text(NIGHT, clouds(chance), '', layers);
+    expect(words(0.84, fog)).toEqual({
+      headline: 'Fog may hide the Moon',
+      detail: '84% chance of clear sky above',
+    });
+    expect(words(0.1, fog).headline).toBe('Probably too foggy');
+    expect(words(0.1, high)).toEqual({
+      headline: 'Thin clouds may dim the Moon',
+      detail: '10% chance of clear sky',
     });
   });
 

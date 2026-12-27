@@ -1,7 +1,7 @@
 /** One value an hour; null where the forecast has none. */
 export type Hourly = readonly (number | null)[];
 
-/** The cloud layers, rain and visibility, hour by hour. */
+/** The cloud layers, rain, visibility and kind of weather, hour by hour. */
 export interface LayerSeries {
   /** Cloud cover near the ground, half-way up and high up, percent. */
   low: Hourly;
@@ -10,6 +10,8 @@ export interface LayerSeries {
   /** Rain and snow fallen in the hour before, mm of water. */
   rainMm: Hourly;
   visibilityM: Hourly;
+  /** The kind of weather, a WMO code (`weatherOf`). */
+  code: Hourly;
 }
 
 /** The weather forecast for one place. */

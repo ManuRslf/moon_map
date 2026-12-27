@@ -15,6 +15,8 @@ const FORECAST = 'https://api.open-meteo.com';
 const ENSEMBLE = 'https://ensemble-api.open-meteo.com';
 /** The models run every 6 hours and arrive hours later. */
 export const FORECAST_TTL_MS = 3 * 3_600_000;
+/** Raise it when `PlaceForecast` changes: what a browser kept from before no longer fits. */
+const PLACE_VERSION = 2;
 
 const COMMON = { forecast_days: '16', timeformat: 'unixtime', timezone: 'GMT' };
 
@@ -36,6 +38,7 @@ const forecastSchema = z.object({
       cloud_cover_high: hourly,
       precipitation: hourly,
       visibility: hourly,
+      weather_code: hourly,
     })
     .refine(sameLength),
 });
@@ -109,7 +112,8 @@ export function createOpenMeteoWeather(
     placeForecast(latitude, longitude, signal) {
       // 2 decimals, about 1 km: far finer than the models.
       const place = { latitude: latitude.toFixed(2), longitude: longitude.toFixed(2) };
-      return cached(placeCache, `${place.latitude},${place.longitude}`, async () => {
+      const key = `${PLACE_VERSION}:${place.latitude},${place.longitude}`;
+      return cached(placeCache, key, async () => {
         const [runs, forecast, runAt, layersRunAt] = await Promise.all([
           ask(
             fetchFn,
@@ -126,7 +130,8 @@ export function createOpenMeteoWeather(
             fetchFn,
             endpoint(FORECAST, '/v1/forecast', {
               ...place,
-              hourly: 'cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,visibility',
+              hourly:
+                'cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,visibility,weather_code',
               models: 'ecmwf_ifs',
               ...COMMON,
             }),
@@ -152,6 +157,7 @@ export function createOpenMeteoWeather(
             high: aligned(layers.cloud_cover_high),
             rainMm: aligned(layers.precipitation),
             visibilityM: aligned(layers.visibility),
+            code: aligned(layers.weather_code),
           },
           runAt,
           layersRunAt,

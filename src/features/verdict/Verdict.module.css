@@ -1,21 +1,12 @@
-/* The arrow, the words, and the info icon at the end. Whoever places it gives it a surface. */
+/* The picture, the words, and the info icon at the end. Whoever places it gives it a surface. */
 .verdict {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-/* A disc in the outlook's colour, faint, under its arrow. */
-.arrow > span {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: color-mix(in srgb, currentcolor 18%, transparent);
-}
-
-.arrow svg {
-  width: 26px;
-  height: 26px;
+.picture > span {
+  width: 56px;
 }
 
 .text {
@@ -70,9 +61,8 @@
     gap: 10px;
   }
 
-  .arrow > span {
-    width: 40px;
-    height: 40px;
+  .picture > span {
+    width: 52px;
   }
 
   .headline {

@@ -7,7 +7,7 @@ import { skyOf, sunAltitude, type Sky } from './sun';
 const MIN_ALTITUDE_DEG = 5;
 const MIN_FRACTION = 0.1;
 /** A great view: clear of the horizon haze and at least half lit, outside daylight. */
-const GREAT_ALTITUDE_DEG = 15;
+export const GREAT_ALTITUDE_DEG = 15;
 const GREAT_FRACTION = 0.5;
 
 export interface Conditions {

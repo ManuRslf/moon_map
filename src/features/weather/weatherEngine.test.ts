@@ -8,7 +8,7 @@ const none: PlaceForecast['members'][number] = [];
 const forecast = (runAt: number): PlaceForecast => ({
   hours: [],
   members: [],
-  layers: { low: none, mid: none, high: none, rainMm: none, visibilityM: none },
+  layers: { low: none, mid: none, high: none, rainMm: none, visibilityM: none, code: none },
   runAt: new Date(runAt),
   layersRunAt: new Date(runAt),
 });

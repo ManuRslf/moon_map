@@ -33,18 +33,19 @@ export function cloudsAt(forecast: PlaceForecast, time: Date): Clouds | null {
   };
 }
 
-/** Cloud layers, rain and visibility at the hour nearest to `time`; null without a forecast. */
+/** The layers, rain, visibility and weather at the hour nearest to `time`; null: no forecast. */
 export function layersAt(forecast: PlaceForecast, time: Date): Layers | null {
   const index = hourIndex(forecast.hours, time);
   if (index === null) return null;
   const at = (series: Hourly) => series[index] ?? null;
-  const { low, mid, high, rainMm, visibilityM } = forecast.layers;
+  const { low, mid, high, rainMm, visibilityM, code } = forecast.layers;
   const layers: Layers = {
     low: at(low),
     mid: at(mid),
     high: at(high),
     rainMm: at(rainMm),
     visibilityM: at(visibilityM),
+    code: at(code),
   };
   return Object.values(layers).every((value) => value === null) ? null : layers;
 }

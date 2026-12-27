@@ -253,12 +253,12 @@ Screenshots (1440, 1280 and 390 px): [docs/screenshots/M4/](screenshots/M4/). Fo
 date in the next two weeks.
 
 1. Open the app, choose a place and a time when the Moon is up. **The verdict** now counts the
-   clouds and carries an arrow:
-   - **green, up**: the Moon is well placed and at least 60% of the forecast runs have a clear sky
+   clouds and carries a small picture (see the demo of the pictures below). Its ring is:
+   - **green**: the Moon is well placed and at least 60% of the forecast runs have a clear sky
      (less than 30% cloud);
-   - **amber, sideways**: not sure. Between 30% and 60% of the runs are clear, the Moon is up in
+   - **amber**: not sure. Between 30% and 60% of the runs are clear, the Moon is up in
      daylight, or the clouds aren't known;
-   - **red, down**: the Moon is badly placed, or fewer than 30% of the runs are clear.
+   - **red**: the Moon is badly placed, or fewer than 30% of the runs are clear.
 
    **Next good time** follows the same rules; tap it to go there. Beyond the forecast it
    says "Clouds not known yet".
@@ -329,8 +329,7 @@ Screenshots (desktop, phone upright and sideways): [docs/screenshots/everyday/](
    it is another day ("Moonset Fri 09:32"). The summit arrow no longer points at a summit the Moon has
    already passed today. The whole day is still in **Show more** and on the timeline.
 4. **Words first.** The card says "In the east" and "Halfway up". The numbers are in **Show more**.
-5. **The answer on a phone.** **More info** carries the green, amber or red arrow, so you know before
-   you open it.
+5. **The answer on a phone.** **More info** carries the verdict's picture, so you know before you open it.
 6. **Share.** On a phone it opens the phone's own share sheet; on a computer it copies the link.
 7. **The time slider** is the first thing in the time panel, in view without scrolling, on small
    phones and sideways too. **Now** sits between the arrows.
@@ -365,3 +364,19 @@ Measured on a simulated phone, before and after. Real phones will differ.
 | Moon on the map, fast 4G                            | 2.6–2.7 s | 1.5–2.0 s |
 | Time slider, processor slowed 7 times (cheap phone) | 25–43 fps | 51–54 fps |
 | Time slider, processor slowed 4 times               | 52–58 fps | 60 fps    |
+
+## Demo (a picture for the verdict)
+
+Screenshots (computer, phone, and every picture): [docs/screenshots/pictures/](screenshots/pictures/).
+
+1. **One look.** The verdict, and **More info** on a phone, carry a small picture of what you would see.
+   Its ring is green, amber or red, as the arrow was.
+2. **Move through the day.** The sky in the picture is dark at night, pink at dusk and dawn, blue by day.
+   The Moon in it is lit as it is at that moment, and mirrored south of the equator.
+3. **The Moon itself.** Pick a time before moonrise: it is under the ground. Just after, it is behind a
+   mountain (under 5° up), then near the horizon (under 15°). Around a new Moon it is a hair-thin crescent.
+4. **The weather.** Move through the next two weeks: some clouds, a covered sky, rain, snow or a storm.
+   Past the forecast, a cloud with a question mark.
+5. **Fog and thin clouds** have their own words now: "Fog may hide the Moon" or "Probably too foggy"
+   when one sees less than 1 km, and "Thin clouds may dim the Moon" when the only clouds are high up.
+   The next good time is never in fog.

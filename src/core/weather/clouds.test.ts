@@ -19,6 +19,7 @@ function forecast(perHour: readonly (readonly (number | null)[])[]): PlaceForeca
       high: series(30),
       rainMm: series(0),
       visibilityM: series(1000),
+      code: series(0),
     },
     runAt: new Date(START),
     layersRunAt: new Date(START),
@@ -69,6 +70,7 @@ describe('layersAt', () => {
       high: 31,
       rainMm: 1,
       visibilityM: 1001,
+      code: 1,
     });
   });
 
@@ -76,7 +78,7 @@ describe('layersAt', () => {
     const f = forecast([[0], [0]]);
     expect(layersAt(f, at(3))).toBeNull();
     const none = [null, null];
-    const empty = { low: none, mid: none, high: none, rainMm: none, visibilityM: none };
+    const empty = { low: none, mid: none, high: none, rainMm: none, visibilityM: none, code: none };
     expect(layersAt({ ...f, layers: empty }, at(0))).toBeNull();
     expect(layersAt({ ...f, layers: { ...empty, rainMm: [2, 2] } }, at(0))).toMatchObject({
       low: null,
