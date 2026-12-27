@@ -119,13 +119,15 @@ test('the offer to undo goes away by itself; the place stays moved', async ({ pa
   await expect(placeName(page)).toHaveText(/^48\./);
 });
 
-test('Undo keeps clear of the date and time', async ({ page }) => {
+test('Undo keeps clear of the place, the date and the time', async ({ page }) => {
   await page.goto(EVENING);
   await expect(marker(page)).toBeVisible();
   const days = await boxOf(tape(page, 'Date'));
-  await page.mouse.click(days.x + days.width / 2, days.y - 14);
+  // Low on the map, and beside the place's button, which gets wider: it shows coordinates then.
+  await page.mouse.click(days.x + 30, days.y - 14);
   const { button } = await undoAndMarker(page);
   expect(button.y + button.height).toBeLessThanOrEqual(days.y);
+  expect(gapBetween(button, await boxOf(placePill(page)))).toBeGreaterThan(0);
 });
 
 test.describe('on a phone', () => {

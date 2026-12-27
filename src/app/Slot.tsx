@@ -10,7 +10,7 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
   /** The edge its button is at: on a phone, a swipe that way closes it. */
   edge: SwipeEdge;
   /** The side of the map it covers; without one the map stays as it is behind it. */
-  cover?: CoverSide;
+  cover?: CoverSide | undefined;
   shown: boolean;
   /** Hides it: a finger on a phone pushed it away. */
   onSwipeAway: () => void;

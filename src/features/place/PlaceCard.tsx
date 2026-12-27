@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { otherPlaces } from '../../app/recentPlaces';
+import { useHasTouch, useIsCompact } from '../../app/screen';
 import { useAppStore } from '../../app/store';
 import type { Place as StoredPlace } from '../../app/urlState';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
@@ -74,12 +75,17 @@ export function PlaceCard({ geocoder, elevation, onClose }: Props) {
   const [state, setState] = useState<SearchState>({ kind: 'idle' });
   const [locating, setLocating] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const touch = useHasTouch();
+  const compact = useIsCompact();
   // Closed meanwhile: nobody waits for the answer any more.
   useEffect(() => () => pending.current?.abort(), []);
 
   async function search(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (query.trim() === '') return;
+    // On a tablet the places found are above the field: its keyboard would leave them little room.
+    if (touch && !compact) field.current?.blur();
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -146,6 +152,7 @@ export function PlaceCard({ geocoder, elevation, onClose }: Props) {
     <div className={styles.card}>
       <form role="search" className={styles.search} onSubmit={(e) => void search(e)}>
         <input
+          ref={field}
           id="place-query"
           name="place"
           type="search"

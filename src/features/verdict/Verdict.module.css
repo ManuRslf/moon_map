@@ -5,7 +5,7 @@
   gap: 12px;
 }
 
-.picture > span {
+.picture [data-scene] {
   width: 56px;
 }
 
@@ -71,7 +71,7 @@
     gap: 10px;
   }
 
-  .picture > span {
+  .picture [data-scene] {
     width: 52px;
   }
 

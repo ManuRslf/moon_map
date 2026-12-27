@@ -4,7 +4,9 @@
   align-items: center;
   gap: 9px;
   min-height: 46px;
-  padding: 6px 12px;
+  margin-inline: 4px;
+  padding: 6px 8px;
+  border-radius: 12px;
   list-style: none;
   cursor: pointer;
   transition: background-color 120ms ease-out;

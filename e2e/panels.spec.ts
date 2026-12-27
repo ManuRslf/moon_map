@@ -106,29 +106,38 @@ test('from the skip link, Tab reaches the place, then the date and time, before 
   await expect(tape(page, 'Date')).toBeFocused();
 });
 
-test('the place card opening over the map leaves it still', async ({ page }) => {
-  await page.goto(PARIS_NOON);
-  await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
-  // A place chosen is flown to next: the map has no reason to move before. Every frame for
-  // 800 ms, the observer's distance from where it started (e2e has no DOM types: a string).
-  const drift = page.evaluate<number>(`(async () => {
-    const marker = document.querySelector('#map-region [role="img"][aria-label="Observer"]');
-    const at = () => marker.getBoundingClientRect();
-    const start = at();
-    let drift = 0;
-    const end = performance.now() + 800;
-    while (performance.now() < end) {
-      await new Promise(requestAnimationFrame);
-      const now = at();
-      drift = Math.max(drift, Math.hypot(now.x - start.x, now.y - start.y));
-    }
-    return drift;
-  })()`);
-  await openPlace(page);
-  expect(await drift).toBeLessThan(3);
-});
+// A place chosen is flown to next, and beside More info a wide map has room: no reason to move.
+for (const [name, open] of [
+  ['the place card', openPlace],
+  ['More info', openInfo],
+] as const) {
+  test(`${name} opening and closing over a wide map leaves it still`, async ({ page }) => {
+    await page.goto(PARIS_NOON);
+    await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
+    // In every frame, the observer's distance from where it started (e2e has no DOM types: a string).
+    await page.evaluate(`(() => {
+      const marker = document.querySelector('#map-region [role="img"][aria-label="Observer"]');
+      const start = marker.getBoundingClientRect();
+      window.drift = 0;
+      const look = () => {
+        const now = marker.getBoundingClientRect();
+        window.drift = Math.max(window.drift, Math.hypot(now.x - start.x, now.y - start.y));
+        requestAnimationFrame(look);
+      };
+      look();
+    })()`);
+    await open(page);
+    await page.waitForTimeout(600);
+    await closeCard(page);
+    await page.waitForTimeout(600);
+    expect(await page.evaluate<number>('window.drift')).toBeLessThan(1);
+  });
+}
 
-test('More info makes the map step aside, and closing it brings it back', async ({ page }) => {
+test('on a phone on its side More info makes the map step aside, and closing it brings it back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.goto(PARIS_NOON);
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
   const alone = await centreOf(observer(page));
@@ -307,5 +316,16 @@ test.describe('on an iPad', () => {
     await expect(
       placeCard(page).getByRole('searchbox', { name: 'Find a place' }),
     ).not.toBeFocused();
+  });
+
+  test('a search puts the keyboard away: the places found are above the field', async ({
+    page,
+  }) => {
+    await page.goto(PARIS_NOON);
+    const field = (await openPlace(page)).getByRole('searchbox', { name: 'Find a place' });
+    await field.fill('Paris');
+    await field.press('Enter');
+    await expect(placeCard(page).getByRole('list', { name: 'Matching places' })).toBeVisible();
+    await expect(field).not.toBeFocused();
   });
 });

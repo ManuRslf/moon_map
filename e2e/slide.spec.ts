@@ -48,7 +48,13 @@ async function nextGrowth(
     const card = document.getElementById('${card}');
     const slot = card.closest('[class*="slot"]');
     const glass = slot === card ? card.firstElementChild : card;
+    // The place's card has no edge: the glow behind it grows, by its sides.
+    const glow = slot.querySelector('[class*="shade"]');
     const seen = () => {
+      if (glow) {
+        const { top, right, bottom, left } = glow.getBoundingClientRect();
+        return { top, right, bottom, left };
+      }
       const box = slot.getBoundingClientRect();
       // inset(top right bottom left round …); a side can stand for the ones after it, and be a
       // length, a share of the box, or calc() of both.
@@ -63,7 +69,9 @@ async function nextGrowth(
     };
     new MutationObserver((_, observer) => {
       observer.disconnect();
-      const moves = glass.getAnimations().filter((move) => move.transitionProperty === 'clip-path');
+      const moves = glow
+        ? glow.getAnimations()
+        : glass.getAnimations().filter((move) => move.transitionProperty === 'clip-path');
       const steps = [];
       // The rest waits, too: what hides the card at the end must not come first.
       const all = slot.getAnimations({ subtree: true });
@@ -91,22 +99,24 @@ const heights = (steps: readonly Seen[]) =>
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  for (const [card, button, open, id] of [
-    ['More info', moreInfo, openInfo, 'moon-card'],
-    ['the place', placePill, openPlace, 'place-card'],
+  // The last: how far the glow behind the words stays inside the button.
+  for (const [card, button, open, id, inset] of [
+    ['More info', moreInfo, openInfo, 'moon-card', 0],
+    ['the place', placePill, openPlace, 'place-card', 10],
   ] as const) {
     test(`${card} grows out of its button, and shrinks back into it`, async ({ page }) => {
       await page.goto(PARIS_EVENING);
       const { x, y, width, height } = await boxOf(button(page));
+      const soft = 2 * inset;
       const up = await nextGrowth(page, id);
       const opened = await open(page);
       const growing = await up();
       // First just the button, where it is.
       const [first] = growing;
-      expect(Math.abs((first?.left ?? 0) - x)).toBeLessThanOrEqual(1);
-      expect(Math.abs((first?.top ?? 0) - y)).toBeLessThanOrEqual(1);
-      expect(Math.abs((widths(growing)[0] ?? 0) - width)).toBeLessThanOrEqual(1);
-      expect(Math.abs((heights(growing)[0] ?? 0) - height)).toBeLessThanOrEqual(1);
+      expect(Math.abs((first?.left ?? 0) - x - inset)).toBeLessThanOrEqual(1);
+      expect(Math.abs((first?.top ?? 0) - y - inset)).toBeLessThanOrEqual(1);
+      expect(Math.abs((widths(growing)[0] ?? 0) - width + soft)).toBeLessThanOrEqual(1);
+      expect(Math.abs((heights(growing)[0] ?? 0) - height + soft)).toBeLessThanOrEqual(1);
       // Then ever larger, to the whole card.
       expect(widths(growing)).toEqual(widths(growing).toSorted((a, b) => a - b));
       expect(heights(growing)).toEqual(heights(growing).toSorted((a, b) => a - b));

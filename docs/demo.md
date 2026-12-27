@@ -391,8 +391,8 @@ Screenshots (computer, phone, and every picture): [docs/screenshots/pictures/](s
 
 Screenshots (phone, sideways, computer): [docs/screenshots/tapes/](screenshots/tapes/).
 
-1. **The map alone.** Open the site: the map, the place at the top left, and the date and the time at the
-   bottom. Nothing else, on a computer too.
+1. **The map alone.** Open the site: the map, the date and the time at the bottom, and the place right above
+   them (at the top left on a phone). Nothing else, on a computer too.
 2. **Pull the days** under the mark: whole days, at the same local time, with the Moon of each evening.
    A flick runs on. **Pull the hours** in steps of five minutes. The line under them is solid while the Moon
    is up and dotted while it is down; a blue dot is moonrise, a pink one moonset.
@@ -401,11 +401,12 @@ Screenshots (phone, sideways, computer): [docs/screenshots/tapes/](screenshots/t
 4. **Now** appears two minutes away from the present, and takes you back.
 5. **Clock changes.** In Paris, pick 29 March 2026 and 02:30: "The clocks skip 02:30 that day". On
    25 October it comes twice.
-6. **Press the place.** The button grows into its card. Search, take **Where I am**, one of the last places
+6. **Press the place.** Its card spreads out of the name, without an edge. Search, take **Where I am**, one of the last places
    you chose, or type **Coordinates**. The map flies there while a small Moon turns in the button: three
    seconds at most, to the other side of the world too (it was nine).
 7. **More info** grows out of its button the same way, with the verdict, the graph with the clouds, and
-   the time slider. **Show more** has all the numbers.
+   the time slider. **Show more** has all the numbers. Beside it a wide map stays exactly where it is. As the
+   time slides, the words fade into the next ones and the card never jumps.
 8. **The blur.** Behind an open card the map is a little blurred. Hold the time slider, or pull the graph:
    it turns sharp until you let go. A tap beside the card closes it and never moves your place.
 9. **Loading.** On a slow connection, a Moon in pixels goes from dark to full and back, then flies to its

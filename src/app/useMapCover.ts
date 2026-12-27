@@ -23,12 +23,22 @@ function boxIn(element: HTMLElement, frame: HTMLElement) {
   return { top, left, bottom: top + element.offsetHeight };
 }
 
+interface Options {
+  /** It only floats over the map: the credits need not move. */
+  floating?: boolean;
+  /** Hidden, it keeps its room: the map stays as it is. */
+  keepsRoom?: boolean;
+}
+
 /**
  * Reports to the store how far the element reaches into the map from `side`, while it is shown
  * (resizes included), and withdraws it once hidden or unmounted. The map pads its camera by it.
- * The element is marked `data-map-cover="<side>"`. `floating`: the map's credits need not move.
+ * The element is marked `data-map-cover="<side>"`.
  */
-export function useMapCover(side: CoverSide, floating = false): RefCallback<HTMLElement> {
+export function useMapCover(
+  side: CoverSide,
+  { floating = false, keepsRoom = false }: Options = {},
+): RefCallback<HTMLElement> {
   const id = useId();
   return useCallback(
     (element: HTMLElement | null) => {
@@ -36,6 +46,7 @@ export function useMapCover(side: CoverSide, floating = false): RefCallback<HTML
       element.dataset.mapCover = side;
       const { setMapCover } = useAppStore.getState();
       const measure = () => {
+        if (keepsRoom && element.hidden) return;
         const frame = document.getElementById(MAP_REGION_ID);
         // Closed (it may still be on its way out), or not rendered: no boxes. (Not
         // checkVisibility(): Safari before 17.4 lacks it.)
@@ -59,6 +70,6 @@ export function useMapCover(side: CoverSide, floating = false): RefCallback<HTML
         setMapCover(id, null);
       };
     },
-    [id, side, floating],
+    [id, side, floating, keepsRoom],
   );
 }

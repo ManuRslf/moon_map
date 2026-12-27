@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { GlassPanel } from '../features/shared/GlassPanel';
 import { CARD_IDS, closeCard } from './cards';
 import overlay from './overlay.module.css';
 import { Resting } from './Resting';
@@ -28,9 +27,10 @@ export function PlaceSlot({
       aria-label="Place"
       className={className}
     >
-      <GlassPanel variant="overlay" className={overlay.growsFromPlace}>
+      <div className={overlay.edgeless}>
+        <span className={overlay.shade} />
         <Resting shown={shown}>{children}</Resting>
-      </GlassPanel>
+      </div>
     </Slot>
   );
 }

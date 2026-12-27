@@ -6,11 +6,10 @@
   pointer-events: none;
 }
 
-/* On a phone and a tablet: above the credits and "More info". */
 .tapes {
   position: absolute;
   right: 0;
-  bottom: calc(max(var(--space-1), var(--safe-bottom)) + var(--target) + 12px);
+  bottom: var(--tapes-bottom);
   left: 0;
   width: min(100%, 32.5rem);
   margin-inline: auto;
@@ -48,13 +47,6 @@
     .bar:not([hidden]) .tapes {
       translate: 0 40px;
     }
-  }
-}
-
-/* A wide screen: between the credits and "More info". */
-@media (min-width: 1100px) and (min-height: 500px) {
-  .tapes {
-    bottom: var(--space-2);
   }
 }
 

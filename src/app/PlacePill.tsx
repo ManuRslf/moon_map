@@ -5,6 +5,7 @@ import { LoadingMoon } from '../features/shared/LoadingMoon';
 import { CARD_IDS, closeCard, openCard } from './cards';
 import pill from './Pill.module.css';
 import styles from './PlacePill.module.css';
+import { useIsCompact } from './screen';
 import { useAppStore } from './store';
 import { useButtonSize } from './useButtonSize';
 import { useMapCover } from './useMapCover';
@@ -22,21 +23,32 @@ function PlaceText() {
   );
 }
 
-/** The pin; a small Moon going through its phases while a place is looked for or flown to. */
+/**
+ * The pin, which stays as the start of the card's search field; a small Moon going through its phases
+ * while a place is looked for or flown to.
+ */
 function Pin() {
   const busy = useAppStore((s) => s.findingPlace || s.mapFlying);
-  return <span className={pill.icon}>{busy ? <LoadingMoon /> : <IconPlace />}</span>;
+  return (
+    <span className={styles.pin}>
+      <span className={pill.icon}>{busy ? <LoadingMoon /> : <IconPlace />}</span>
+    </span>
+  );
 }
 
 /**
- * The place, at the top of the map; pressing it grows it into the card that changes it (PlaceSlot).
+ * The place: at the top of the map on a phone, right above the date and the time on a wider screen,
+ * where it makes way for More info with them. Pressing it opens the card that changes it, out of its
+ * own glow (PlaceSlot).
  * Opened from the keyboard or a mouse, the search field takes focus; opened by a tap it does not:
  * on a touch screen a focused field pops up the keyboard over the map.
  */
 export function PlacePill({ className }: { className?: string | undefined }) {
   const open = useAppStore((s) => s.openCard === 'place');
+  const away = useAppStore((s) => s.openCard === 'info');
+  const compact = useIsCompact();
   const pointerType = useRef('');
-  const cover = useMapCover('top');
+  const cover = useMapCover(compact ? 'top' : 'bottom', { floating: !compact });
   const size = useButtonSize('place');
   const ref = useCallback(
     (element: HTMLButtonElement | null) => {
@@ -48,7 +60,7 @@ export function PlacePill({ className }: { className?: string | undefined }) {
     [cover, size],
   );
   return (
-    <header className={`${styles.bar} ${className ?? ''}`} data-open={open}>
+    <header className={`${styles.bar} ${className ?? ''}`} data-open={open} data-away={away}>
       <button
         ref={ref}
         id={PILL_ID}
@@ -74,7 +86,7 @@ export function PlacePill({ className }: { className?: string | undefined }) {
               ?.focus({ preventScroll: true });
         }}
       >
-        <span className={styles.glass} />
+        <span className={styles.shade} />
         <Pin />
         <span className="visually-hidden">Place: </span>
         <span className={styles.text}>

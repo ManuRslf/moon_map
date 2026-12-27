@@ -26,16 +26,29 @@
 }
 
 .bar[data-open='true'] .text,
-.bar[data-open='true'] .glass {
+.bar[data-open='true'] .shade {
   opacity: 0;
 }
 
-.glass {
-  composes: glass from './Pill.module.css';
+/* No box: a soft dark glow behind the pin and the name. */
+.shade {
+  position: absolute;
+  z-index: -1;
+  inset: var(--button-inset);
+  border-radius: inherit;
+  background: var(--glow);
+  box-shadow: 0 0 14px 10px var(--glow);
+}
+
+.pill:hover .text {
+  color: var(--earthshine-strong);
 }
 
 .text {
   composes: text from './Pill.module.css';
+  text-shadow:
+    0 0 4px #000,
+    0 0 10px #000;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -55,8 +68,47 @@
     transition: opacity 180ms ease-out 140ms;
   }
 
-  .bar[data-open='false'] .glass {
+  .bar[data-open='false'] .shade {
     transition: opacity 0s var(--grow-ms);
+  }
+}
+
+/* A tablet or a computer: the card is wider than the button on both sides, the pin moves to its start. */
+@media (min-width: 768px) and (min-height: 500px) {
+  /* As large as the date under it. */
+  .pill {
+    font-size: var(--text-lg);
+  }
+
+  .bar[data-open='true'] .pin {
+    translate: calc((var(--place-width, 8rem) - var(--place-card)) / 2);
+  }
+
+  /* With the date and the time (TimeBar). */
+  .bar[data-away='true'] {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 40px;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 500px) and (prefers-reduced-motion: no-preference) {
+  .pin {
+    transition: translate var(--grow);
+  }
+
+  .bar {
+    transition:
+      z-index 0s var(--grow-ms),
+      opacity 200ms ease-out,
+      translate var(--grow);
+  }
+
+  .bar[data-away='true'] {
+    transition:
+      opacity 200ms ease-out,
+      translate var(--grow),
+      visibility 0s 200ms;
   }
 }
 

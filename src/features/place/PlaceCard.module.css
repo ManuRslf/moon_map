@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: inherit;
 }
 
 /* The first line is where the button was: its pin is at the left, over the card (PlacePill). */
@@ -16,7 +15,7 @@
   padding: 0 var(--space-half) 0 36px;
 }
 
-/* No box of its own: the card is its box. */
+/* No box of its own. */
 .search .input {
   flex: 1;
   width: 0;
@@ -47,7 +46,12 @@
 .list {
   composes: scroll from '../../app/overlay.module.css';
   min-height: 0;
-  padding-bottom: var(--space-1);
+  padding-block: var(--space-1);
+  -webkit-mask: var(--ends);
+  mask: var(--ends);
+
+  /* The card has no edge to cut the rows: they fade out at both ends. */
+  --ends: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
 }
 
 .list ul {
@@ -61,10 +65,12 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 100%;
+  width: calc(100% - 8px);
   min-height: 46px;
-  padding: 6px var(--space-2) 6px 12px;
+  margin-inline: 4px;
+  padding: 6px 12px 6px 8px;
   border: 0;
+  border-radius: 12px;
   background: none;
   text-align: left;
   cursor: pointer;
@@ -72,7 +78,7 @@
 }
 
 .result {
-  padding-left: 40px;
+  padding-left: 36px;
 }
 
 .row:hover,
@@ -105,4 +111,19 @@
   padding: var(--space-half) var(--space-2) var(--space-1) 40px;
   color: var(--regolith);
   font-size: var(--text-xs);
+}
+
+/* A tablet or a computer: it grows up from its button, so the search is its last line and stays put. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .card {
+    flex-direction: column-reverse;
+  }
+
+  .search {
+    margin: var(--space-half) 0 0;
+  }
+
+  .problem {
+    padding: var(--space-1) var(--space-2) 0;
+  }
 }

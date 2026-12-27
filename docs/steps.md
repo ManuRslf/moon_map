@@ -151,6 +151,11 @@ While something loads, a small Moon in pixels goes through its phases, and when 
 its place on it. The last places you chose are at hand in the place card, kept only in your browser.
 [Screenshots](screenshots/tapes/)
 
+Then it was tried on a phone, a tablet and a laptop. On the two wide screens the place was too far from the
+date and the time, so it now stands right above them, and its card spreads up from there. The place and its
+card lost their box on every screen: only a soft dark glow stays behind the words. More info no longer moves
+a wide map, and as the time slides its words fade into the next ones while the card changes height gently.
+
 ## Next
 
 Photo planning: when will the Moon stand behind a landmark, or clear the ridge?

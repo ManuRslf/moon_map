@@ -11,7 +11,9 @@ import {
   placeCard,
   placeName,
   placePill,
+  settled,
   showMore,
+  tape,
   test,
 } from './support';
 
@@ -94,7 +96,8 @@ test('the last places chosen by name are at hand, but for the one shown', async 
   await expect(atHand.getByRole('button', { name: /^Paris/ })).toHaveText([/United States$/]);
 });
 
-test('the card opens over its button: the pin stays where it is', async ({ page }) => {
+test('on a phone the card opens over its button: the pin stays where it is', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/?${PARIS}`);
   const pin = placePill(page).locator('svg').first();
   const before = await boxOf(pin);
@@ -109,6 +112,77 @@ test('the card opens over its button: the pin stays where it is', async ({ page 
     2,
   );
 });
+
+for (const [name, width, height] of [
+  ['a laptop', 1440, 900],
+  ['an iPad', 820, 1180],
+  ['an iPad on its side', 1180, 820],
+] as const) {
+  test(`on ${name} the place is right above the date, and its card grows up from there`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/?${PARIS}`);
+    const pill = await settled(placePill(page));
+    const date = await settled(tape(page, 'Date'));
+    const time = await settled(tape(page, 'Time'));
+    // One group, in the middle.
+    const gap = date.y - (pill.y + pill.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(12);
+    const middle = ({ x, width: w }: { x: number; width: number }) => x + w / 2;
+    expect(Math.abs(middle(pill) - middle(date))).toBeLessThanOrEqual(1);
+    expect(Math.abs(middle(pill) - middle(time))).toBeLessThanOrEqual(1);
+
+    const card = await openPlace(page);
+    const open = await boxOf(card);
+    expect(open.y + open.height).toBeCloseTo(pill.y + pill.height, 0);
+    expect(Math.abs(middle(open) - middle(pill))).toBeLessThanOrEqual(1);
+    // The search is where the name was, with the pin at its start.
+    const field = await boxOf(card.getByRole('searchbox', { name: 'Find a place' }));
+    expect(Math.abs(field.y + field.height / 2 - (pill.y + pill.height / 2))).toBeLessThanOrEqual(
+      2,
+    );
+    const pin = await settled(placePill(page).locator('svg').first());
+    expect(pin.x).toBeGreaterThan(open.x);
+    expect(pin.x + pin.width).toBeLessThanOrEqual(field.x);
+  });
+}
+
+for (const [name, width, height] of [
+  ['a low window', 1024, 600],
+  ['a phone on its side', 844, 390],
+] as const) {
+  test(`in ${name} a long list scrolls inside the card, and the search stays`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route(`${GEOCODING_URL}**`, (route) =>
+      route.fulfill({
+        json: {
+          results: Array.from({ length: 10 }, (_, i) => ({
+            id: i + 1,
+            name: `Paris ${String(i + 1)}`,
+            latitude: 10 + i,
+            longitude: 10 + i,
+            country: 'Somewhere',
+          })),
+        },
+      }),
+    );
+    await page.goto(`/?${PARIS}`);
+    const card = await openPlace(page);
+    const field = card.getByRole('searchbox', { name: 'Find a place' });
+    await field.fill('Paris');
+    await field.press('Enter');
+    const last = card.getByRole('button', { name: /^Paris 10/ });
+    await expect(last).toBeVisible();
+    const box = await boxOf(card.locator('> *'));
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });
+}
 
 test('shows a clear message when place search fails', async ({ page, allowConsoleError }) => {
   // A failed fetch logs a network error in the console by design; not an app error.

@@ -19,20 +19,13 @@
 }
 
 /*
- * A card grows out of its button and shrinks back into it: its glass is clipped to the button's size
- * (measured, useButtonSize) and opens up, and what is on it fades in. The clip is on the glass itself:
- * on a parent it would switch its blur off. In as long as the map takes to make way (camera.ts).
- * Older browsers show and hide it at once.
+ * More info's card grows out of its button and shrinks back into it: its glass is clipped to the
+ * button's size (measured, useButtonSize) and opens up, and what is on it fades in. The clip is on the
+ * glass itself: on a parent it would switch its blur off. In as long as the map takes to make way
+ * (camera.ts). Older browsers show and hide it at once.
  */
 .grows {
   clip-path: inset(-48px round var(--radius-surface));
-}
-
-.growsFromPlace {
-  composes: grows;
-  --as-button: inset(
-    0 calc(100% - var(--place-width, 8rem)) calc(100% - var(--place-height, 44px)) 0 round 22px
-  );
 }
 
 .growsFromInfo {
@@ -76,6 +69,85 @@
 
     .slot:not([hidden]) .grows > * {
       opacity: 0;
+    }
+  }
+}
+
+/*
+ * The place's card has no edge: a soft dark glow behind its words, that spreads from behind the button's
+ * (PlacePill) and draws back there. Its sides move, not a scale or a clip: the glow stays as soft.
+ */
+.edgeless {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 0; /* as tall as its place allows, no more: what is in it scrolls */
+}
+
+.shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 28px;
+  background: var(--glow);
+  box-shadow: 0 0 34px 24px var(--glow);
+  pointer-events: none;
+}
+
+.slot[hidden] .shade {
+  inset: var(--button-inset) calc(100% - var(--place-width, 8rem) + var(--button-inset))
+    calc(100% - var(--place-height, 44px) + var(--button-inset)) var(--button-inset);
+  box-shadow: 0 0 14px 10px var(--glow);
+}
+
+.slot[hidden] .edgeless > :not(.shade) {
+  opacity: 0;
+}
+
+/* A tablet or a computer: from the middle of its bottom edge. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .slot[hidden] .shade {
+    --beside: calc(50% - var(--place-width, 8rem) / 2 + var(--button-inset));
+    inset: calc(100% - var(--place-height, 44px) + var(--button-inset)) var(--beside)
+      var(--button-inset) var(--beside);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shade {
+    transition:
+      inset var(--grow),
+      box-shadow var(--grow);
+  }
+
+  .edgeless > :not(.shade) {
+    transition: opacity 240ms ease-out 80ms;
+  }
+
+  .slot[hidden] .edgeless > :not(.shade) {
+    transition: opacity 120ms ease-out;
+  }
+
+  @starting-style {
+    .slot:not([hidden]) .shade {
+      inset: var(--button-inset) calc(100% - var(--place-width, 8rem) + var(--button-inset))
+        calc(100% - var(--place-height, 44px) + var(--button-inset)) var(--button-inset);
+      box-shadow: 0 0 14px 10px var(--glow);
+    }
+
+    .slot:not([hidden]) .edgeless > :not(.shade) {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) and (min-height: 500px) {
+  @starting-style {
+    .slot:not([hidden]) .shade {
+      --beside: calc(50% - var(--place-width, 8rem) / 2 + var(--button-inset));
+      inset: calc(100% - var(--place-height, 44px) + var(--button-inset)) var(--beside)
+        var(--button-inset) var(--beside);
     }
   }
 }

@@ -6,8 +6,10 @@ import controls from '../shared/controls.module.css';
 import { formatPillTime } from '../shared/format';
 import { IconChevronRight, IconInfo } from '../shared/icons';
 import { useMoonSky } from '../shared/moonSky';
+import { SoftHeight, SoftSwap } from '../shared/Soft';
 import { Term } from '../shared/Tip';
 import { useWeatherNow } from '../shared/useWeatherNow';
+import { wording } from '../shared/wording';
 import { unknownClouds, useVerdict } from './useVerdict';
 import { cachedNextGoodTime, clearSky } from './verdict';
 import styles from './Verdict.module.css';
@@ -49,7 +51,7 @@ function NextGoodTime({ explained }: { explained: boolean }) {
   const clouds = forecast && cloudsAt(forecast, next.time);
   const sky = clouds ? clearSky(clouds) : unknownClouds(weather, next.time);
   return (
-    <>
+    <SoftSwap id={`${when} ${wording(sky)}`}>
       <p className={`${styles.detail} ${styles.later}`}>
         <span aria-hidden="true">Next good time</span>
         <button
@@ -63,7 +65,7 @@ function NextGoodTime({ explained }: { explained: boolean }) {
         </button>
       </p>
       {explained ? <p className={styles.detail}>{sky}</p> : <CloudLine>{sky}</CloudLine>}
-    </>
+    </SoftSwap>
   );
 }
 
@@ -72,12 +74,22 @@ function VerdictLine() {
   return (
     <>
       <span role="img" aria-label={NAMES[outlook]} className={styles.picture}>
-        <VerdictPicture outlook={outlook} {...picture} />
+        <SoftSwap id={`${outlook} ${picture.scene} ${picture.sky}`} picture>
+          <VerdictPicture outlook={outlook} {...picture} />
+        </SoftSwap>
       </span>
       <div className={styles.text} data-testid="verdict">
-        <p className={styles.headline}>{headline}</p>
-        {detail ? <CloudLine>{detail}</CloudLine> : null}
-        {outlook === 'down' ? <NextGoodTime explained={detail !== null} /> : null}
+        <SoftHeight>
+          <SoftSwap id={headline}>
+            <p className={styles.headline}>{headline}</p>
+          </SoftSwap>
+          <SoftSwap id={wording(detail)}>
+            {detail ? <CloudLine>{detail}</CloudLine> : null}
+          </SoftSwap>
+          <SoftSwap id={outlook === 'down' ? 'next' : ''}>
+            {outlook === 'down' ? <NextGoodTime explained={detail !== null} /> : null}
+          </SoftSwap>
+        </SoftHeight>
       </div>
     </>
   );

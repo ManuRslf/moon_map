@@ -28,6 +28,8 @@
   --glass-fill-solid: #171d30; /* no backdrop-filter, or reduced transparency */
   --glass-blur: blur(20px) saturate(140%);
   --glass-border: 1px solid var(--line);
+  --glow: rgb(5 7 13 / 0.6); /* behind words without a box: the place and its card */
+  --button-inset: 10px; /* of that glow in the place's button: it is soft up to the button's edge */
   --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.06);
 
   /* Radii by hierarchy. */
@@ -45,6 +47,7 @@
   --space-6: 48px;
   --target: 44px; /* touch area */
   --control: 32px; /* a button's visible size */
+  --tape-height: 62px; /* the dates over the map, and the hours */
   --side-width: 23rem; /* a card, where the map shows beside it */
 
   /* How a card grows out of its button; the map makes way in as long (camera.ts). */
@@ -172,6 +175,12 @@ a:hover {
 
 .skip-link:focus {
   transform: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glow: rgb(5 7 13);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

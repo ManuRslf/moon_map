@@ -11,7 +11,7 @@
 .hours {
   position: relative;
   min-width: 0;
-  height: 62px;
+  height: var(--tape-height);
 }
 
 .box {
@@ -214,6 +214,13 @@
     .now:not([hidden]) {
       opacity: 0;
     }
+  }
+}
+
+/* A tablet or a computer: the place is right above them (App.module.css). */
+@media (min-width: 768px) and (min-height: 500px) {
+  .note {
+    bottom: calc(100% + var(--target) + 12px);
   }
 }
 

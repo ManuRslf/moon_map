@@ -7,6 +7,8 @@
  */
 .mapRegion {
   --map-top-inset: calc(var(--control) + var(--space-1));
+  /* The date and the time, on a phone and a tablet: above the credits and "More info". */
+  --tapes-bottom: calc(max(var(--space-1), var(--safe-bottom)) + var(--target) + 12px);
 
   position: fixed;
   inset: 0;
@@ -15,9 +17,9 @@
 }
 
 /*
- * The top of the map, on a grid: the place at the left, its card over it from the same corner, and
- * notices. The right edge stays clear for the gear and the map's controls. No layer of its own (no
- * z-index): what is in it is under or over the backdrop one by one. Only the parts take clicks.
+ * The top of the map, on a grid: notices, and on a phone the place at the left, its card over it from
+ * the same corner. The right edge stays clear for the gear and the map's controls. No layer of its own
+ * (no z-index): what is in it is under or over the backdrop one by one. Only the parts take clicks.
  */
 .overlay {
   position: absolute;
@@ -78,6 +80,43 @@
 
 .notice {
   margin: 0;
+}
+
+/*
+ * A tablet or a computer: the place is right above the date and the time, in the middle, and its card
+ * grows up from there. (No grid area: they are placed in the whole overlay.)
+ */
+@media (min-width: 768px) and (min-height: 500px) {
+  .mapRegion {
+    --place-bottom: calc(var(--tapes-bottom) + 2 * var(--tape-height) + 6px);
+    --place-card: 26rem;
+  }
+
+  .pill,
+  .placeSlot {
+    position: absolute;
+    right: 0;
+    bottom: var(--place-bottom);
+    left: 0;
+    grid-area: auto;
+  }
+
+  .pill {
+    justify-content: center;
+  }
+
+  .placeSlot {
+    width: var(--place-card);
+    max-height: min(28rem, 100% - var(--place-bottom) - max(var(--space-2), var(--safe-top)));
+    margin-inline: auto;
+  }
+}
+
+/* A wide screen: they are between the credits and "More info". */
+@media (min-width: 1100px) and (min-height: 500px) {
+  .mapRegion {
+    --tapes-bottom: var(--space-2);
+  }
 }
 
 /* A phone, upright or sideways: closer to the edges. */

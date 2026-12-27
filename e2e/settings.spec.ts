@@ -64,6 +64,7 @@ test('another card opened during a flight still ends with the observer centred',
   await panel.getByRole('button', { name: 'Search' }).click();
   await panel.getByRole('button', { name: /^Paris\s*Île-de-France Region, France$/ }).click();
   await openInfo(page);
+  await closeCard(page);
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 });
 
@@ -71,6 +72,7 @@ test('without Element.checkVisibility (Safari before 17.4) the map still pads ar
   page,
 }) => {
   await page.addInitScript({ content: 'delete Element.prototype.checkVisibility;' });
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.goto(PARIS_EVENING);
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
   await openInfo(page);

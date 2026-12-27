@@ -14,7 +14,7 @@ import { WeatherDetails } from '../features/weather/WeatherDetails';
 import { CARD_IDS, closeCard } from './cards';
 import styles from './MoonCard.module.css';
 import { Resting } from './Resting';
-import { useIsUpright } from './screen';
+import { useIsCompact, useIsUpright } from './screen';
 import { ShareButton } from './ShareButton';
 import { Slot } from './Slot';
 import { useAppStore } from './store';
@@ -34,6 +34,7 @@ const DETAILS = (
  */
 export function MoonCard({ className }: { className?: string | undefined }) {
   const upright = useIsUpright();
+  const compact = useIsCompact();
   const shown = useAppStore((s) => s.openCard === 'info');
   const showVerdict = useAppStore((s) => s.showVerdict);
   const detailsOpen = useAppStore((s) => s.detailsOpen);
@@ -46,7 +47,8 @@ export function MoonCard({ className }: { className?: string | undefined }) {
   return (
     <Slot
       edge="bottom"
-      cover={upright ? 'bottom' : 'right'}
+      // On a wide screen the map has room beside it, and stays still.
+      cover={compact ? (upright ? 'bottom' : 'right') : undefined}
       shown={shown}
       onSwipeAway={closeCard}
       className={className}
