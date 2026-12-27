@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import {
-  boxOf,
   centreOf,
   credits,
   drawFinger,
@@ -12,6 +11,7 @@ import {
   moreInfo,
   openInfo,
   PARIS,
+  settled,
   tape,
   test,
 } from './support';
@@ -135,15 +135,16 @@ for (const [name, width, height] of [
 
     test('the date and the time are clear of everything else at the bottom', async ({ page }) => {
       await page.goto(SATURDAY);
+      // On arrival they slide up into place.
       const boxes = await Promise.all(
-        [tape(page, 'Date'), tape(page, 'Time')].map((one) => boxOf(one)),
+        [tape(page, 'Date'), tape(page, 'Time')].map((one) => settled(one)),
       );
       const others = await Promise.all(
         [
           moreInfo(page),
           credits(page),
           mapRegion(page).getByRole('button', { name: 'Zoom out' }),
-        ].map((one) => boxOf(one)),
+        ].map((one) => settled(one)),
       );
       for (const box of boxes) {
         expect(box.x).toBeGreaterThanOrEqual(0);

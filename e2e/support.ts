@@ -369,6 +369,20 @@ export async function boxOf(
   return box;
 }
 
+/** Waits until it no longer moves, and says where it is. */
+export async function settled(locator: Locator) {
+  let last = { x: NaN, y: NaN, width: NaN, height: NaN };
+  await expect
+    .poll(async () => {
+      const before = last;
+      last = await boxOf(locator);
+      // The first look has nothing to compare with: two looks are a moment apart.
+      return Math.hypot(last.x - before.x, last.y - before.y);
+    })
+    .toBe(0);
+  return last;
+}
+
 /** Centre of an element's box, in page pixels. */
 export async function centreOf(locator: Locator): Promise<{ x: number; y: number }> {
   const box = await boxOf(locator);

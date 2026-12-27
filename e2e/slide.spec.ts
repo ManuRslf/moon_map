@@ -12,25 +12,13 @@ import {
   PARIS,
   placeCard,
   placePill,
+  settled,
   showMore,
   test,
   timeSlider,
 } from './support';
 
 const PARIS_EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
-
-/** Waits until it no longer moves, and says where it is. */
-async function settled(locator: Locator) {
-  let last = await boxOf(locator);
-  await expect
-    .poll(async () => {
-      const before = last;
-      last = await boxOf(locator);
-      return Math.hypot(last.x - before.x, last.y - before.y);
-    })
-    .toBe(0);
-  return last;
-}
 
 /** A grip near the top of a card, away from its buttons. */
 async function grip(card: Locator) {
