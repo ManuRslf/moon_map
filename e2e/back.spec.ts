@@ -3,9 +3,11 @@ import {
   mapRegion,
   moonCard,
   moreInfo,
-  openPill,
+  openInfo,
+  openPlace,
   openSettings,
   PARIS,
+  placeCard,
   test,
 } from './support';
 
@@ -17,15 +19,10 @@ const BEFORE = 'about:blank';
 test.describe('on a phone', () => {
   test.use(phone);
 
-  test('Back closes the panel, then the card, then leaves', async ({ page }) => {
+  test('Back closes the card, then leaves', async ({ page }) => {
     await page.goto(BEFORE);
     await page.goto(PARIS_EVENING);
     await moreInfo(page).tap();
-    await expect(moonCard(page)).toBeVisible();
-    const time = await openPill(page, 'Time');
-
-    await page.goBack();
-    await expect(time).toBeHidden();
     await expect(moonCard(page)).toBeVisible();
 
     await page.goBack();
@@ -50,12 +47,12 @@ test.describe('on a phone', () => {
   }) => {
     await page.goto(BEFORE);
     await page.goto(PARIS_EVENING);
-    const time = await openPill(page, 'Time');
-    await time.getByRole('button', { name: /^Next / }).tap();
+    const card = await openInfo(page);
+    await card.getByRole('button', { name: 'Next day' }).tap();
     await expect(page).not.toHaveURL(/t=2026-07-23T21/);
     const moved = page.url();
-    await time.getByRole('button', { name: 'Close' }).tap();
-    await expect(time).toBeHidden();
+    await card.getByRole('button', { name: 'Close' }).tap();
+    await expect(card).toBeHidden();
     await page.waitForTimeout(300);
     expect(page.url()).toBe(moved);
 
@@ -63,18 +60,18 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL(BEFORE);
   });
 
-  test('from one panel to the other, then to Settings, is still one step back', async ({
-    page,
-  }) => {
+  test('from one card straight to another is still one step back', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    await openPill(page, 'Time');
-    const place = await openPill(page, 'Place');
-    const menu = await openSettings(page);
-    await expect(place).toBeHidden();
+    await openPlace(page);
+    // The gear is under the blur: only a keyboard reaches it.
+    await page.getByRole('button', { name: 'Settings', exact: true }).press('Enter');
+    const menu = page.getByRole('dialog', { name: 'Settings' });
+    await expect(menu).toBeVisible();
+    await expect(placeCard(page)).toBeHidden();
     await page.waitForTimeout(300);
     await page.goBack();
     await expect(menu).toBeHidden();
-    await expect(place).toBeHidden();
+    await expect(placeCard(page)).toBeHidden();
     await expect(mapRegion(page)).toBeVisible();
     await expect(page).toHaveURL(/place=Paris/);
   });
@@ -95,7 +92,7 @@ test.describe('on a phone', () => {
 test('with a mouse, Back leaves as everywhere else', async ({ page }) => {
   await page.goto(BEFORE);
   await page.goto(PARIS_EVENING);
-  await openPill(page, 'Time');
+  await openInfo(page);
   await page.goBack();
   await expect(page).toHaveURL(BEFORE);
 });

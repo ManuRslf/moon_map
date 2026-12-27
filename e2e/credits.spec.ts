@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test';
-import { boxOf, credits, expect, mapRegion, moreInfo, PARIS, test } from './support';
+import {
+  boxOf,
+  credits,
+  expect,
+  mapRegion,
+  moreInfo,
+  openInfo,
+  PARIS,
+  tape,
+  test,
+} from './support';
 
 const GENEVA = '/?lat=46.2096&lon=6.1503&elev=375&t=2026-03-15T04:50:00Z';
 const EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
@@ -25,11 +35,24 @@ test('the map names its sources; the rest opens and closes', async ({ page }) =>
   await expect(credits(page).getByText('ECMWF')).toBeHidden();
 });
 
+test('the credits are as bright as the rest, over the dark behind the date and time', async ({
+  page,
+}) => {
+  await page.goto(EVENING);
+  await expect(tape(page, 'Date')).toBeVisible();
+  const { x, y, width, height } = await boxOf(credits(page).getByRole('link').first());
+  const onTop = await page.evaluate<string>(
+    `document.elementsFromPoint(${String(x + width / 2)}, ${String(y + height / 2)})[0].textContent`,
+  );
+  expect(onTop).toBe('OpenFreeMap');
+});
+
 test('no forecast, no forecast credit', async ({ page, weather, allowConsoleError }) => {
   allowConsoleError('503');
   weather.status(503);
   await page.goto(EVENING);
   await expect(credits(page).getByRole('link', { name: '© OpenStreetMap' })).toBeVisible();
+  await openInfo(page);
   await expect(page.getByText('Cloud forecast couldn’t load')).toBeVisible();
   await expect(credits(page).getByRole('link', { name: 'Open-Meteo' })).toHaveCount(0);
 });

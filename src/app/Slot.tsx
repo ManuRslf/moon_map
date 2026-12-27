@@ -1,34 +1,37 @@
 import { useCallback, type HTMLAttributes } from 'react';
 import type { CoverSide } from './mapCover';
 import styles from './overlay.module.css';
-import { useIsCompact } from './useIsTabletUp';
+import { useIsCompact } from './screen';
+import type { SwipeEdge } from './swipe';
 import { useMapCover } from './useMapCover';
 import { useSwipeAway } from './useSwipeAway';
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
-  /** The edge of the map it covers and, on a phone, slides from and back to. */
-  side: CoverSide;
+  /** The edge its button is at: on a phone, a swipe that way closes it. */
+  edge: SwipeEdge;
+  /** The side of the map it covers; without one the map stays as it is behind it. */
+  cover?: CoverSide;
   shown: boolean;
   /** Hides it: a finger on a phone pushed it away. */
   onSwipeAway: () => void;
 }
 
 /**
- * The place of a card or panel over the map: always mounted, hidden while closed, and reported as
- * covering the map while shown. On a phone it slides in and out, and a swipe closes it.
+ * The place of a card over the map: always mounted, hidden while closed. The glass in it
+ * (`growsFrom…` in overlay.module.css) grows out of the card's button and shrinks back into it.
  */
-export function Slot({ side, shown, onSwipeAway, className, ...rest }: Props) {
+export function Slot({ edge, cover, shown, onSwipeAway, className, ...rest }: Props) {
   const compact = useIsCompact();
-  const cover = useMapCover(side);
-  const swipe = useSwipeAway(side, onSwipeAway, compact);
+  const report = useMapCover(cover ?? 'bottom');
+  const swipe = useSwipeAway(edge, onSwipeAway, compact);
   const ref = useCallback(
     (element: HTMLDivElement | null) => {
-      const cleanUps = [cover(element), swipe(element)];
+      const cleanUps = [cover && report(element), swipe(element)];
       return () => {
         for (const cleanUp of cleanUps) cleanUp?.();
       };
     },
-    [cover, swipe],
+    [cover, report, swipe],
   );
   return (
     <div

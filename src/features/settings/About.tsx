@@ -40,6 +40,10 @@ export function About() {
             <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
           </li>
           <li>
+            Loading Moon: drawn after NASA’s{' '}
+            <a href="https://svs.gsfc.nasa.gov/4720/">CGI Moon Kit</a>.
+          </li>
+          <li>
             Compass: magnetic declination from the World Magnetic Model 2025 (NOAA NCEI and the
             British Geological Survey).
           </li>

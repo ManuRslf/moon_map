@@ -1,0 +1,69 @@
+/* Over the map, under the backdrop: open cards blur it with the map. */
+.bar {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* On a phone and a tablet: above the credits and "More info". */
+.tapes {
+  position: absolute;
+  right: 0;
+  bottom: calc(max(var(--space-1), var(--safe-bottom)) + var(--target) + 12px);
+  left: 0;
+  width: min(100%, 32.5rem);
+  margin-inline: auto;
+  pointer-events: auto;
+}
+
+/* It is on its way out with the bar: seen until that is gone, though no longer in the way. */
+.tapes[hidden] {
+  display: block;
+  pointer-events: none;
+  translate: 0 40px;
+}
+
+.bar[hidden] {
+  display: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition:
+      opacity 200ms ease-out,
+      display 200ms allow-discrete;
+  }
+
+  .tapes {
+    transition: translate var(--grow);
+  }
+
+  @starting-style {
+    .bar:not([hidden]) {
+      opacity: 0;
+    }
+
+    .bar:not([hidden]) .tapes {
+      translate: 0 40px;
+    }
+  }
+}
+
+/* A wide screen: between the credits and "More info". */
+@media (min-width: 1100px) and (min-height: 500px) {
+  .tapes {
+    bottom: var(--space-2);
+  }
+}
+
+/* A phone held sideways: left of the map's buttons. */
+@media (max-height: 499px) {
+  .tapes {
+    right: calc(var(--control) + var(--space-3) + max(var(--space-1), var(--safe-right)));
+    left: max(var(--space-1), var(--safe-left));
+    width: auto;
+    margin: 0;
+  }
+}

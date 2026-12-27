@@ -1,4 +1,4 @@
-import { boxOf, expect, pill, placeName, test } from './support';
+import { boxOf, expect, placeName, placePill, test } from './support';
 
 test('replaces unusable link parameters and says so', async ({ page }) => {
   await page.goto('/?lat=999&lon=2&t=garbage');
@@ -21,19 +21,17 @@ test.describe('on a phone', () => {
     await expect(notice).toHaveCount(0);
   });
 
-  test('a long place name fits: the pills and the gear in a row, no sideways scroll', async ({
+  test('a long place name fits: the place and the gear in a row, no sideways scroll', async ({
     page,
   }) => {
     const name = 'Saint-Germain-en-Laye, Île-de-France Region, France';
     await page.goto(`/?lat=48.8989&lon=2.0938&elev=80&place=${encodeURIComponent(name)}`);
     await expect(placeName(page)).toHaveText(name);
-    const [place, time, gear] = await Promise.all([
-      boxOf(pill(page, 'Place')),
-      boxOf(pill(page, 'Time')),
+    const [place, gear] = await Promise.all([
+      boxOf(placePill(page)),
       boxOf(page.getByRole('button', { name: 'Settings', exact: true })),
     ]);
-    expect(place.x + place.width).toBeLessThanOrEqual(time.x);
-    expect(time.x + time.width).toBeLessThanOrEqual(gear.x);
+    expect(place.x + place.width).toBeLessThanOrEqual(gear.x);
     // (e2e has no DOM types: the element's two widths are typed by hand.)
     const sideways = await page
       .locator('html')

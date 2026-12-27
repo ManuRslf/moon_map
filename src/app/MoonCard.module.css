@@ -1,5 +1,5 @@
 .card {
-  composes: scroll from './overlay.module.css';
+  composes: scroll growsFromInfo from './overlay.module.css';
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -7,24 +7,33 @@
   padding: 12px var(--space-2) var(--space-1);
 }
 
-.verdict {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+/* The verdict, or without it the Moon at a glance, clear of Close. */
+.head {
+  position: relative;
+  padding-right: 36px;
 }
 
-/* "Show more", Share and, on a phone, the button that hides the card again. */
+.close {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+}
+
+.graph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* "Show more" and Share. */
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-}
-
-.end {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-inline-start: auto;
 }
 
 /* A text link, not a box: the user's choice for every button. */

@@ -45,24 +45,26 @@ describe('keepClear', () => {
   const pill = { left: 300, top: 70, width: 80, height: 40 };
 
   it('leaves a pill that touches nothing', () => {
-    expect(keepClear(pill, [{ left: 400, top: 0, right: 440, bottom: 300, move: 'left' }])).toEqual(
-      { left: 300, top: 70 },
-    );
+    expect(keepClear(pill, [{ left: 400, top: 0, right: 440, bottom: 300 }])).toEqual({
+      left: 300,
+      top: 70,
+    });
   });
 
   it('moves left of the map’s buttons', () => {
-    expect(keepClear(pill, [{ left: 340, top: 0, right: 390, bottom: 300, move: 'left' }])).toEqual(
-      { left: 252, top: 70 },
-    );
+    expect(keepClear(pill, [{ left: 340, top: 0, right: 390, bottom: 300 }])).toEqual({
+      left: 252,
+      top: 70,
+    });
   });
 
-  it('moves below the verdict, then clear of the buttons it meets there', () => {
+  it('moves clear of the next thing it meets there', () => {
     expect(
       keepClear(pill, [
-        { left: 100, top: 10, right: 350, bottom: 120, move: 'down' },
-        { left: 340, top: 120, right: 390, bottom: 300, move: 'left' },
+        { left: 340, top: 0, right: 390, bottom: 100 },
+        { left: 260, top: 60, right: 310, bottom: 120 },
       ]),
-    ).toEqual({ left: 252, top: 128 });
+    ).toEqual({ left: 172, top: 70 });
   });
 });
 
@@ -99,6 +101,12 @@ describe('besidePlace', () => {
       left: 150,
       top: 300 - PLACE_ROOM - size.height,
     });
+  });
+
+  it('stays clear of the map’s buttons where it goes, and of the room again from there', () => {
+    const buttons = { left: 340, top: 0, right: 390, bottom: 240 };
+    const above = besidePlace({ left: 250, top: 250, ...size }, place, MAP, [buttons]);
+    expect(above).toEqual({ left: 192, top: 300 - PLACE_ROOM - size.height });
   });
 
   it('gives way when there is room on neither', () => {

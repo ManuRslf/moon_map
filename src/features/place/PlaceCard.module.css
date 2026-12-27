@@ -1,0 +1,108 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+
+/* The first line is where the button was: its pin is at the left, over the card (PlacePill). */
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-half);
+  height: var(--target);
+  margin-bottom: var(--space-half);
+  padding: 0 var(--space-half) 0 36px;
+}
+
+/* No box of its own: the card is its box. */
+.search .input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 4px;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: 1.125rem;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.problem {
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-1);
+  color: var(--regolith);
+  font-size: var(--text-sm);
+}
+
+.problem:empty {
+  display: none;
+}
+
+.list {
+  composes: scroll from '../../app/overlay.module.css';
+  min-height: 0;
+  padding-bottom: var(--space-1);
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row,
+.result {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px var(--space-2) 6px 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.result {
+  padding-left: 40px;
+}
+
+.row:hover,
+.result:hover {
+  background: rgb(255 255 255 / 0.07);
+}
+
+.row:disabled {
+  cursor: progress;
+}
+
+.row svg {
+  flex: none;
+  color: var(--earthshine-strong);
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  margin-left: auto;
+  color: var(--regolith);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.credit {
+  margin: 0;
+  padding: var(--space-half) var(--space-2) var(--space-1) 40px;
+  color: var(--regolith);
+  font-size: var(--text-xs);
+}

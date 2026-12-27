@@ -1,4 +1,4 @@
-import { memo, useId, useMemo, useState, type MouseEvent } from 'react';
+import { memo, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { TrackPoint } from '../../core/astro/track';
 import { cloudsAt } from '../../core/weather/clouds';
 import type { PlaceForecast } from '../../core/weather/types';
@@ -15,6 +15,7 @@ import {
   type AxisLabel,
   type ChartFrame,
 } from './chartGeometry';
+import { holdTime } from './holdTime';
 
 /** Plot box inside the SVG: +90° at PLOT_TOP, −90° at PLOT_TOP + PLOT_HEIGHT. */
 const PLOT_TOP = 8;
@@ -33,6 +34,9 @@ export interface ChartEvent {
 const EVENT_LABEL = { rise: 'Rise', set: 'Set' } as const;
 /** Room an event label needs beside its dot (estimated, like the axis labels). */
 const EVENT_LABEL_PX = 34;
+
+/** Less than this is a finger settling, px. */
+const SLOP_PX = 3;
 
 /** Half the hover readout's width, with the clouds in it (estimated). */
 const READOUT_PX = 150;
@@ -172,14 +176,16 @@ interface Props extends Omit<LayerProps, 'clipId' | 'frame'> {
   altitudeDeg: number;
   /** Called with a sample's time when the chart is clicked or tapped. */
   onPick: (time: Date) => void;
+  /** Called with the time under the pointer as it is pulled along the chart. */
+  onSlide: (ms: number) => void;
 }
 
 /**
  * The Moon's altitude across the window: solid above the horizon, dashed below (as on the map),
  * a soft wash while it is up, moonrise and moonset dots in their map colours, and the current
  * instant as a hairline and a dot. Behind it the forecast clouds, on their own scale, labelled on
- * the right. Pointer-only extras (crosshair, click to set the time) duplicate the slider, which is the accessible
- * control, so the SVG is hidden from assistive technology.
+ * the right. Pointer-only extras (crosshair, click or pull to set the time) duplicate the slider,
+ * which is the accessible control, so the SVG is hidden from assistive technology.
  */
 export function AltitudeChart({
   width,
@@ -196,6 +202,7 @@ export function AltitudeChart({
   labels,
   forecast,
   onPick,
+  onSlide,
 }: Props) {
   const clipId = useId();
   // The hovered sample belongs to one window: a new window forgets it.
@@ -206,11 +213,13 @@ export function AltitudeChart({
     [width, gutter, startMs, endMs],
   );
   const nowX = xOf(frame, instantMs);
+  /** Where the pointer went down, and whether it has pulled the time along since. */
+  const press = useRef<{ x: number; pulls: boolean } | null>(null);
 
-  function pointAt(event: MouseEvent<SVGSVGElement>): TrackPoint | undefined {
-    const x = event.clientX - event.currentTarget.getBoundingClientRect().left;
-    return nearestPoint(track, msAt(frame, x));
-  }
+  const xIn = (event: MouseEvent<SVGSVGElement>) =>
+    event.clientX - event.currentTarget.getBoundingClientRect().left;
+  const pointAt = (event: MouseEvent<SVGSVGElement>) =>
+    nearestPoint(track, msAt(frame, xIn(event)));
 
   const hoverClouds = hovered && forecast && cloudsAt(forecast, hovered.time);
   const hoverX = hovered ? xOf(frame, hovered.time.getTime()) : 0;
@@ -227,12 +236,29 @@ export function AltitudeChart({
       viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
       aria-hidden="true"
       data-testid="altitude-chart"
+      data-moves-time=""
+      onPointerDown={(event) => {
+        press.current = { x: event.clientX, pulls: false };
+      }}
       onPointerMove={(event) => {
+        const pressed = event.buttons > 0 ? press.current : null;
+        if (pressed && !pressed.pulls && Math.abs(event.clientX - pressed.x) > SLOP_PX) {
+          pressed.pulls = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setHover(null);
+          holdTime(event.pointerType);
+        }
+        if (pressed?.pulls) {
+          onSlide(msAt(frame, xIn(event)));
+          return;
+        }
         const point = pointAt(event);
         setHover(point ? { point, startMs } : null);
       }}
       onPointerLeave={() => setHover(null)}
       onClick={(event) => {
+        // The click that ends a pull says nothing new.
+        if (press.current?.pulls) return;
         const point = pointAt(event);
         if (point) onPick(point.time);
       }}

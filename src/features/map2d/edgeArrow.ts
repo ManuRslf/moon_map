@@ -1,4 +1,6 @@
 import { normalizeAngle } from '../../core/geo/angles';
+import type { Rect } from './freeRect';
+
 /** Which edge of the free map an arrow sits on. */
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 
@@ -16,7 +18,7 @@ export interface EdgeArrow {
  */
 export function edgeArrow(
   target: { x: number; y: number },
-  rect: { left: number; top: number; right: number; bottom: number },
+  rect: Rect,
   inset: number,
 ): EdgeArrow | null {
   const { x, y } = target;
@@ -38,29 +40,19 @@ export function edgeArrow(
   return { x: cx + dx * scale, y: cy + dy * scale, angleDeg, side };
 }
 
-/** Something over the map, and the way an arrow's pill moves to stay off it. */
-export interface Obstacle {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  move: 'left' | 'down';
-}
-
 const GAP = 8;
 
-/** Where the pill goes so it covers none of `obstacles`, taken in order. */
+/** Where the pill goes so it covers none of `obstacles`: to their left, taken in order. */
 export function keepClear(
   pill: { left: number; top: number; width: number; height: number },
-  obstacles: readonly Obstacle[],
+  obstacles: readonly Rect[],
 ): { left: number; top: number } {
-  let { left, top } = pill;
+  const { top } = pill;
+  let { left } = pill;
   for (const o of obstacles) {
     const meets =
       left < o.right && left + pill.width > o.left && top < o.bottom && top + pill.height > o.top;
-    if (!meets) continue;
-    if (o.move === 'left') left = o.left - GAP - pill.width;
-    else top = o.bottom + GAP;
+    if (meets) left = o.left - GAP - pill.width;
   }
   return { left, top };
 }
@@ -69,23 +61,31 @@ export function keepClear(
 export const PLACE_ROOM = 68;
 
 /**
- * Where the pill goes so the place, and the Moon beside it, keep their room: above or below, or
- * nowhere (null) on a map too small for them all.
+ * Where the pill goes so the place, and the Moon beside it, keep their room: above or below, still
+ * clear of `obstacles` there, or nowhere (null) on a map too small for them all.
  */
 export function besidePlace(
   pill: { left: number; top: number; width: number; height: number },
   place: { x: number; y: number },
   rect: { top: number; bottom: number },
+  obstacles: readonly Rect[] = [],
 ): { left: number; top: number } | null {
-  const { left, top, width, height } = pill;
-  const aside = Math.max(0, left - place.x, place.x - left - width);
-  if (aside >= PLACE_ROOM) return { left, top };
-  const room = Math.sqrt(PLACE_ROOM ** 2 - aside ** 2);
-  const below = place.y + room;
-  const above = place.y - room - height;
-  if (top >= below || top <= above) return { left, top };
+  const { top, width, height } = pill;
+  /** How far above or below the place it has to be, once `left` is there. */
+  const room = (left: number) => {
+    const aside = Math.max(0, left - place.x, place.x - left - width);
+    return Math.sqrt(Math.max(0, PLACE_ROOM ** 2 - aside ** 2));
+  };
+  const below = (left: number) => place.y + room(left);
+  const above = (left: number) => place.y - room(left) - height;
+  if (room(pill.left) === 0 || top >= below(pill.left) || top <= above(pill.left))
+    return { left: pill.left, top };
   const [nearest] = [below, above]
-    .filter((at) => at >= rect.top && at + height <= rect.bottom)
-    .sort((a, b) => Math.abs(a - top) - Math.abs(b - top));
-  return nearest === undefined ? null : { left, top: nearest };
+    .map((side) => {
+      const { left } = keepClear({ ...pill, top: side(pill.left) }, obstacles);
+      return { left, top: side(left) };
+    })
+    .filter((at) => at.top >= rect.top && at.top + height <= rect.bottom)
+    .sort((a, b) => Math.abs(a.top - top) - Math.abs(b.top - top));
+  return nearest ?? null;
 }

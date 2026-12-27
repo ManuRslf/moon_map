@@ -1,4 +1,4 @@
-/* The picture, the words, and the info icon at the end. Whoever places it gives it a surface. */
+/* The picture and the words. Whoever places it gives it a surface. */
 .verdict {
   display: flex;
   align-items: center;
@@ -49,11 +49,21 @@
   height: 14px;
 }
 
+/* The icon follows the last word, also of a second line. */
 .info {
-  display: grid;
-  flex: none;
-  place-items: center;
+  display: inline-grid;
+  margin-left: 5px;
   color: var(--regolith);
+  vertical-align: -3px;
+}
+
+.info > span {
+  display: grid;
+}
+
+.info svg {
+  width: 16px;
+  height: 16px;
 }
 
 @media (max-width: 767px) {

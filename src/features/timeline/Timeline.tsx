@@ -8,14 +8,14 @@ import {
   timeWindow,
   type TimeSpan,
 } from '../../core/time/window';
-import { localDayBounds } from '../../core/time/zone';
 import controls from '../shared/controls.module.css';
-import { formatClock, formatShortDate, formatWeekdayDay } from '../shared/format';
+import { formatClock, formatDay, formatWeekdayDay } from '../shared/format';
 import { IconChevronLeft, IconChevronRight } from '../shared/icons';
 import { memoizeLast } from '../shared/memoizeLast';
 import { useMoonSky } from '../shared/moonSky';
 import { cachedMoonTrack, DAY_TRACK_STEP_MINUTES } from '../shared/moonTrack';
 import { IconButton } from '../shared/Tip';
+import { useNow } from '../shared/useNow';
 import { useWeatherNow } from '../shared/useWeatherNow';
 import { AltitudeChart, CHART_HEIGHT, type ChartEvent } from './AltitudeChart';
 import { AltitudeTable } from './AltitudeTable';
@@ -65,17 +65,6 @@ const SPANS: Record<TimeSpan, SpanOption> = {
   },
 };
 
-function windowLabel(span: TimeSpan, start: Date, end: Date, timeZone: string): string {
-  if (span === '1d') return formatShortDate(start, timeZone);
-  if (span === '7d') {
-    const lastDay = new Date(end.getTime() - 1);
-    return `${formatShortDate(start, timeZone)} to ${formatShortDate(lastDay, timeZone)}`;
-  }
-  const endsTheDay = localDayBounds(start, timeZone).end.getTime() === end.getTime();
-  const endClock = endsTheDay ? '24:00' : formatClock(end, timeZone);
-  return `${formatShortDate(start, timeZone)}, ${formatClock(start, timeZone)} to ${endClock}`;
-}
-
 /** Hour labels at each tick, or (week) day names centred between midnights. */
 function axisLabels(span: TimeSpan, ticks: readonly Date[], endMs: number, timeZone: string) {
   return ticks.map((tick, i): AxisLabel => {
@@ -117,10 +106,10 @@ const riseAndSet = memoizeLast((events: readonly MoonEvent[]): ChartEvent[] =>
 );
 
 /**
- * The Moon's altitude over a 6-hour, 1-day or 1-week window, and the slider that moves time.
- * Shown in the time pill's panel.
+ * The Moon's altitude over a day, with the clouds, and the slider that moves time. With `more`, also
+ * the choice of a 6-hour or 1-week window and the same as a table. In the Moon card.
  */
-export function Timeline() {
+export function Timeline({ more }: { more: boolean }) {
   const [span, setSpan] = useState<TimeSpan>('1d');
   const [chartRef, width] = useElementWidth<HTMLDivElement>();
   // The label column is measured from a rem-sized probe, so it follows the reader's font size.
@@ -141,16 +130,21 @@ export function Timeline() {
   const events = riseAndSet(
     span === '1d' ? day.events : windowEvents(observer, startMs, endMs, refraction),
   );
+  const now = useNow();
   const jumpTo = (next: Date) => useAppStore.getState().jumpTo(next);
-  // A click on the chart's last sample (the window end) stays on the window's last step.
-  const pick = (time: Date) =>
-    jumpTo(new Date(Math.min(time.getTime(), endMs - option.sliderMinutes * 60_000)));
+  const stepMs = option.sliderMinutes * 60_000;
+  // The window's end belongs to the next one: the chart stops at the last step before it.
+  const inWindow = (ms: number) => new Date(Math.min(ms, endMs - stepMs));
+  const slide = (ms: number) =>
+    useAppStore
+      .getState()
+      .setInstant(inWindow(startMs + Math.round((ms - startMs) / stepMs) * stepMs));
 
   return (
     <>
       <div className={styles.toolbar}>
-        <p className={styles.window} data-testid="timeline-window">
-          {windowLabel(span, start, end, timeZone)}
+        <p className={styles.moment} data-testid="timeline-moment">
+          {formatDay(instant, timeZone, now)}, {formatClock(instant, timeZone)}
         </p>
         <div className={styles.nav}>
           <IconButton
@@ -191,7 +185,8 @@ export function Timeline() {
             forecast={forecast}
             gridMs={axis.gridMs}
             labels={axis.labels}
-            onPick={pick}
+            onPick={(time) => jumpTo(inWindow(time.getTime()))}
+            onSlide={slide}
           />
         ) : null}
       </div>
@@ -206,34 +201,38 @@ export function Timeline() {
           altitudeDeg={position.altitudeDeg}
         />
       </div>
-      <fieldset className={styles.spans}>
-        <legend className="visually-hidden">Time span</legend>
-        <div className={controls.segments}>
-          {(Object.keys(SPANS) as TimeSpan[]).map((value) => (
-            <label key={value} className={controls.segment}>
-              <input
-                type="radio"
-                name="timeline-span"
-                value={value}
-                checked={span === value}
-                aria-label={SPANS[value].label}
-                onChange={() => setSpan(value)}
-              />
-              {SPANS[value].short}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <AltitudeTable
-        observer={observer}
-        startMs={startMs}
-        endMs={endMs}
-        everyHours={option.tableHours}
-        refraction={refraction}
-        timeZone={timeZone}
-        withDay={span === '7d'}
-        forecast={forecast}
-      />
+      {more ? (
+        <>
+          <fieldset className={styles.spans}>
+            <legend className="visually-hidden">Time span</legend>
+            <div className={controls.segments}>
+              {(Object.keys(SPANS) as TimeSpan[]).map((value) => (
+                <label key={value} className={controls.segment}>
+                  <input
+                    type="radio"
+                    name="timeline-span"
+                    value={value}
+                    checked={span === value}
+                    aria-label={SPANS[value].label}
+                    onChange={() => setSpan(value)}
+                  />
+                  {SPANS[value].short}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <AltitudeTable
+            observer={observer}
+            startMs={startMs}
+            endMs={endMs}
+            everyHours={option.tableHours}
+            refraction={refraction}
+            timeZone={timeZone}
+            withDay={span === '7d'}
+            forecast={forecast}
+          />
+        </>
+      ) : null}
     </>
   );
 }

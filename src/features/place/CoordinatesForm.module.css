@@ -1,3 +1,32 @@
+/* The last row of the place's card: opens the fields under it. */
+.drawer > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 6px 12px;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.drawer > summary:hover {
+  background: rgb(255 255 255 / 0.07);
+}
+
+.drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.drawer > summary svg {
+  flex: none;
+  color: var(--earthshine-strong);
+}
+
+.body {
+  padding: var(--space-half) var(--space-2) var(--space-1) 40px;
+}
+
 .form {
   display: grid;
   gap: var(--space-1);

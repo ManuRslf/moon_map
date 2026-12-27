@@ -5,8 +5,9 @@ import type { Observer } from '../core/types';
 import type { AlpsState } from '../features/alps/alpsEngine';
 import type { CompassState } from '../features/shared/compassSensor';
 import type { WeatherState } from '../features/weather/weatherEngine';
-import { paddingOf, type MapCover, type Padding } from './mapCover';
-import type { PanelName } from './panels';
+import type { CardName } from './cards';
+import { insetsOf, paddingOf, type MapCover, type Padding } from './mapCover';
+import { addRecent, parseRecent, serializeRecent, updateRecent } from './recentPlaces';
 import {
   parsePlace,
   parseUrlState,
@@ -25,6 +26,8 @@ const DEFAULT_PLACE: Place = {
 };
 /** The last place the user chose, for their next visit. Never one that came with a link. */
 const PLACE_KEY = 'moon-map:place';
+/** The last places chosen by name, to pick again. */
+const RECENT_KEY = 'moon-map:recent';
 
 export type ElevationStatus =
   { state: 'idle' } | { state: 'loading' } | { state: 'error'; message: string };
@@ -35,9 +38,6 @@ export type ObserverSource = 'map' | 'other';
 /** Display units for distance and elevation. A personal preference: not part of the link. */
 export type Units = 'metric' | 'imperial';
 const UNITS_KEY = 'moon-map:units';
-
-/** Which pill's panel is open (at most one); never remembered. */
-export type OpenPanel = PanelName | null;
 
 /** On/off view preferences, kept like the units; both default to on. */
 const VERDICT_KEY = 'moon-map:verdict';
@@ -68,7 +68,7 @@ export interface AppStore extends UrlState {
   /** Counts the jumps in time (see `jumpTo`). */
   jumps: number;
   units: Units;
-  /** The viewing verdict is shown (a headline over the map; on phones, atop the Moon card). */
+  /** The viewing verdict is shown (atop the Moon card, and its picture on "More info"). */
   showVerdict: boolean;
   /** The moonlight effect (map glow, lit panel edges) is on. */
   moonlight: boolean;
@@ -81,13 +81,18 @@ export interface AppStore extends UrlState {
   weather: WeatherState;
   /** The clouds are drawn on the map. */
   showClouds: boolean;
-  openPanel: OpenPanel;
-  /** The Settings menu is open: never together with a pill's panel. */
-  settingsOpen: boolean;
+  /** The card open over the map, one at a time; every visit starts without any. */
+  openCard: CardName | null;
+  /** The time is being moved inside an open card: the map behind it is sharp meanwhile. */
+  timeHeld: boolean;
   /** The Moon card shows its full details ("Show more"); never remembered. */
   detailsOpen: boolean;
-  /** On a phone, the Moon card is shown ("More info"); every visit starts without it. */
-  moonInfoOpen: boolean;
+  /** The last places chosen by name, the latest first. */
+  recentPlaces: Place[];
+  /** A place is being searched for, or the device's own location. */
+  findingPlace: boolean;
+  /** The map is on its way to a place just chosen. */
+  mapFlying: boolean;
   /** The phone's compass: off, waiting, a reading, or why there is none. Never remembered. */
   compass: CompassState;
   /** The direction up on the map at rest, degrees: 0, unless it turns with the phone. */
@@ -126,10 +131,11 @@ export interface AppStore extends UrlState {
   setAlps: (alps: AlpsState) => void;
   setWeather: (weather: WeatherState) => void;
   setShowClouds: (show: boolean) => void;
-  setOpenPanel: (panel: OpenPanel) => void;
-  setSettingsOpen: (open: boolean) => void;
+  setOpenCard: (card: CardName | null) => void;
+  setTimeHeld: (held: boolean) => void;
   setDetailsOpen: (open: boolean) => void;
-  setMoonInfoOpen: (open: boolean) => void;
+  setFindingPlace: (finding: boolean) => void;
+  setMapFlying: (flying: boolean) => void;
   setCompass: (compass: CompassState) => void;
   setMapBearing: (bearingDeg: number) => void;
   setMapDrawn: () => void;
@@ -201,10 +207,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   alps: { status: 'off' },
   weather: { status: 'loading' },
   showClouds: readStored(CLOUDS_KEY, parseOn),
-  openPanel: null,
-  settingsOpen: false,
+  openCard: null,
+  timeHeld: false,
   detailsOpen: false,
-  moonInfoOpen: false,
+  recentPlaces: readStored(RECENT_KEY, parseRecent),
+  findingPlace: false,
+  mapFlying: false,
   compass: { status: 'off' },
   mapBearing: 0,
   mapDrawn: false,
@@ -222,9 +230,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       placeChosen: true,
     };
     writeStored(PLACE_KEY, serializePlace(place));
+    const recentPlaces = byMap ? before.recentPlaces : addRecent(before.recentPlaces, place);
+    if (!byMap && placeName !== null) writeStored(RECENT_KEY, serializeRecent(recentPlaces));
     set({
       ...place,
       movedFrom,
+      recentPlaces,
       externalMoves: byMap ? before.externalMoves : before.externalMoves + 1,
       elevationStatus: { state: 'idle' },
     });
@@ -247,7 +258,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (readStored(PLACE_KEY, (raw) => raw) === serializePlace(before)) {
       writeStored(PLACE_KEY, serializePlace(place));
     }
-    set({ ...place, elevationStatus: { state: 'idle' } });
+    const recentPlaces = updateRecent(get().recentPlaces, place);
+    if (recentPlaces.length > 0) writeStored(RECENT_KEY, serializeRecent(recentPlaces));
+    set({ ...place, recentPlaces, elevationStatus: { state: 'idle' } });
   },
   setElevationStatus: (elevationStatus) => set({ elevationStatus }),
   setInstant: (instant) => set({ instant }),
@@ -280,13 +293,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     storeOn(CLOUDS_KEY, showClouds);
     set({ showClouds });
   },
-  // One thing open at a time.
-  setOpenPanel: (openPanel) =>
-    set(openPanel === null ? { openPanel } : { openPanel, settingsOpen: false }),
-  setSettingsOpen: (settingsOpen) =>
-    set(settingsOpen ? { settingsOpen, openPanel: null } : { settingsOpen }),
+  setOpenCard: (openCard) => set({ openCard, timeHeld: false }),
+  setTimeHeld: (timeHeld) => set({ timeHeld }),
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
-  setMoonInfoOpen: (moonInfoOpen) => set({ moonInfoOpen }),
+  setFindingPlace: (findingPlace) => set({ findingPlace }),
+  setMapFlying: (mapFlying) => set({ mapFlying }),
   setCompass: (compass) => set({ compass }),
   setMapBearing: (bearingDeg) => set({ mapBearing: Math.round(normalizeAngle(bearingDeg)) % 360 }),
   setMapDrawn: () => set({ mapDrawn: true }),
@@ -294,7 +305,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     set((s) => {
       // Unchanged (a resize that moved nothing, a hidden panel withdrawing again): no update.
       const current = s.mapCovers[id];
-      if (cover ? current?.side === cover.side && current.px === cover.px : !current) return s;
+      const same =
+        current?.side === cover?.side &&
+        current?.px === cover?.px &&
+        current?.floating === cover?.floating;
+      if (same) return s;
       const { [id]: _withdrawn, ...others } = s.mapCovers;
       return { mapCovers: cover ? { ...others, [id]: cover } : others };
     }),
@@ -303,3 +318,5 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
 /** The map's camera padding: what covers each edge. Select it with useShallow (a new object). */
 export const selectMapPadding = (s: AppStore): Padding => paddingOf(s.mapCovers);
+/** How far in from each edge what is written on the map has to stay. */
+export const selectMapInsets = (s: AppStore): Padding => insetsOf(s.mapCovers);

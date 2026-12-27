@@ -12,6 +12,7 @@ import {
   formatDistance,
   formatDistanceKm,
   formatElevation,
+  formatDay,
   formatPillTime,
   formatLocalDate,
   formatPercent,
@@ -137,6 +138,24 @@ describe('directionWord', () => {
     expect(directionWord(135)).toBe('south-east');
     expect(directionWord(337.6)).toBe('north');
     expect(directionWord(-45)).toBe('north-west');
+  });
+});
+
+describe('formatDay', () => {
+  const now = new Date('2026-12-27T12:00:00Z');
+
+  it('is the day in the place, without the year while it is this one', () => {
+    expect(formatDay(new Date('2026-12-27T23:30:00Z'), 'Europe/Paris', now)).toBe('Mon 28 Dec');
+  });
+
+  it('names another year', () => {
+    expect(formatDay(new Date('2027-01-03T12:00:00Z'), 'UTC', now)).toBe('Sun 3 Jan 2027');
+    expect(formatDay(new Date('2025-12-31T23:30:00Z'), 'UTC', now)).toBe('Wed 31 Dec 2025');
+  });
+
+  it('goes by the year in the place', () => {
+    const newYear = new Date('2026-12-31T23:30:00Z');
+    expect(formatDay(newYear, 'Europe/Paris', now)).toBe('Fri 1 Jan 2027');
   });
 });
 

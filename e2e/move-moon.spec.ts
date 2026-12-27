@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test';
-import { boxOf, centreOf, drawFinger, expect, isChromium, PARIS, pill, test } from './support';
+import {
+  boxOf,
+  centreOf,
+  drawFinger,
+  expect,
+  isChromium,
+  PARIS,
+  placePill,
+  tape,
+  test,
+} from './support';
 
 const START = '2026-12-23T20:00:00Z';
 const EVENING = `/?${PARIS}&t=${START}`;
@@ -46,8 +56,8 @@ test('dragging the Moon round the place moves time on, and nothing else', async 
 
   await expect.poll(() => hoursMoved(page)).toBeGreaterThan(2);
   expect(hoursMoved(page)).toBeLessThan(13);
-  await expect(pill(page, 'Time')).not.toContainText('21:00');
-  await expect(pill(page, 'Place')).toContainText('Paris');
+  await expect(tape(page, 'Time')).not.toHaveAttribute('aria-valuetext', '21:00');
+  await expect(placePill(page)).toContainText('Paris');
   const after = await centreOf(observer(page));
   expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1);
   await expect(page.getByText('Drag the Moon to change the time')).toHaveCount(0);

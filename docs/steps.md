@@ -134,6 +134,23 @@ the direction jumped to the opposite side. It holds now, in every way the tests 
 On the map, a Moon below the horizon is a dotted outline. Its lit shape comes back when it rises, also while
 you move the Moon by hand. [Screenshots](screenshots/compass/)
 
+## 17. The time on the map (27 December)
+
+The date and the time used to wait behind a button. They now lie on the map itself, as two tapes without
+an end: pull the days or the hours under the mark in the middle, or tap them for an exact one. Every day
+shows its Moon, and the line under the hours is solid while the Moon is up and dotted while it is down.
+"Now" appears as soon as you leave the present.
+
+Three ideas were drawn first and tried in a browser, for the time, for the card that changes the place, and
+for the loading. In the chosen ones the place's button itself grows into its card and shrinks back with the
+new name on it, and More info opens the same way. It holds the verdict, the graph and the weather, on every
+screen: whoever arrives sees the map alone. Behind an open card the map blurs a little. Hold the time slider
+and it turns sharp, because the map is then what you look at.
+
+While something loads, a small Moon in pixels goes through its phases, and when the map is there it flies to
+its place on it. The last places you chose are at hand in the place card, kept only in your browser.
+[Screenshots](screenshots/tapes/)
+
 ## Next
 
 Photo planning: when will the Moon stand behind a landmark, or clear the ridge?

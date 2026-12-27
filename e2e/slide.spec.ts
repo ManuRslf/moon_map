@@ -7,12 +7,14 @@ import {
   line,
   moonCard,
   moreInfo,
-  openMoonInfo,
-  openPill,
+  openInfo,
+  openPlace,
   PARIS,
-  pill,
+  placeCard,
+  placePill,
   showMore,
   test,
+  timeSlider,
 } from './support';
 
 const PARIS_EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
@@ -36,67 +38,111 @@ async function grip(card: Locator) {
   return { box, at: { x: box.x + box.width / 2, y: box.y + 24 } };
 }
 
+/** What is seen of a card: its box less what its clip takes away on each side, px. */
+interface Seen {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 /**
- * The Moon card's top edge along its next slide, px: at the start, every tenth of the way, and once
- * it is over (e2e has no DOM types). The slide is stopped as it starts and moved on step by step: a
- * busy computer draws too few frames of it to judge, and around its end Safari's engine answers with
- * an old place of the card, while the screen shows the right one (checked on films).
+ * How much of a card shows along the next time it grows or shrinks: at the start, every tenth of
+ * the way, and once it is over (e2e has no DOM types). It is stopped as it starts and moved on step
+ * by step: a busy computer draws too few frames of it to judge. Resolves once it is watching, to
+ * what then waits for the end: a tap sent meanwhile can overtake it.
  */
-const nextSlide = (page: Page) =>
-  page.evaluate<number[]>(`new Promise((done, failed) => {
-    const slot = document.getElementById('moon-card').parentElement;
-    const top = () => slot.getBoundingClientRect().top;
+async function nextGrowth(
+  page: Page,
+  card: 'moon-card' | 'place-card',
+): Promise<() => Promise<Seen[]>> {
+  await page.evaluate(`window.growth = new Promise((done, failed) => {
+    const card = document.getElementById('${card}');
+    const slot = card.closest('[class*="slot"]');
+    const glass = slot === card ? card.firstElementChild : card;
+    const seen = () => {
+      const box = slot.getBoundingClientRect();
+      // inset(top right bottom left round …); a side can stand for the ones after it, and be a
+      // length, a share of the box, or calc() of both.
+      const sides = getComputedStyle(glass).clipPath
+        .replace(/^inset\\(/, '').split(' round ')[0].match(/calc\\([^)]*\\)|[^ )]+/g) ?? [];
+      const px = (side, whole) => [...side.matchAll(/([+-] )?(-?[\\d.]+)(px|%)/g)].reduce(
+        (sum, [, sign, n, unit]) => sum + (sign === '- ' ? -1 : 1) * (unit === '%' ? (n / 100) * whole : +n), 0);
+      const [a = '0px', b = a, c = a, d = b] = sides[0] === 'none' ? [] : sides;
+      const cut = [px(a, box.height), px(b, box.width), px(c, box.height), px(d, box.width)]
+        .map((side) => Math.max(0, Math.round(side)));
+      return { top: box.top + cut[0], right: box.right - cut[1], bottom: box.bottom - cut[2], left: box.left + cut[3] };
+    };
     new MutationObserver((_, observer) => {
       observer.disconnect();
-      const slides = slot.getAnimations();
-      const tops = [];
-      for (const slide of slides) slide.pause();
-      for (let step = 0; step < 10 && slides.length > 0; step++) {
-        for (const slide of slides) {
-          slide.currentTime = (slide.effect.getComputedTiming().duration * step) / 10;
-        }
-        tops.push(top());
+      const moves = glass.getAnimations().filter((move) => move.transitionProperty === 'clip-path');
+      const steps = [];
+      // The rest waits, too: what hides the card at the end must not come first.
+      const all = slot.getAnimations({ subtree: true });
+      for (const move of all) move.pause();
+      for (let step = 0; step < 10 && moves.length > 0; step++) {
+        for (const move of moves) move.currentTime = (move.effect.getComputedTiming().duration * step) / 10;
+        steps.push(seen());
       }
-      for (const slide of slides) slide.play();
-      // Fails when something breaks the slide off on its way.
-      Promise.all(slides.map((slide) => slide.finished)).then(() => {
-        const settle = () => {
-          if (slot.getAnimations().length > 0) return requestAnimationFrame(settle);
-          if (!slot.hidden) tops.push(top());
-          done(tops);
-        };
-        settle();
+      for (const move of all) move.play();
+      // Fails when something breaks it off on its way.
+      Promise.all(moves.map((move) => move.finished)).then(() => {
+        if (!slot.hidden) steps.push(seen());
+        done(steps);
       }, failed);
     }).observe(slot, { attributeFilter: ['hidden'] });
-  })`);
+  });
+  0; // Not the promise: it would be waited for.`);
+  return () => page.evaluate<Seen[]>('window.growth');
+}
+
+const widths = (steps: readonly Seen[]) => steps.map(({ left, right }) => Math.round(right - left));
+const heights = (steps: readonly Seen[]) =>
+  steps.map(({ top, bottom }) => Math.round(bottom - top));
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('the card slides up from the bottom, and back down', async ({ page }) => {
-    await page.goto(PARIS_EVENING);
-    const up = nextSlide(page);
-    await moreInfo(page).tap();
-    const rising = await up;
-    const { y } = await settled(moonCard(page));
-    expect(rising[0]).toBeGreaterThan(y + 50);
-    expect(rising.at(-1)).toBe(y);
-    expect(rising).toEqual(rising.toSorted((a, b) => b - a));
-    // Nothing scrolled to reach it while it was still out of view.
-    expect(await page.evaluate<number>(`document.getElementById('map-region').scrollTop`)).toBe(0);
+  for (const [card, button, open, id] of [
+    ['More info', moreInfo, openInfo, 'moon-card'],
+    ['the place', placePill, openPlace, 'place-card'],
+  ] as const) {
+    test(`${card} grows out of its button, and shrinks back into it`, async ({ page }) => {
+      await page.goto(PARIS_EVENING);
+      const { x, y, width, height } = await boxOf(button(page));
+      const up = await nextGrowth(page, id);
+      const opened = await open(page);
+      const growing = await up();
+      // First just the button, where it is.
+      const [first] = growing;
+      expect(Math.abs((first?.left ?? 0) - x)).toBeLessThanOrEqual(1);
+      expect(Math.abs((first?.top ?? 0) - y)).toBeLessThanOrEqual(1);
+      expect(Math.abs((widths(growing)[0] ?? 0) - width)).toBeLessThanOrEqual(1);
+      expect(Math.abs((heights(growing)[0] ?? 0) - height)).toBeLessThanOrEqual(1);
+      // Then ever larger, to the whole card.
+      expect(widths(growing)).toEqual(widths(growing).toSorted((a, b) => a - b));
+      expect(heights(growing)).toEqual(heights(growing).toSorted((a, b) => a - b));
+      const whole = await settled(opened);
+      expect(widths(growing).at(-1)).toBe(Math.round(whole.width));
+      expect(heights(growing).at(-1)).toBe(Math.round(whole.height));
+      // Nothing scrolled to reach it while it was still growing.
+      expect(await page.evaluate<number>(`document.getElementById('map-region').scrollTop`)).toBe(
+        0,
+      );
 
-    const down = nextSlide(page);
-    await moonCard(page).getByRole('button', { name: 'Hide the Moon' }).tap();
-    const falling = await down;
-    await expect(moonCard(page)).toBeHidden();
-    expect(falling[0]).toBe(y);
-    expect(falling.at(-1)).toBeGreaterThan(y + 50);
-    expect(falling).toEqual(falling.toSorted((a, b) => a - b));
-  });
+      const down = await nextGrowth(page, id);
+      await opened.getByRole('button', { name: 'Close' }).tap();
+      const shrinking = await down();
+      await expect(opened).toBeHidden();
+      await expect(button(page)).toBeVisible();
+      expect(heights(shrinking)).toEqual(heights(shrinking).toSorted((a, b) => b - a));
+      expect(heights(shrinking)[0]).toBe(Math.round(whole.height));
+    });
+  }
 
   test('a swipe down closes the card', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    const { at } = await grip(await openMoonInfo(page));
+    const { at } = await grip(await openInfo(page));
     await drawFinger(page, line(at, { x: at.x + 6, y: at.y + 160 }));
     await expect(moonCard(page)).toBeHidden();
     await expect(moreInfo(page)).toBeFocused();
@@ -104,7 +150,7 @@ test.describe('on a phone', () => {
 
   test('a small slow pull lets the card back up', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    const { at, box } = await grip(await openMoonInfo(page));
+    const { at, box } = await grip(await openInfo(page));
     await drawFinger(page, line(at, { x: at.x, y: at.y + 40 }), { restMs: 200 });
     await page.waitForTimeout(300);
     expect(await settled(moonCard(page))).toEqual(box);
@@ -113,7 +159,7 @@ test.describe('on a phone', () => {
   test('a finger that scrolls the details only scrolls them', async ({ page }) => {
     test.skip(!isChromium(page), 'only a real finger scrolls');
     await page.goto(PARIS_EVENING);
-    await openMoonInfo(page);
+    await openInfo(page);
     await showMore(page);
     const { box } = await grip(moonCard(page));
     const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -128,38 +174,31 @@ test.describe('on a phone', () => {
 
   test('the time slider keeps the finger to itself', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    const time = await openPill(page, 'Time');
-    const slider = await settled(time.getByRole('slider', { name: 'Time on the timeline' }));
+    await openInfo(page);
+    const slider = await settled(timeSlider(page));
     const from = { x: slider.x + slider.width / 2, y: slider.y + slider.height / 2 };
     await drawFinger(page, line(from, { x: from.x + 60, y: from.y + 150 }));
     await page.waitForTimeout(300);
-    await expect(time).toBeVisible();
+    await expect(moonCard(page)).toBeVisible();
   });
 
-  test('the place panel leaves with a swipe up, the time panel with a swipe down', async ({
-    page,
-  }) => {
+  test('the place card leaves with a swipe up', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    const place = await openPill(page, 'Place');
+    const place = await openPlace(page);
     const top = await grip(place);
     await drawFinger(page, line(top.at, { x: top.at.x, y: top.at.y - 80 }, 4));
     await expect(place).toBeHidden();
-    await expect(pill(page, 'Place')).toHaveAttribute('aria-expanded', 'false');
-
-    const time = await openPill(page, 'Time');
-    const low = await grip(time);
-    await drawFinger(page, line(low.at, { x: low.at.x, y: low.at.y + 200 }));
-    await expect(time).toBeHidden();
+    await expect(placePill(page)).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
 test.describe('on a phone on its side', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
-  test('the card leaves to the left', async ({ page }) => {
+  test('the card leaves downwards there, too', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    const { at } = await grip(await openMoonInfo(page));
-    await drawFinger(page, line(at, { x: at.x - 130, y: at.y + 10 }));
+    const { at } = await grip(await openInfo(page));
+    await drawFinger(page, line(at, { x: at.x + 6, y: at.y + 160 }));
     await expect(moonCard(page)).toBeHidden();
   });
 });
@@ -173,9 +212,12 @@ test.describe('with reduced motion', () => {
 
   test('the card is simply there', async ({ page }) => {
     await page.goto(PARIS_EVENING);
-    const tops = nextSlide(page);
+    const steps = await nextGrowth(page, 'moon-card');
     await moreInfo(page).tap();
-    const { y } = await settled(moonCard(page));
-    expect(new Set(await tops)).toEqual(new Set([y]));
+    const { width, height } = await settled(moonCard(page));
+    const seen = await steps();
+    expect(widths(seen)).toEqual([Math.round(width)]);
+    expect(heights(seen)).toEqual([Math.round(height)]);
+    await expect(placeCard(page)).toBeHidden();
   });
 });

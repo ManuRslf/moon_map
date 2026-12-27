@@ -386,3 +386,30 @@ Screenshots (computer, phone, and every picture): [docs/screenshots/pictures/](s
 5. **Fog and thin clouds** have their own words now: "Fog may hide the Moon" or "Probably too foggy"
    when one sees less than 1 km, and "Thin clouds may dim the Moon" when the only clouds are high up.
    The next good time is never in fog.
+
+## Demo (the time on the map)
+
+Screenshots (phone, sideways, computer): [docs/screenshots/tapes/](screenshots/tapes/).
+
+1. **The map alone.** Open the site: the map, the place at the top left, and the date and the time at the
+   bottom. Nothing else, on a computer too.
+2. **Pull the days** under the mark: whole days, at the same local time, with the Moon of each evening.
+   A flick runs on. **Pull the hours** in steps of five minutes. The line under them is solid while the Moon
+   is up and dotted while it is down; a blue dot is moonrise, a pink one moonset.
+3. **Tap** a day or an hour to go there, or the words in the middle for the calendar and the clock. With the
+   keyboard, arrows step a day or five minutes, Page Up and Down a week or an hour.
+4. **Now** appears two minutes away from the present, and takes you back.
+5. **Clock changes.** In Paris, pick 29 March 2026 and 02:30: "The clocks skip 02:30 that day". On
+   25 October it comes twice.
+6. **Press the place.** The button grows into its card. Search, take **Where I am**, one of the last places
+   you chose, or type **Coordinates**. The map flies there while a small Moon turns in the button: three
+   seconds at most, to the other side of the world too (it was nine).
+7. **More info** grows out of its button the same way, with the verdict, the graph with the clouds, and
+   the time slider. **Show more** has all the numbers.
+8. **The blur.** Behind an open card the map is a little blurred. Hold the time slider, or pull the graph:
+   it turns sharp until you let go. A tap beside the card closes it and never moves your place.
+9. **Loading.** On a slow connection, a Moon in pixels goes from dark to full and back, then flies to its
+   place on the map. With reduced motion switched on it stands still.
+
+Measured on a simulated phone, processor slowed 4 times (7 times): cards and blur 54–60 (42–60) frames a
+second, the time slider with the map turning sharp 60 (50), the tapes 56–60 (50–59).

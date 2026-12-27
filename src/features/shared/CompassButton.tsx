@@ -1,5 +1,5 @@
 import { useAppStore } from '../../app/store';
-import { useHasTouch } from '../../app/useIsTabletUp';
+import { useHasTouch } from '../../app/screen';
 import { toggleCompass } from './compass';
 import { IconCompass } from './icons';
 import { IconButton } from './Tip';

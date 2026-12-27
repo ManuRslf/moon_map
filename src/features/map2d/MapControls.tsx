@@ -1,22 +1,14 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useState, type RefObject } from 'react';
-import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import { CompassButton } from '../shared/CompassButton';
 import { IconGrab, IconLocate, IconMinus, IconPlus } from '../shared/icons';
-import { lookUpElevation } from '../shared/lookUpElevation';
+import { LoadingMoon } from '../shared/LoadingMoon';
+import { canLocate, locate } from '../shared/locate';
 import { IconButton } from '../shared/Tip';
 import { CompassStatus } from './CompassBeam';
 import styles from './MapControls.module.css';
 import { NorthMark } from './NorthMark';
-
-const LOCATING = 'Finding your location…';
-
-function locationError(error: GeolocationPositionError): string {
-  return error.code === error.PERMISSION_DENIED
-    ? 'Location access is off. Allow it in the browser’s site settings, or search for a place.'
-    : 'Couldn’t get your location. Try again, or search for a place.';
-}
 
 interface Props {
   map: MapLibreMap;
@@ -33,33 +25,17 @@ interface Props {
  */
 export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton }: Props) {
   const [status, setStatus] = useState('');
-  const canLocate = 'geolocation' in navigator;
+  const [locating, setLocating] = useState(false);
 
-  function locate() {
-    setStatus(LOCATING);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setStatus('');
-        useAppStore
-          .getState()
-          .setObserver(
-            { latitude: coords.latitude, longitude: coords.longitude, elevationM: 0 },
-            null,
-            {
-              elevationKnown: false,
-            },
-          );
-        void lookUpElevation(elevation);
-      },
-      (error) => {
-        setStatus(locationError(error));
-      },
-      { maximumAge: 600_000, timeout: 15_000 },
-    );
+  async function goWhereIAm() {
+    setStatus('');
+    setLocating(true);
+    setStatus(await locate(elevation));
+    setLocating(false);
   }
 
   return (
-    <div className={styles.controls} data-arrow-moves="left">
+    <div className={styles.controls} data-over-map="">
       <div className={styles.group}>
         <IconButton label="Zoom in" className={styles.button} onClick={() => map.zoomIn()}>
           <IconPlus />
@@ -73,10 +49,10 @@ export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton
           <IconButton
             label="Use my location"
             className={styles.button}
-            disabled={status === LOCATING}
-            onClick={locate}
+            disabled={locating}
+            onClick={() => void goWhereIAm()}
           >
-            <IconLocate />
+            {locating ? <LoadingMoon /> : <IconLocate />}
           </IconButton>
         </div>
       ) : null}
@@ -95,6 +71,9 @@ export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton
         <CompassButton label="Use the compass" className={styles.button} />
       </div>
       <NorthMark map={map} />
+      <p className="visually-hidden" aria-live="polite">
+        {locating ? 'Finding your location…' : ''}
+      </p>
       <p className={styles.status} aria-live="polite">
         {status}
       </p>

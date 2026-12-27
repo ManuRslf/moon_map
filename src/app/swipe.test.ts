@@ -3,9 +3,8 @@ import { swipeCloses, swipeKind, toEdge } from './swipe';
 
 describe('toEdge', () => {
   it('counts the way toward the edge the card came from', () => {
-    expect(toEdge('bottom', 5, 40)).toBe(40);
-    expect(toEdge('top', 5, 40)).toBe(-40);
-    expect(toEdge('left', -30, 4)).toBe(30);
+    expect(toEdge('bottom', 40)).toBe(40);
+    expect(toEdge('top', 40)).toBe(-40);
   });
 });
 
@@ -19,8 +18,7 @@ describe('swipeKind', () => {
     expect(swipeKind('bottom', 2, -9)).toBe('other');
     expect(swipeKind('bottom', 9, 5)).toBe('other');
     expect(swipeKind('top', 2, -9)).toBe('away');
-    expect(swipeKind('left', -9, 5)).toBe('away');
-    expect(swipeKind('left', 9, 5)).toBe('other');
+    expect(swipeKind('top', -9, 5)).toBe('other');
   });
 });
 

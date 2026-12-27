@@ -15,8 +15,26 @@ import { VerdictPicture } from './VerdictPicture';
 
 const NAMES: Record<Outlook, string> = { up: 'Good', side: 'Uncertain', down: 'Poor' };
 
-/** "Next good time Wed 23 Dec, 18:00": jumps there. */
-function NextGoodTime() {
+const FORECAST_TIP =
+  'How many of 51 ECMWF forecasts show less than 30% cloud here, up to about 15 days ahead';
+
+/** The chance of a clear sky, or why it is not known; how it is counted waits behind the icon. */
+function CloudLine({ children }: { children: string }) {
+  return (
+    <p className={styles.detail}>
+      {children}
+      <span className={styles.info}>
+        <Term tip={FORECAST_TIP}>
+          <IconInfo />
+          <span className="visually-hidden">How this is counted</span>
+        </Term>
+      </span>
+    </p>
+  );
+}
+
+/** "Next good time Wed 23 Dec, 18:00": jumps there. `explained`: the verdict has its icon already. */
+function NextGoodTime({ explained }: { explained: boolean }) {
   const observer = useAppStore((s) => s.observer);
   const instant = useAppStore((s) => s.instant);
   const refraction = useAppStore((s) => s.refraction);
@@ -29,6 +47,7 @@ function NextGoodTime() {
   const { weekday, moment } = formatPillTime(next.time, timeZone);
   const when = `${weekday} ${moment}`;
   const clouds = forecast && cloudsAt(forecast, next.time);
+  const sky = clouds ? clearSky(clouds) : unknownClouds(weather, next.time);
   return (
     <>
       <p className={`${styles.detail} ${styles.later}`}>
@@ -43,9 +62,7 @@ function NextGoodTime() {
           <IconChevronRight />
         </button>
       </p>
-      <p className={styles.detail}>
-        {clouds ? clearSky(clouds) : unknownClouds(weather, next.time)}
-      </p>
+      {explained ? <p className={styles.detail}>{sky}</p> : <CloudLine>{sky}</CloudLine>}
     </>
   );
 }
@@ -59,19 +76,16 @@ function VerdictLine() {
       </span>
       <div className={styles.text} data-testid="verdict">
         <p className={styles.headline}>{headline}</p>
-        {detail ? <p className={styles.detail}>{detail}</p> : null}
-        {outlook === 'down' ? <NextGoodTime /> : null}
+        {detail ? <CloudLine>{detail}</CloudLine> : null}
+        {outlook === 'down' ? <NextGoodTime explained={detail !== null} /> : null}
       </div>
     </>
   );
 }
 
-const FORECAST_TIP =
-  'How many of 51 ECMWF forecasts show less than 30% cloud here, up to about 15 days ahead';
-
 /**
  * Is now a good time to see the Moon, clouds included, and if not, when? A picture and a short
- * headline for a glance, the reasons below; how the chance is counted waits behind an info icon.
+ * headline for a glance, the reasons below.
  */
 export function Verdict({ className }: { className?: string | undefined }) {
   return (
@@ -82,12 +96,6 @@ export function Verdict({ className }: { className?: string | undefined }) {
       <ComputeBoundary>
         <VerdictLine />
       </ComputeBoundary>
-      <span className={styles.info}>
-        <Term tip={FORECAST_TIP}>
-          <IconInfo />
-          <span className="visually-hidden">Chance of clear sky</span>
-        </Term>
-      </span>
     </section>
   );
 }

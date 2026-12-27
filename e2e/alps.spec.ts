@@ -1,5 +1,17 @@
 import type { Page } from '@playwright/test';
-import { boxOf, credits, expect, openSettings, PARIS, moreInfo, pill, test } from './support';
+import {
+  boxOf,
+  closeCard,
+  credits,
+  expect,
+  moreInfo,
+  openSettings,
+  PARIS,
+  placePill,
+  showMore,
+  tape,
+  test,
+} from './support';
 
 const GENEVA = 'lat=46.2096&lon=6.1503&elev=375';
 // Moments of Sun 15 March 2026 from Geneva, found with the core (moonTrack + closestApproach over
@@ -32,8 +44,10 @@ test('around Mont Blanc from Geneva: the key names it and the heat is on', async
   terrain,
 }) => {
   await page.goto(`/?${GENEVA}&t=${MONT_BLANC_AT}`);
+  await showMore(page);
   await expect(legend(page)).toContainText(HEAT_LINE, READY);
   await expect(legend(page)).toContainText('Moon by Mont Blanc / Monte Bianco now');
+  await closeCard(page);
   await credits(page).getByRole('button', { name: 'All credits' }).click();
   await expect(credits(page)).toContainText('Summits © OpenStreetMap contributors (ODbL)');
   await expect(credits(page)).toContainText(
@@ -61,7 +75,9 @@ test("the arrow points to the day's best summit and its tap goes there", async (
 
 test('once the Moon has passed them all, no arrow points back at the past', async ({ page }) => {
   await page.goto(`/?${GENEVA}&t=${AFTER_AT}`);
+  await showMore(page);
   await expect(legend(page)).toContainText(HEAT_LINE, READY);
+  await closeCard(page);
   await page.waitForTimeout(300);
   await expect(arrow(page)).toHaveCount(0);
 });
@@ -71,20 +87,26 @@ test('the switch turns it all off, remembered; no tile is fetched while off', as
   terrain,
 }) => {
   await page.goto(`/?${GENEVA}&t=${MONT_BLANC_AT}`);
+  await showMore(page);
   await expect(legend(page)).toContainText(HEAT_LINE, READY);
+  await closeCard(page);
   const menu = await openSettings(page);
   await menu.getByRole('switch', { name: 'Alps alignments' }).click();
-  await expect(legend(page)).not.toContainText(HEAT_LINE);
-  await expect(legend(page)).not.toContainText('Moon by');
   await expect(credits(page)).not.toContainText('Summits ©');
   await expect(menu.getByRole('radio', { name: /Around/ })).toBeDisabled();
+  await closeCard(page);
+  await showMore(page);
+  await expect(legend(page)).not.toContainText(HEAT_LINE);
+  await expect(legend(page)).not.toContainText('Moon by');
 
   const fetched = terrain.requests.length;
   await page.reload();
+  await showMore(page);
   await expect(legend(page)).toContainText('Moon now');
+  await expect(legend(page)).not.toContainText('Finding summits');
+  await closeCard(page);
   const reopened = await openSettings(page);
   await expect(reopened.getByRole('switch', { name: 'Alps alignments' })).not.toBeChecked();
-  await expect(legend(page)).not.toContainText('Finding summits');
   expect(terrain.requests).toHaveLength(fetched);
 });
 
@@ -93,13 +115,20 @@ test('"How close" changes what counts as around, and fetches nothing', async ({
   terrain,
 }) => {
   await page.goto(`/?${GENEVA}&t=${BARGY_AT}`);
+  await showMore(page);
   await expect(legend(page)).toContainText('Moon by Grand Bargy now', READY);
   const fetched = terrain.requests.length;
-  const menu = await openSettings(page);
-  await menu.getByRole('radio', { name: /Close/ }).check();
+  const choose = async (closeness: RegExp) => {
+    await closeCard(page);
+    const menu = await openSettings(page);
+    await menu.getByRole('radio', { name: closeness }).check();
+    await closeCard(page);
+    await showMore(page);
+  };
+  await choose(/Close/);
   await expect(legend(page)).not.toContainText('Moon by');
   await expect(legend(page)).toContainText(HEAT_LINE);
-  await menu.getByRole('radio', { name: /Around/ }).check();
+  await choose(/Around/);
   await expect(legend(page)).toContainText('Moon by Grand Bargy now');
   expect(terrain.requests).toHaveLength(fetched);
 });
@@ -113,6 +142,7 @@ test('Paris is out of range: no summits, no worker, no tile, no key line', async
     if (/alps\.worker|alpsPeaks/.test(request.url())) lazy.push(request.url());
   });
   await page.goto(`/?${PARIS}`);
+  await showMore(page);
   await expect(legend(page)).toContainText('Moon now');
   await expect(legend(page)).not.toContainText('Summits');
   await expect(legend(page)).not.toContainText('Finding summits');
@@ -131,6 +161,7 @@ test('a failing tile shows the notice, never a partial heat map', async ({
   await expect(
     page.getByRole('status').filter({ hasText: "Mountain heights couldn't load" }),
   ).toContainText('Alps alignments are unavailable for now.', READY);
+  await showMore(page);
   await expect(legend(page)).not.toContainText(HEAT_LINE);
   await expect(credits(page)).not.toContainText('Summits ©');
 });
@@ -142,13 +173,16 @@ const apart = (a: Box, b: Box) =>
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('the arrow stays clear of the pills, More info and the zoom buttons', async ({ page }) => {
+  test('the arrow stays clear of the place, the date and time, More info and the buttons', async ({
+    page,
+  }) => {
     // Grenoble: the summit lies to the right, where the buttons are.
     await page.goto('/?lat=45.19&lon=5.72&elev=212&t=2026-12-21T08:00:00Z');
     await expect(arrow(page)).toBeVisible(READY);
     const a = await boxOf(arrow(page));
     const zoom = page.getByRole('button', { name: 'Zoom out' });
-    for (const other of [pill(page, 'Place'), pill(page, 'Time'), moreInfo(page), zoom]) {
+    const north = page.getByRole('img', { name: 'North is up' });
+    for (const other of [placePill(page), tape(page, 'Date'), moreInfo(page), zoom, north]) {
       expect(apart(a, await boxOf(other))).toBe(true);
     }
     expect(a.x).toBeGreaterThanOrEqual(0);

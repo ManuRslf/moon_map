@@ -1,0 +1,27 @@
+/* Over the map and everything on it, under the open card. */
+.backdrop {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  background: rgb(5 7 13 / 0.28);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  transition:
+    opacity 240ms ease-out,
+    visibility 0s 240ms;
+}
+
+/* It takes the taps from the start, before any of it shows. */
+.backdrop[data-open='true'] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 240ms ease-out;
+}
+
+/* The time is held: the map is what one looks at. */
+.backdrop[data-open='true'][data-clear='true'] {
+  opacity: 0;
+  transition-duration: 140ms;
+}

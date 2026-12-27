@@ -13,13 +13,10 @@ function useMedia(query: MediaQueryList): boolean {
   );
 }
 
-/** ≥ 768 px: the card and panels sit on the left; below it, the phone layout (top and bottom). */
-const tabletUp = window.matchMedia('(min-width: 768px)');
+/** A phone held upright: a card takes the whole width. Anywhere else the map shows beside it. */
+const upright = window.matchMedia('(max-width: 767px) and (min-height: 500px)');
 
-/**
- * A phone, upright or sideways (narrow, or too short for a card beside the map): the map comes
- * alone, and the Moon card with the verdict waits behind "More info".
- */
+/** A phone, upright or sideways: a swipe closes a card. */
 const compact = window.matchMedia('(max-width: 767px), (max-height: 499px)');
 
 /** A touch screen as the main pointer: phones and tablets, where a compass may be. */
@@ -29,8 +26,8 @@ export function useHasTouch(): boolean {
   return useMedia(coarse);
 }
 
-export function useIsTabletUp(): boolean {
-  return useMedia(tabletUp);
+export function useIsUpright(): boolean {
+  return useMedia(upright);
 }
 
 export function useIsCompact(): boolean {

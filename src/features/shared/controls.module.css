@@ -203,7 +203,7 @@
   cursor: pointer;
 }
 
-/* A collapsible group in the settings ("Manual location", "Display", "About"): closed by default. */
+/* A collapsible group in the settings ("Display", "About"): closed by default. */
 .drawer {
   min-width: 0;
 }

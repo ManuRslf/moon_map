@@ -1,11 +1,12 @@
-/* What the surfaces over the map share: the Moon card, the pill panels and the Settings menu. */
+/* What the cards over the map share: the place's, More info and the Settings menu. */
 
 /*
- * A grid cell's content: a column that takes clicks. Where it sits in the cell and how tall it may
- * grow are the grid's (App.module.css), set in one place: a module that composes this one can be
- * emitted after a later override and win.
+ * A card's place: a column that takes clicks, above the backdrop. Where it sits and how tall it may
+ * grow is App.module.css's, set in one place: a module that composes this one can be emitted after a
+ * later override and win.
  */
 .slot {
+  z-index: 3;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -14,47 +15,72 @@
 
 .slot[hidden] {
   display: none;
+  pointer-events: none;
 }
 
 /*
- * On a phone a card slides in from the edge it belongs to and back out, in as long as the map takes
- * to make way (camera.ts). Older browsers show and hide it at once.
+ * A card grows out of its button and shrinks back into it: its glass is clipped to the button's size
+ * (measured, useButtonSize) and opens up, and what is on it fades in. The clip is on the glass itself:
+ * on a parent it would switch its blur off. In as long as the map takes to make way (camera.ts).
+ * Older browsers show and hide it at once.
  */
-@media (max-width: 767px), (max-height: 499px) {
-  .slot[data-map-cover='bottom'] {
-    --away: 0 calc(100% + var(--space-3) + var(--safe-bottom));
+.grows {
+  clip-path: inset(-48px round var(--radius-surface));
+}
+
+.growsFromPlace {
+  composes: grows;
+  --as-button: inset(
+    0 calc(100% - var(--place-width, 8rem)) calc(100% - var(--place-height, 44px)) 0 round 22px
+  );
+}
+
+.growsFromInfo {
+  composes: grows;
+  --as-button: inset(
+    calc(100% - var(--info-height, 44px)) 0 0 calc(100% - var(--info-width, 8rem)) round 22px
+  );
+}
+
+.slot[hidden] .grows {
+  clip-path: var(--as-button);
+}
+
+.slot[hidden] .grows > * {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot {
+    transition:
+      translate var(--grow),
+      display var(--grow-ms) allow-discrete;
   }
 
-  /* From behind the pills. */
-  .slot[data-map-cover='top'] {
-    --away: 0 calc(-100% - 2 * var(--space-3) - var(--target) - var(--safe-top));
+  .grows {
+    transition: clip-path var(--grow);
   }
 
-  .slot[data-map-cover='left'] {
-    --away: calc(-100% - var(--space-3) - var(--safe-left));
+  .grows > * {
+    transition: opacity 240ms ease-out 80ms;
   }
 
-  .slot[hidden] {
-    translate: var(--away);
-    pointer-events: none;
+  .slot[hidden] .grows > * {
+    transition: opacity 120ms ease-out;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .slot {
-      transition:
-        translate 200ms cubic-bezier(0.2, 0, 0, 1),
-        display 200ms allow-discrete;
+  @starting-style {
+    .slot:not([hidden]) .grows {
+      clip-path: var(--as-button);
     }
 
-    @starting-style {
-      .slot:not([hidden]) {
-        translate: var(--away);
-      }
+    .slot:not([hidden]) .grows > * {
+      opacity: 0;
     }
   }
 }
 
-/* A panel's title bar: the title, and Close at the end. */
+/* A card's title bar: the title, and Close at the end. */
 .header {
   display: flex;
   flex: none;
@@ -78,7 +104,7 @@
   scrollbar-width: thin;
 }
 
-/* A panel's content under its title bar. */
+/* A card's content under its title bar. */
 .body {
   composes: scroll;
   display: grid;

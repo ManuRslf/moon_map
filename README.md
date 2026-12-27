@@ -4,13 +4,15 @@
 the Moon's direction on the map, how high it stands, when it rises and sets, and whether the clouds
 are likely to let you see it.
 
-![Moon Map: the Moon's direction from Nice, with forecast clouds on the map and a small picture of the clear night sky saying it is a great time to see the Moon](docs/images/hero.png)
+![Moon Map: the Moon's direction from Nice, with forecast clouds on the map, the days with their Moons and the hours at the bottom](docs/images/hero.png)
 
 ## What it does
 
 - **A clear answer.** A small picture shows what you will see from there: a bright Moon, fog, rain, or
   a Moon behind the mountains. Its green, amber or red ring says whether it's a good time to look.
   When it isn't, one tap takes you to the next good time.
+- **Time under your thumb.** The date and the hour lie on the map as two endless tapes: pull them,
+  and everything follows. Every day shows its Moon.
 - **The Moon on the map.** Lines show where it is now, where it rises and where it sets. Drag the
   Moon around your place to move through time.
 - **Honest clouds.** The map shows as much cloud as the forecast gives, hour by hour. You always see
@@ -19,20 +21,20 @@ are likely to let you see it.
   straight up on the screen, it is right in front of you.
 - **The Moon over the Alps.** See which summits the Moon passes today from where you stand, with
   those hidden behind other mountains left out.
-- **Made for a phone in your hand.** The map fills the screen. Cards slide in and leave with a swipe,
-  a double tap zooms, and the screen stays on while you use the compass.
+- **Made for a phone in your hand.** The map fills the screen. Cards grow out of their button and
+  leave with a swipe, a double tap zooms, and the screen stays on while you use the compass.
 - **A day or a week at a glance.** The Moon's height through the day, with the clouds behind it.
 - **Easy to share.** One tap sends or copies a link to the place and the moment you are looking at.
-- **Yours, without an account.** It opens at the last place you chose, remembered only in your
-  browser. There is no server of our own.
+- **Yours, without an account.** It opens at the last place you chose, and the few before it are one
+  tap away. They are remembered only in your browser. There is no server of our own.
 
 <table>
   <tr>
     <td width="72%"><img src="docs/images/alps.png" alt="From Geneva, the crescent Moon lines up with Mont Blanc; nearby summits glow gold on the map"></td>
-    <td width="28%" rowspan="2"><img src="docs/images/phone.png" alt="The same view on a phone: map on top, verdict and Moon card below"></td>
+    <td width="28%" rowspan="2"><img src="docs/images/phone.png" alt="On a phone: the map alone, with the days and the hours to pull at the bottom"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/timeline.png" alt="The time panel: the Moon's height over the day, with the range of forecast cloud behind it"></td>
+    <td><img src="docs/images/timeline.png" alt="More info: a picture that says whether it is a good time, and the Moon's height over the day with the range of forecast cloud behind it"></td>
   </tr>
 </table>
 
@@ -136,6 +138,8 @@ The steps that led to today's app are told in [docs/steps.md](docs/steps.md).
 - **Compass:** magnetic declination from the
   [World Magnetic Model 2025](https://www.ncei.noaa.gov/products/world-magnetic-model) (NOAA NCEI
   and the British Geological Survey).
+- **Loading Moon:** drawn in pixels after NASA's
+  [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) (Scientific Visualization Studio).
 - **Font and icons:** [Jersey 25](https://github.com/scfried/soft-type-jersey) (OFL 1.1),
   [Phosphor](https://phosphoricons.com) (MIT).
 

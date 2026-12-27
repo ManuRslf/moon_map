@@ -4,7 +4,7 @@ import { IconShare } from '../features/shared/icons';
 import styles from './ShareButton.module.css';
 import { useAppStore } from './store';
 import { serializeUrlState } from './urlState';
-import { useHasTouch } from './useIsTabletUp';
+import { useHasTouch } from './screen';
 
 const MESSAGE_MS = 2_500;
 

@@ -1,0 +1,66 @@
+/* Clicks beside the pill reach the map. */
+.bar {
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  pointer-events: none;
+}
+
+/* A long place name gives way before the settings gear. */
+.pill {
+  composes: pill from './Pill.module.css';
+  position: relative;
+  max-width: min(100%, 26rem);
+}
+
+/*
+ * Open: its card is around it. The pin stays, as the start of the search field, and the name fades.
+ * Above the card until that has shrunk back.
+ */
+.bar[data-open='true'] {
+  z-index: 4;
+}
+
+.bar[data-open='true'] .pill {
+  pointer-events: none;
+}
+
+.bar[data-open='true'] .text,
+.bar[data-open='true'] .glass {
+  opacity: 0;
+}
+
+.glass {
+  composes: glass from './Pill.module.css';
+}
+
+.text {
+  composes: text from './Pill.module.css';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition: z-index 0s var(--grow-ms);
+  }
+
+  .bar[data-open='true'] {
+    transition: none;
+  }
+
+  .text {
+    transition: opacity 140ms ease-out;
+  }
+
+  .bar[data-open='false'] .text {
+    transition: opacity 180ms ease-out 140ms;
+  }
+
+  .bar[data-open='false'] .glass {
+    transition: opacity 0s var(--grow-ms);
+  }
+}
+
+/* The first visit: an action to take, not a place. */
+.invite {
+  color: var(--earthshine-strong);
+}

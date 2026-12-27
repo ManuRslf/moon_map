@@ -6,18 +6,18 @@ import { ComputeBoundary } from '../features/shared/ComputeBoundary';
 import controls from '../features/shared/controls.module.css';
 import { GlassPanel } from '../features/shared/GlassPanel';
 import { IconChevronDown, IconClose } from '../features/shared/icons';
+import { IconButton } from '../features/shared/Tip';
 import { TimeDetails } from '../features/timeline/TimeDetails';
+import { Timeline } from '../features/timeline/Timeline';
 import { Verdict } from '../features/verdict/Verdict';
 import { WeatherDetails } from '../features/weather/WeatherDetails';
+import { CARD_IDS, closeCard } from './cards';
 import styles from './MoonCard.module.css';
-import { ShareButton } from './ShareButton';
-import { useAppStore } from './store';
-import { IconButton } from '../features/shared/Tip';
-import { hideMoonCard } from './moonCardFocus';
-import { MOON_CARD_ID } from './panels';
 import { Resting } from './Resting';
+import { useIsUpright } from './screen';
+import { ShareButton } from './ShareButton';
 import { Slot } from './Slot';
-import { useIsCompact, useIsTabletUp } from './useIsTabletUp';
+import { useAppStore } from './store';
 
 /** The place's and the moment's rows in the details' "More details". */
 const DETAILS = (
@@ -28,42 +28,52 @@ const DETAILS = (
 );
 
 /**
- * The Moon at a glance, over the map (top left from tablets up, at the bottom on phones): phase,
- * position, the map's key. "Show more" grows it into the full details, scrolling inside. It steps
- * aside while either pill's panel is open: from tablets up the panel takes its place; on phones the
- * map keeps the room between the panel and the screen's edge. On a phone, upright or sideways, it
- * also carries the verdict and waits behind "More info" until asked for.
+ * "More info": the verdict, the Moon at a glance, and its day as a graph with the clouds and the slider that
+ * moves the time. "Show more" grows it into everything else, scrolling inside. Never there on
+ * arrival: it grows out of its button (MoreInfo) at the bottom of the map.
  */
 export function MoonCard({ className }: { className?: string | undefined }) {
-  const tabletUp = useIsTabletUp();
-  const compact = useIsCompact();
-  const moonInfoOpen = useAppStore((s) => s.moonInfoOpen);
+  const upright = useIsUpright();
+  const shown = useAppStore((s) => s.openCard === 'info');
   const showVerdict = useAppStore((s) => s.showVerdict);
   const detailsOpen = useAppStore((s) => s.detailsOpen);
-  const panelOpen = useAppStore((s) => s.openPanel !== null);
-  const shown = !panelOpen && (!compact || moonInfoOpen);
+  const glance = (
+    <ComputeBoundary>
+      <MoonGlance />
+    </ComputeBoundary>
+  );
 
   return (
     <Slot
-      side={tabletUp ? 'left' : 'bottom'}
+      edge="bottom"
+      cover={upright ? 'bottom' : 'right'}
       shown={shown}
-      onSwipeAway={hideMoonCard}
+      onSwipeAway={closeCard}
       className={className}
     >
       <GlassPanel
         as="section"
-        id={MOON_CARD_ID}
+        id={CARD_IDS.info.card}
         tabIndex={-1}
         aria-label="Moon"
         variant="overlay"
         className={styles.card}
       >
         <Resting shown={shown}>
-          {compact && showVerdict ? <Verdict className={styles.verdict} /> : null}
-          <ComputeBoundary>
-            <MoonGlance />
-            <MapKey />
-          </ComputeBoundary>
+          <div className={styles.head}>
+            {showVerdict ? <Verdict /> : glance}
+            <div className={styles.close}>
+              <IconButton label="Close" onClick={closeCard}>
+                <IconClose />
+              </IconButton>
+            </div>
+          </div>
+          {showVerdict ? glance : null}
+          <div role="group" className={styles.graph} aria-label="Timeline">
+            <ComputeBoundary>
+              <Timeline more={detailsOpen} />
+            </ComputeBoundary>
+          </div>
           <div className={styles.actions}>
             <button
               type="button"
@@ -77,18 +87,12 @@ export function MoonCard({ className }: { className?: string | undefined }) {
                 <IconChevronDown />
               </span>
             </button>
-            <div className={styles.end}>
-              <ShareButton />
-              {compact ? (
-                <IconButton label="Hide the Moon" onClick={hideMoonCard}>
-                  <IconClose />
-                </IconButton>
-              ) : null}
-            </div>
+            <ShareButton />
           </div>
           <div id="moon-details" className={styles.details} hidden={!detailsOpen}>
             {detailsOpen ? (
               <ComputeBoundary>
+                <MapKey />
                 <MoonDetails weather={<WeatherDetails />} details={DETAILS} />
               </ComputeBoundary>
             ) : null}

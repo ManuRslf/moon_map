@@ -1,14 +1,13 @@
 import type { Page } from '@playwright/test';
 import {
   boxOf,
-  credits,
   expect,
   mapRegion,
-  moonCard,
-  openPill,
+  openPlace,
   PARIS,
-  pill,
   placeName,
+  placePill,
+  tape,
   test,
 } from './support';
 
@@ -19,7 +18,7 @@ const marker = (page: Page) => mapRegion(page).getByRole('img', { name: 'Observe
 const params = (page: Page) => new URL(page.url()).searchParams;
 
 async function findParis(page: Page) {
-  const panel = await openPill(page, 'Place');
+  const panel = await openPlace(page);
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
   await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();
@@ -51,7 +50,7 @@ test('a first visit asks for a place, and the address names none', async ({ page
   await expect(placeName(page)).toHaveText('Pick a place');
   await expect(page).toHaveURL(/t=/);
   expect(params(page).has('lat')).toBe(false);
-  await pill(page, 'Place').click();
+  await placePill(page).click();
   await expect(page.getByRole('searchbox', { name: 'Find a place' })).toBeFocused();
 });
 
@@ -88,7 +87,6 @@ test('opening someone’s link does not replace your place', async ({ page }) =>
 test('a stray click on the map can be undone, and is then forgotten', async ({ page }) => {
   await page.goto('/');
   await findParis(page);
-  await page.keyboard.press('Escape');
   await expect(undo(page)).toHaveCount(0);
   await clickMap(page);
   await expect(page.getByRole('status').filter({ hasText: 'Place moved' })).toBeAttached();
@@ -121,13 +119,13 @@ test('the offer to undo goes away by itself; the place stays moved', async ({ pa
   await expect(placeName(page)).toHaveText(/^48\./);
 });
 
-test('Undo keeps clear of the card', async ({ page }) => {
+test('Undo keeps clear of the date and time', async ({ page }) => {
   await page.goto(EVENING);
   await expect(marker(page)).toBeVisible();
-  const card = await boxOf(moonCard(page));
-  await page.mouse.click(card.x + card.width + 14, 450);
+  const days = await boxOf(tape(page, 'Date'));
+  await page.mouse.click(days.x + days.width / 2, days.y - 14);
   const { button } = await undoAndMarker(page);
-  expect(button.x).toBeGreaterThanOrEqual(card.x + card.width);
+  expect(button.y + button.height).toBeLessThanOrEqual(days.y);
 });
 
 test.describe('on a phone', () => {
@@ -164,21 +162,21 @@ test.describe('on a phone', () => {
     });
   }
 
-  test('Undo stays on the screen, clear of the credits', async ({ page }) => {
+  test('Undo stays on the screen, clear of the date and time', async ({ page }) => {
     await page.goto(EVENING);
     await expect(marker(page)).toBeVisible();
-    const bottom = await boxOf(credits(page));
+    const bottom = await boxOf(tape(page, 'Date'));
     await page.touchscreen.tap(12, bottom.y - 20);
     const { button, ring } = await undoAndMarker(page);
     expect(button.x).toBeGreaterThanOrEqual(0);
     expect(button.y + button.height).toBeLessThanOrEqual(ring.y);
   });
 
-  test('Undo stays on the screen, clear of the pills', async ({ page }) => {
+  test('Undo stays on the screen, clear of the place', async ({ page }) => {
     await page.goto(`/?${PARIS}&t=2026-06-29T23:30:00Z`);
     await expect(marker(page)).toBeVisible();
-    const pills = await boxOf(pill(page, 'Place'));
-    await page.touchscreen.tap(12, pills.y + pills.height + 24);
+    const pill = await boxOf(placePill(page));
+    await page.touchscreen.tap(12, pill.y + pill.height + 24);
     const { button, ring } = await undoAndMarker(page);
     expect(button.x).toBeGreaterThanOrEqual(0);
     expect(button.y).toBeGreaterThanOrEqual(ring.y + ring.height);

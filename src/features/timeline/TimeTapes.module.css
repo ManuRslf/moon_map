@@ -1,0 +1,225 @@
+/* Two tapes under a fixed mark, straight on the map: no box, a halo keeps the words readable. */
+.tapes {
+  --halo: 0 0 4px #000, 0 0 10px #000;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--moonlight);
+}
+
+.days,
+.hours {
+  position: relative;
+  min-width: 0;
+  height: 62px;
+}
+
+.box {
+  position: relative;
+  height: 100%;
+  border-radius: 12px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.box:active {
+  cursor: grabbing;
+}
+
+.box:has(:focus-visible) {
+  outline: 2px solid var(--earthshine-strong);
+  outline-offset: -3px;
+}
+
+/* Fades out at both ends. */
+.tape {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+
+.cell {
+  position: absolute;
+  top: 0;
+  left: -22px;
+  display: grid;
+  justify-items: center;
+  width: 44px;
+  color: var(--regolith);
+  line-height: 1.5;
+}
+
+.moon {
+  width: 20px;
+  height: 20px;
+  margin: 6px 0 4px;
+}
+
+.hours .cell {
+  top: 6px;
+}
+
+.words {
+  position: absolute;
+  left: 50%;
+  padding: 0 6px;
+  font-size: var(--text-lg);
+  line-height: 26px;
+  text-shadow: var(--halo);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.days .words {
+  top: 32px;
+}
+
+.hours .words {
+  top: 3px;
+  font-size: 1.5rem;
+}
+
+/* The browser's own field, a finger's size over the words: unseen until typed in. */
+.box .field {
+  position: absolute;
+  left: 50%;
+  width: 132px;
+  height: 44px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px;
+  border-color: transparent;
+  outline: none;
+  background: var(--solid);
+  opacity: 0;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.days .field {
+  top: 20px;
+}
+
+.hours .field {
+  top: -2px;
+  width: 96px;
+}
+
+.box .field[data-typing='true'] {
+  opacity: 1;
+}
+
+.sky {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  width: 100%;
+  height: 14px;
+  overflow: visible;
+}
+
+.up,
+.down {
+  fill: none;
+  stroke: var(--moonlight);
+  stroke-width: 3px;
+}
+
+.down {
+  stroke-dasharray: 0 7;
+  stroke-linecap: round;
+  stroke-opacity: 0.75;
+}
+
+.rise,
+.set {
+  fill: var(--earthshine);
+  stroke: #05060a;
+  stroke-width: 2px;
+}
+
+.set {
+  fill: var(--dusk);
+}
+
+.mark {
+  fill: var(--earthshine-strong);
+  stroke: #05060a;
+  stroke-width: 1.5px;
+}
+
+/* Beside the hours, which end before it. */
+.now {
+  position: absolute;
+  top: 4px;
+  right: var(--space-1);
+  min-width: 52px;
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--earthshine-strong);
+  text-shadow: var(--halo);
+  cursor: pointer;
+}
+
+.now[hidden] {
+  display: none;
+  opacity: 0;
+}
+
+.tapes[data-away='true'] .hours .tape {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 16%,
+    #000 calc(100% - 116px),
+    transparent calc(100% - 66px)
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 16%,
+    #000 calc(100% - 116px),
+    transparent calc(100% - 66px)
+  );
+}
+
+.note {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  margin: 0;
+  color: var(--amber);
+  font-size: var(--text-sm);
+  text-align: center;
+  text-shadow: var(--halo);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .now {
+    transition:
+      opacity 180ms ease-out,
+      display 180ms allow-discrete;
+  }
+
+  @starting-style {
+    .now:not([hidden]) {
+      opacity: 0;
+    }
+  }
+}
+
+/* A phone held sideways: side by side. */
+@media (max-height: 499px) {
+  .tapes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

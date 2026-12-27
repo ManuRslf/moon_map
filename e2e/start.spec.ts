@@ -1,4 +1,14 @@
-import { expect, MAP_STYLE_URL, mapRegion, PARIS, test } from './support';
+import type { Page } from '@playwright/test';
+import {
+  expect,
+  MAP_STYLE_URL,
+  mapRegion,
+  moonCard,
+  PARIS,
+  placePill,
+  tape,
+  test,
+} from './support';
 
 const CHAMONIX = 'lat=45.9237&lon=6.8694&elev=1035&place=Chamonix';
 /** A tile server that never answers. */
@@ -67,4 +77,79 @@ test('the mountains load after the map and the Moon', async ({ page, terrain }) 
   await expect(mapRegion(page).getByRole('img', { name: 'Observer' })).toBeVisible();
   await expect.poll(() => terrain.requests.length).toBeGreaterThan(0);
   expect(summits.length).toBeGreaterThan(0);
+});
+
+/** Holds the map back until the test lets it go. */
+async function holdMap(page: Page) {
+  let answer: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(MAP_STYLE_URL, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  return () => {
+    answer?.();
+  };
+}
+const loading = (page: Page) => page.locator('#loading-page');
+
+test('a small Moon goes through its phases until the map is there, then flies to its place', async ({
+  page,
+}) => {
+  const letGo = await holdMap(page);
+  await page.goto(`/?${PARIS}&t=2026-12-23T21:00:00Z`);
+  const moon = page.getByRole('img', { name: 'Loading the map' });
+  await expect(moon).toBeVisible();
+  // Its picture moves from phase to phase, and the rest can already be used.
+  const phase = () =>
+    page.evaluate<string>(
+      `getComputedStyle(document.querySelector('#loading-page img')).transform`,
+    );
+  const first = await phase();
+  await expect.poll(phase).not.toBe(first);
+  await expect(placePill(page)).toBeVisible();
+  await expect(tape(page, 'Date')).toBeVisible();
+  await expect(moonCard(page)).toBeHidden();
+
+  // On every frame from here on, how far the loading Moon is from the one on the map.
+  const flight = page.evaluate<number[]>(`new Promise((done) => {
+    const middle = (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const away = [];
+    const start = performance.now();
+    const look = () => {
+      const from = document.getElementById('loading-page');
+      const to = document.querySelector('#map-region [aria-label^="Moon: Moon"]');
+      if (!from || performance.now() - start > 8000) return done(away);
+      if (to) {
+        const [a, b] = [middle(from), middle(to)];
+        away.push(Math.hypot(a[0] - b[0], a[1] - b[1]));
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  })`);
+  letGo();
+  const away = await flight;
+  await expect(loading(page)).toHaveCount(0);
+  await expect(mapRegion(page).getByRole('img', { name: /^Moon: Moon/ })).toBeVisible();
+  // They fly together, and meet.
+  expect(away.length).toBeGreaterThan(2);
+  expect(away.at(-1)).toBeLessThan(12);
+});
+
+test('with reduced motion the loading Moon stands still, and is simply gone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const letGo = await holdMap(page);
+  await page.goto(`/?${PARIS}&t=2026-12-23T21:00:00Z`);
+  await expect(page.getByRole('img', { name: 'Loading the map' })).toBeVisible();
+  const running = () =>
+    page.evaluate<number>(
+      `document.querySelector('#loading-page').getAnimations({ subtree: true }).length`,
+    );
+  expect(await running()).toBe(0);
+  letGo();
+  await expect(loading(page)).toHaveCount(0);
+  await expect(mapRegion(page).getByRole('img', { name: /^Moon: Moon/ })).toBeVisible();
 });

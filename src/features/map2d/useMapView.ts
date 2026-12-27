@@ -1,7 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAppStore } from '../../app/store';
-import { useIsCompact } from '../../app/useIsTabletUp';
 import { flatProjection } from './flatProjection';
 import { creditsElement, freeRect, type Rect } from './freeRect';
 import type { ViewBounds } from './mapData';
@@ -15,13 +13,13 @@ export interface MapView {
   bounds: ViewBounds;
   /** The part of the screen they leave free… */
   free: Rect;
-  /** …and what stands over it: the buttons and their messages, the verdict, the summit arrow. */
+  /** …and what stands over it: the buttons and their messages, the summit arrow. */
   over: readonly Rect[];
   /** From the world to the screen; what belongs to a place is found `beside` it. */
   project: ReturnType<typeof flatProjection>;
 }
 
-const OVER = '[data-arrow-moves="left"] > *, [data-arrow-moves="down"], [data-map-arrow]';
+const OVER = '[data-over-map] > *, [data-map-arrow]';
 
 function thingsOver(map: MapLibreMap): Rect[] {
   const origin = map.getCanvas().getBoundingClientRect();
@@ -86,22 +84,19 @@ export function useMapView(map: MapLibreMap): { view: MapView; again: () => void
       setView((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
     });
   }, [map]);
-  // With them the verdict's headline comes and goes over the map: looked up anew.
-  const showVerdict = useAppStore((s) => s.showVerdict);
-  const compact = useIsCompact();
   useEffect(() => {
     again();
     map.on('moveend', again);
     const sizes = new ResizeObserver(again);
     const credits = creditsElement();
     if (credits) sizes.observe(credits);
-    for (const element of document.querySelectorAll('[data-arrow-moves]')) sizes.observe(element);
+    for (const element of document.querySelectorAll('[data-over-map]')) sizes.observe(element);
     return () => {
       map.off('moveend', again);
       sizes.disconnect();
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [map, again, showVerdict, compact]);
+  }, [map, again]);
   return { view, again };
 }

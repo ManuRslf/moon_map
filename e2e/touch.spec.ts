@@ -8,12 +8,13 @@ import {
   mapRegion,
   moonCard,
   moreInfo,
-  openMoonInfo,
-  openPill,
+  openInfo,
+  openPlace,
   openSettings,
   PARIS,
-  pill,
+  placePill,
   showMore,
+  tape,
   test,
 } from './support';
 
@@ -22,7 +23,8 @@ const FINGER_PX = 44;
 
 /** How wide and high the part of the screen is that presses the target, round its middle, px. */
 async function touchArea(target: Locator) {
-  await target.scrollIntoViewIfNeeded();
+  // To the middle: at the edge of a card that scrolls, a part of the area would be out of view.
+  await target.evaluate(`(element) => element.scrollIntoView({ block: 'center' })`);
   const { x, y } = await centreOf(target);
   return target.page().evaluate<{ width: number; height: number }>(`(() => {
     const pressed = (x, y) => document.elementFromPoint(x, y)?.closest('button, a, summary, [tabindex="0"]');
@@ -51,10 +53,14 @@ for (const [name, width, height] of [
 
     test('small things are easy to tap', async ({ page }) => {
       await page.goto(PARIS_EVENING);
-      await expectFingerSized(pill(page, 'Place'));
-      await expectFingerSized(pill(page, 'Time'));
+      await expectFingerSized(placePill(page));
+      await expectFingerSized(page.getByRole('button', { name: 'Now' }));
       await expectFingerSized(credits(page).getByRole('button'));
-      const card = await openMoonInfo(page);
+      const date = await boxOf(tape(page, 'Date'));
+      expect(date.height).toBeGreaterThanOrEqual(FINGER_PX);
+      const card = await openInfo(page);
+      // All of the card is there to be tapped once it has grown.
+      await page.waitForTimeout(400);
       await expectFingerSized(card.locator('[tabindex="0"]').first());
       await showMore(page);
       const terms = card.locator('dt [tabindex="0"]');
@@ -89,8 +95,10 @@ async function withNotch(
 const under = (page: Page, i: { top: number; right: number; bottom: number; left: number }) =>
   page.evaluate<string[]>(`(() => {
     const outside = [];
-    const things = 'button, a, input, h2, p, [role="img"], [data-shown="true"]';
+    const things = 'button, a, input, h2, p, [role="img"], [role="slider"], [data-shown="true"]';
     for (const e of document.querySelectorAll(things)) {
+      // A tape shows a part of its days or hours, and fades out at its own ends.
+      if (e.parentElement.closest('[role="slider"]')) continue;
       if (e.closest('.visually-hidden, .skip-link') || !e.checkVisibility({ visibilityProperty: true })) continue;
       const r = e.getBoundingClientRect();
       const x = (r.left + r.right) / 2;
@@ -121,15 +129,16 @@ for (const [name, width, height, insets] of [
       await expect(mapRegion(page).getByText(/^Moonrise /)).toBeVisible();
       await expect.poll(() => under(page, insets)).toEqual([]);
 
-      await openMoonInfo(page);
+      await openInfo(page);
       await page.waitForTimeout(400);
       await expect.poll(() => under(page, insets)).toEqual([]);
-      await moonCard(page).getByRole('button', { name: 'Hide the Moon' }).tap();
+      await moonCard(page).getByRole('button', { name: 'Close' }).tap();
       await expect(moreInfo(page)).toBeVisible();
 
-      await openPill(page, 'Time');
+      const place = await openPlace(page);
       await page.waitForTimeout(400);
       await expect.poll(() => under(page, insets)).toEqual([]);
+      await place.getByRole('button', { name: 'Close' }).tap();
 
       const menu = await openSettings(page);
       const box = await boxOf(menu);

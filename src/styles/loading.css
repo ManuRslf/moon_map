@@ -1,0 +1,53 @@
+/*
+ * The loading Moon, in pixels: a strip of 24 phases (assets/moon-pixels.png), one at a time. Sizes are
+ * multiples of its 20 px, so that every pixel stays a square. Global: index.html shows it before
+ * any code is there.
+ */
+.loading-moon {
+  display: block;
+  flex: none;
+  width: var(--moon-size, 20px);
+  height: var(--moon-size, 20px);
+  overflow: hidden;
+}
+
+.loading-moon img {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  image-rendering: pixelated;
+  animation: phases 3s steps(24) infinite;
+}
+
+@keyframes phases {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* While the page and its map load: in the middle of the screen, unless it takes no time at all. */
+.loading-page {
+  --moon-size: 100px;
+
+  position: fixed;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  margin: -50px;
+  pointer-events: none;
+  animation: appear 240ms ease-out 300ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Asked for less motion: a full Moon, still. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-moon img {
+    transform: translateX(-50%);
+  }
+}

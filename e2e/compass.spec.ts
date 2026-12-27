@@ -7,7 +7,7 @@ import {
   expect,
   mapRegion,
   moonCard,
-  openMoonInfo,
+  openInfo,
   sendOrientation,
   test,
 } from './support';
@@ -138,7 +138,7 @@ test.describe('on a phone', () => {
     const height = async () => (await centreOf(observer(page))).y;
     await expect(observer(page)).toBeVisible();
     const alone = await height();
-    await openMoonInfo(page);
+    await openInfo(page);
     await expect.poll(height).toBeLessThan(alone - 40);
     await page.waitForTimeout(400);
     const withCard = await height();
@@ -157,7 +157,7 @@ test.describe('on a phone', () => {
           webkitCompassHeading: 360 - alpha, webkitCompassAccuracy: 10 }));
       }, 50);
     })()`);
-    await openMoonInfo(page);
+    await openInfo(page);
     await expect(moonCard(page)).toBeVisible();
     await expect.poll(async () => Math.abs((await height()) - withCard)).toBeLessThan(3);
   });

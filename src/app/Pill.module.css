@@ -1,0 +1,49 @@
+/*
+ * The two buttons over the map: glass, and what they say. Whoever composes this says where it is
+ * (position): this file can be emitted after theirs and win.
+ */
+.pill {
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--moonlight);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Apart from the words: it goes at once as its card grows from here, and comes back once the card is in. */
+.glass {
+  composes: glass overlay from '../features/shared/GlassPanel.module.css';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.pill:hover .glass {
+  background-color: rgb(40 52 82 / 0.85);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--earthshine-strong);
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

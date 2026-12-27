@@ -7,7 +7,7 @@ import { IconPointer } from '../shared/icons';
 import { useTimeZone } from '../shared/useTimeZone';
 import styles from './AlpsArrow.module.css';
 import { creditsElement, freeRect, type Rect } from './freeRect';
-import { besidePlace, edgeArrow, keepClear, type EdgeArrow, type Obstacle } from './edgeArrow';
+import { besidePlace, edgeArrow, keepClear, type EdgeArrow } from './edgeArrow';
 
 /** How far in from the free map's edge the arrow sits. */
 const INSET = 12;
@@ -44,23 +44,20 @@ function arrowAt({ x, y, side, rect }: Placed, width: number, height: number) {
 }
 
 /**
- * What stands over the free map without narrowing it, marked by `data-arrow-moves`: the verdict
- * (the arrow goes below it) and the map's buttons (it stays left of them). In canvas pixels.
+ * What stands over the free map without narrowing it, marked by `data-over-map`: the map's buttons
+ * at its right. In canvas pixels.
  */
-function obstacles(map: MapLibreMap): Obstacle[] {
+function obstacles(map: MapLibreMap): Rect[] {
   const origin = map.getCanvas().getBoundingClientRect();
-  return (['down', 'left'] as const).flatMap((move) =>
-    Array.from(document.querySelectorAll(`[data-arrow-moves="${move}"]`), (element) => {
-      const box = element.getBoundingClientRect();
-      return {
-        left: box.left - origin.left,
-        top: box.top - origin.top,
-        right: box.right - origin.left,
-        bottom: box.bottom - origin.top,
-        move,
-      };
-    }),
-  );
+  return Array.from(document.querySelectorAll('[data-over-map]'), (element) => {
+    const box = element.getBoundingClientRect();
+    return {
+      left: box.left - origin.left,
+      top: box.top - origin.top,
+      right: box.right - origin.left,
+      bottom: box.bottom - origin.top,
+    };
+  });
 }
 
 /** The first of `targets` out of view, and where its arrow goes; null when all are in view. */
@@ -130,10 +127,11 @@ export function AlpsArrow({
     element.style.display = '';
     const { offsetWidth: width, offsetHeight: height } = element;
     const size = { width, height };
-    const clear = keepClear({ ...arrowAt(placed, width, height), ...size }, obstacles(map));
+    const buttons = obstacles(map);
+    const clear = keepClear({ ...arrowAt(placed, width, height), ...size }, buttons);
     const { latitude, longitude } = useAppStore.getState().observer;
     const at = map.project([longitude, latitude]);
-    const spot = besidePlace({ ...clear, ...size }, at, placed.rect);
+    const spot = besidePlace({ ...clear, ...size }, at, placed.rect, buttons);
     if (spot) {
       element.style.left = `${String(spot.left)}px`;
       element.style.top = `${String(spot.top)}px`;

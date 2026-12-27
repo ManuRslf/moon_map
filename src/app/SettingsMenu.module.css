@@ -1,7 +1,7 @@
 /* The gear: top right of the map, above its controls. No box: a dark halo keeps it readable. */
 .corner {
   position: absolute;
-  z-index: 3;
+  z-index: 1;
   top: max(var(--space-2), var(--safe-top));
   right: max(var(--space-2), var(--safe-right));
 }
@@ -23,10 +23,39 @@
   padding: 0;
   overflow: hidden;
   color: inherit;
+  clip-path: inset(-48px round var(--radius-surface));
 }
 
 .menu:not(:popover-open) {
   display: none;
+  clip-path: inset(0 0 calc(100% - 32px) calc(100% - 32px) round 16px);
+  opacity: 0;
+}
+
+/* Grows out of the gear's corner, like the other cards (overlay.module.css). */
+@media (prefers-reduced-motion: no-preference) {
+  .menu {
+    transition:
+      clip-path var(--grow),
+      opacity 140ms ease-out,
+      display var(--grow-ms) allow-discrete,
+      overlay var(--grow-ms) allow-discrete;
+  }
+
+  .menu:not(:popover-open) {
+    transition:
+      clip-path var(--grow),
+      opacity 160ms ease-in 180ms,
+      display var(--grow-ms) allow-discrete,
+      overlay var(--grow-ms) allow-discrete;
+  }
+
+  @starting-style {
+    .menu:popover-open {
+      clip-path: inset(0 0 calc(100% - 32px) calc(100% - 32px) round 16px);
+      opacity: 0;
+    }
+  }
 }
 
 .header {

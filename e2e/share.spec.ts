@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, isChromium, moonCard, openMoonInfo, PARIS, test } from './support';
+import { expect, isChromium, moonCard, openInfo, PARIS, test } from './support';
 
 const EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
 
@@ -19,7 +19,7 @@ async function watchClipboard(page: Page): Promise<() => Promise<URL>> {
 test('Share copies a link to this place and moment', async ({ page }) => {
   const copiedLink = await watchClipboard(page);
   await page.goto(EVENING);
-  await moonCard(page).getByRole('button', { name: 'Share' }).click();
+  await (await openInfo(page)).getByRole('button', { name: 'Share' }).click();
   await expect(moonCard(page).getByRole('status')).toHaveText('Link copied');
   const copied = await copiedLink();
   expect(copied.origin).toBe(new URL(page.url()).origin);
@@ -32,7 +32,7 @@ test('Share copies a link to this place and moment', async ({ page }) => {
 test('before a place is chosen, the link still says which place is shown', async ({ page }) => {
   const copiedLink = await watchClipboard(page);
   await page.goto('/');
-  await moonCard(page).getByRole('button', { name: 'Share' }).click();
+  await (await openInfo(page)).getByRole('button', { name: 'Share' }).click();
   await expect(moonCard(page).getByRole('status')).toHaveText('Link copied');
   const copied = await copiedLink();
   expect(copied.searchParams.get('lat')).toBe('51.47790');
@@ -43,7 +43,7 @@ test('when the browser refuses to copy, it says so', async ({ page }) => {
     `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } });`,
   );
   await page.goto(EVENING);
-  await moonCard(page).getByRole('button', { name: 'Share' }).click();
+  await (await openInfo(page)).getByRole('button', { name: 'Share' }).click();
   await expect(moonCard(page).getByRole('status')).toHaveText('Couldn’t copy the link');
 });
 
@@ -55,7 +55,7 @@ test.describe('on a phone', () => {
       `Object.defineProperty(navigator, 'share', { value: async (data) => { window.shared = data; } });`,
     );
     await page.goto(EVENING);
-    const card = await openMoonInfo(page);
+    const card = await openInfo(page);
     await card.getByRole('button', { name: 'Share' }).tap();
     const url = await page.evaluate<string>('window.shared.url');
     expect(new URL(url).searchParams.get('place')).toBe('Paris');

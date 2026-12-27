@@ -6,9 +6,11 @@ import controls from '../features/shared/controls.module.css';
 import { GlassPanel } from '../features/shared/GlassPanel';
 import { IconClose, IconSettings } from '../features/shared/icons';
 import { IconButton } from '../features/shared/Tip';
-import { SETTINGS_BUTTON_ID, SETTINGS_MENU_ID } from './panels';
+import { CARD_IDS } from './cards';
 import styles from './SettingsMenu.module.css';
 import { useAppStore } from './store';
+
+const { card: SETTINGS_MENU_ID, button: SETTINGS_BUTTON_ID } = CARD_IDS.settings;
 
 const GAP = 6;
 const MARGIN = 8;
@@ -86,8 +88,8 @@ function PanelOptions() {
  * closes it, and Tab goes from the gear straight into it.
  */
 export function SettingsMenu() {
-  // Closed by something else: Back, or a pill pressed from the keyboard.
-  const open = useAppStore((s) => s.settingsOpen);
+  // Closed by something else: Back, or another card opened from the keyboard.
+  const open = useAppStore((s) => s.openCard === 'settings');
   useEffect(() => {
     const menu = document.getElementById(SETTINGS_MENU_ID);
     if (!open && menu?.matches(':popover-open')) menu.hidePopover();
@@ -120,9 +122,13 @@ export function SettingsMenu() {
         role="dialog"
         aria-labelledby="settings-heading"
         onBeforeToggle={(e: ToggleEvent<HTMLElement>) => {
-          const opens = e.newState === 'open';
-          useAppStore.getState().setSettingsOpen(opens);
-          if (opens) place(e.currentTarget);
+          const { openCard, setOpenCard } = useAppStore.getState();
+          if (e.newState === 'open') {
+            setOpenCard('settings');
+            place(e.currentTarget);
+          } else if (openCard === 'settings') {
+            setOpenCard(null);
+          }
         }}
       >
         <div className={styles.header}>

@@ -6,6 +6,7 @@ import { selectMapPadding, useAppStore } from '../../app/store';
 import type { GeoPoint } from '../../core/types';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import type { WeatherProvider } from '../../providers/weather/WeatherProvider';
+import { dropLoadingPage } from './loadingPage';
 import { MapCredits } from './MapCredits';
 import { MapScene } from './MapScene';
 import {
@@ -125,10 +126,18 @@ export function MoonMap({ elevation, weather }: Props) {
     };
   }, []);
 
+  // More info has a time slider of its own: the date and the time leave the map to it.
+  const timeShown = useAppStore((s) => s.openCard !== 'info');
+
+  useEffect(() => {
+    if (state.status === 'failed') dropLoadingPage();
+  }, [state.status]);
+
   return (
     <div className={styles.map}>
       <div ref={container} className={styles.canvas} />
       <div className={styles.moonlight} aria-hidden="true" />
+      <div className={styles.shade} data-on={timeShown} aria-hidden="true" />
       {state.status === 'ready' ? (
         <MapScene
           map={state.map}

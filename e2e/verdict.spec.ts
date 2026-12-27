@@ -1,4 +1,4 @@
-import { boxOf, clearIn, expect, PARIS, pill, test } from './support';
+import { boxOf, clearIn, expect, moonCard, openInfo, PARIS, test } from './support';
 
 /** Paris, the evening before the December full Moon: a great Moon, 15 days of forecast. */
 const EVENING = `/?${PARIS}&t=2026-12-23T20:00:00Z`;
@@ -11,6 +11,7 @@ for (const [clear, answer, headline] of [
   test(`${clear} clear runs of 51: ${answer.toLowerCase()}`, async ({ page, weather }) => {
     weather.cover(clearIn(clear));
     await page.goto(EVENING);
+    await openInfo(page);
     const verdict = page.getByRole('region', { name: 'Viewing verdict' });
     await expect(verdict).toContainText(headline);
     await expect(verdict).toContainText(`${Math.round((100 * clear) / 51)}% chance of clear sky`);
@@ -48,6 +49,7 @@ for (const [scene, sky, headline, time, clear, layers] of [
     weather.cover(clearIn(clear));
     weather.layers(layers);
     await page.goto(`/?${PARIS}&t=${time}`);
+    await openInfo(page);
     const verdict = page.getByRole('region', { name: 'Viewing verdict' });
     await expect(verdict).toContainText(headline);
     const picture = verdict.locator('[data-scene]');
@@ -61,13 +63,14 @@ const SYDNEY = 'lat=-33.8688&lon=151.2093&elev=20&place=Sydney';
 test('the Moon in the picture is lit on the side it is now, mirrored in the south', async ({
   page,
 }) => {
-  const lit = page.locator('[data-scene="clear"] path[d^="M 0 -11.5"]');
+  const lit = moonCard(page).locator('[data-scene="clear"] path[d^="M 0 -11.5"]');
   for (const [place, time, mirrored] of [
     [PARIS, '2026-12-22T20:00:00Z', false], // before the full Moon: lit on the right
     [PARIS, '2026-12-28T02:00:00Z', true], // after it: on the left
     [SYDNEY, '2026-12-22T12:00:00Z', true],
   ] as const) {
     await page.goto(`/?${place}&t=${time}`);
+    await openInfo(page);
     await expect(lit).toBeVisible();
     expect((await lit.getAttribute('transform')) !== null).toBe(mirrored);
   }
@@ -76,6 +79,7 @@ test('the Moon in the picture is lit on the side it is now, mirrored in the sout
 test('a cloudy night suggests the next clear one, and goes there', async ({ page, weather }) => {
   weather.cover((time) => (time.getTime() < Date.parse('2026-12-25T12:00:00Z') ? 95 : 5));
   await page.goto(EVENING);
+  await openInfo(page);
   const verdict = page.getByRole('region', { name: 'Viewing verdict' });
   await expect(verdict).toContainText('Probably too cloudy');
   await verdict.getByRole('button', { name: /^Next good time Fri 25 Dec, / }).click();
@@ -89,6 +93,7 @@ test('past the forecast, and when the weather fails, the clouds are said to be u
   allowConsoleError,
 }) => {
   await page.goto(`/?${PARIS}&t=2027-01-20T20:00:00Z`);
+  await openInfo(page);
   const verdict = page.getByRole('region', { name: 'Viewing verdict' });
   await expect(verdict).toContainText('Clouds not known yet');
   await expect(verdict.getByRole('img', { name: 'Uncertain' })).toBeVisible();
@@ -96,35 +101,30 @@ test('past the forecast, and when the weather fails, the clouds are said to be u
   allowConsoleError('503');
   weather.status(503);
   await page.goto('/?lat=45.76&lon=4.84&elev=173&t=2026-12-23T20:00:00Z');
+  await openInfo(page);
   await expect(verdict).toContainText('Cloud forecast couldn’t load');
   await expect(verdict.getByRole('img', { name: 'Uncertain' })).toBeVisible();
 });
 
-for (const width of [1280, 1440]) {
-  test(`the verdict is centred on a ${width} px screen, clear of the pills`, async ({ page }) => {
+for (const width of [320, 390, 1280]) {
+  test(`on a ${width} px screen Close covers neither the headline nor the info icon`, async ({
+    page,
+    weather,
+  }) => {
+    // Low in the sky and cloudy: the longest answer.
+    weather.cover(clearIn(3));
+    weather.layers(VEIL);
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(EVENING.replace('place=Paris', 'place=Grenoble'));
-    const verdict = page.getByRole('region', { name: 'Viewing verdict' });
-    await expect(verdict).toContainText('100% chance of clear sky');
-    const box = await verdict.boundingBox();
-    const time = await pill(page, 'Time').boundingBox();
-    if (!box || !time) throw new Error('not on screen');
-    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThanOrEqual(4);
-    expect(box.x).toBeGreaterThanOrEqual(time.x + time.width + 8);
-    // The place's name is whole: nothing cut off.
-    const name = page.getByTestId('place-name');
-    const [whole, room] = await Promise.all([boxOf(name), boxOf(name.locator('..'))]);
-    expect(whole.width).toBeLessThanOrEqual(room.width);
+    await page.goto(EVENING);
+    const card = await openInfo(page);
+    const verdict = card.getByRole('region', { name: 'Viewing verdict' });
+    await expect(verdict).toContainText('Thin clouds may dim the Moon');
+    const close = await boxOf(card.getByRole('button', { name: 'Close' }));
+    const headline = await boxOf(verdict.getByText('Thin clouds may dim the Moon'));
+    const info = await boxOf(verdict.locator('[tabindex="0"]').last());
+    expect(headline.x + headline.width).toBeLessThanOrEqual(close.x + 8);
+    // The icon in the middle of Close's button is 20 px high.
+    expect(info.y).toBeGreaterThanOrEqual(close.y + close.height / 2 + 10);
+    expect(info.x + info.width).toBeLessThanOrEqual(width);
   });
 }
-
-test('between tablet and laptop the verdict takes the room the pills leave', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto(EVENING);
-  const box = await page.getByRole('region', { name: 'Viewing verdict' }).boundingBox();
-  const time = await pill(page, 'Time').boundingBox();
-  const gear = await page.getByRole('button', { name: 'Settings', exact: true }).boundingBox();
-  if (!box || !time || !gear) throw new Error('not on screen');
-  expect(box.x).toBeGreaterThanOrEqual(time.x + time.width + 8);
-  expect(box.x + box.width).toBeLessThanOrEqual(gear.x);
-});

@@ -6,8 +6,8 @@ import { useAppStore } from './store';
 export const MAP_REGION_ID = 'map-region';
 
 /**
- * An element's box in its frame, as laid out: a card still sliding in, or pushed by a finger,
- * counts as in its place.
+ * An element's box in its frame, as laid out: a card still growing, or pushed by a finger, counts
+ * as in its place.
  */
 function boxIn(element: HTMLElement, frame: HTMLElement) {
   let top = 0;
@@ -20,15 +20,15 @@ function boxIn(element: HTMLElement, frame: HTMLElement) {
     top += node.offsetTop;
     left += node.offsetLeft;
   }
-  return { top, right: left + element.offsetWidth, bottom: top + element.offsetHeight };
+  return { top, left, bottom: top + element.offsetHeight };
 }
 
 /**
  * Reports to the store how far the element reaches into the map from `side`, while it is shown
  * (resizes included), and withdraws it once hidden or unmounted. The map pads its camera by it.
- * The element is marked `data-map-cover="<side>"`.
+ * The element is marked `data-map-cover="<side>"`. `floating`: the map's credits need not move.
  */
-export function useMapCover(side: CoverSide): RefCallback<HTMLElement> {
+export function useMapCover(side: CoverSide, floating = false): RefCallback<HTMLElement> {
   const id = useId();
   return useCallback(
     (element: HTMLElement | null) => {
@@ -37,14 +37,15 @@ export function useMapCover(side: CoverSide): RefCallback<HTMLElement> {
       const { setMapCover } = useAppStore.getState();
       const measure = () => {
         const frame = document.getElementById(MAP_REGION_ID);
-        // Closed (it may still be sliding out), or not rendered: no boxes. (Not checkVisibility():
-        // Safari before 17.4 lacks it.)
+        // Closed (it may still be on its way out), or not rendered: no boxes. (Not
+        // checkVisibility(): Safari before 17.4 lacks it.)
         if (!frame || element.hidden || element.getClientRects().length === 0) {
           setMapCover(id, null);
           return;
         }
-        const whole = { top: 0, left: 0, bottom: frame.offsetHeight };
-        setMapCover(id, { side, px: Math.round(coverOf(boxIn(element, frame), side, whole)) });
+        const whole = { top: 0, right: frame.offsetWidth, bottom: frame.offsetHeight };
+        const px = Math.round(coverOf(boxIn(element, frame), side, whole));
+        setMapCover(id, { side, px, floating });
       };
       const observer = new ResizeObserver(measure);
       observer.observe(element);
@@ -58,6 +59,6 @@ export function useMapCover(side: CoverSide): RefCallback<HTMLElement> {
         setMapCover(id, null);
       };
     },
-    [id, side],
+    [id, side, floating],
   );
 }

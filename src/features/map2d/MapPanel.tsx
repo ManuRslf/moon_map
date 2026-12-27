@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import type { WeatherProvider } from '../../providers/weather/WeatherProvider';
+import { dropLoadingPage } from './loadingPage';
 import styles from './MapPanel.module.css';
 import { MAP_UNAVAILABLE } from './mapStyle';
 
@@ -13,6 +14,10 @@ class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }
 
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
+  }
+
+  override componentDidCatch(): void {
+    dropLoadingPage();
   }
 
   override render() {
@@ -36,7 +41,8 @@ export function MapPanel({ elevation, weather }: Props) {
     <section className={styles.panel} aria-label="Moon directions map">
       <div className={styles.frame}>
         <MapBoundary>
-          <Suspense fallback={<p className={styles.message}>Loading map…</p>}>
+          {/* Meanwhile the page's own loading Moon (index.html) is in the middle of it. */}
+          <Suspense fallback={null}>
             <MoonMap elevation={elevation} weather={weather} />
           </Suspense>
         </MapBoundary>

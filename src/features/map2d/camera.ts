@@ -2,14 +2,16 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { selectMapPadding, useAppStore } from '../../app/store';
+import { onMercatorMap } from '../../core/geo/mercator';
+import { flightMs } from './flight';
 import { freeRect } from './freeRect';
 import { turnsWithPhone } from './followCompass';
 import { losesPlace } from './losesPlace';
 
 /** Room the Moon needs around the place to be dragged round it, px. */
 const HANDLE_ROOM = 120;
-/** How long the map takes to make way for a card, ms: as long as the card (overlay.module.css). */
-const MAKE_WAY_MS = 200;
+/** How long the map takes to make way for a card, ms: as long as the card grows (--grow-ms). */
+const MAKE_WAY_MS = 340;
 
 /**
  * Makes room to drag the Moon: the place in the middle of the free map, unless it already has room
@@ -71,10 +73,29 @@ export function useCamera(map: MapLibreMap): void {
   const externalMoves = useAppStore((s) => s.externalMoves);
   useEffect(() => {
     const s = useAppStore.getState();
+    // A pole has no place on the map: to its edge.
+    const { latitude, longitude } = onMercatorMap(s.observer);
+    const center: [number, number] = [longitude, latitude];
+    const near = map.getBounds().contains(center);
+    const { clientWidth: width, clientHeight: height } = map.getCanvas();
+    const { x, y } = map.project(center);
+    const way = Math.hypot(x - width / 2, y - height / 2);
     // The flight carries the current padding: it may have interrupted a padding change.
     map.flyTo({
-      center: [s.observer.longitude, s.observer.latitude],
+      center,
       padding: selectMapPadding(s),
+      ...(!near && { duration: flightMs(way, Math.max(width, height)) }),
     });
+    // Nothing to wait for: in view already (as on arrival), or less motion asked for.
+    if (near || !map.isMoving()) return;
+    const arrived = () => {
+      s.setMapFlying(false);
+    };
+    s.setMapFlying(true);
+    map.once('moveend', arrived);
+    return () => {
+      map.off('moveend', arrived);
+      arrived();
+    };
   }, [map, externalMoves]);
 }

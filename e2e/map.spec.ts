@@ -9,13 +9,16 @@ import {
   MAP_STYLE_URL,
   mapRegion,
   markerOffsetFromCentre,
-  openMoonInfo,
+  openInfo,
+  openPlace,
   openSettings,
-  openPill,
   PARIS,
-  pill,
   placeName,
+  placePill,
+  showMore,
+  tape,
   test,
+  timeSlider,
 } from './support';
 
 /** Paris, 23 Dec 2026 21:00 CET: Moon up in the east; it set at 08:26 and rose at 15:56 that day. */
@@ -40,7 +43,8 @@ test('shows the observer, the Moon with its phase and where it sets and rises ne
   await expect(map.getByRole('img', { name: /^Moon: Moon \d+\.\d° E, .+ lit$/ })).toBeVisible();
   await expect(map.getByText('Moonset Thu 09:29', { exact: true })).toBeVisible();
   await expect(map.getByText('Moonrise Thu 17:14', { exact: true })).toBeVisible();
-  // The key sits in the Moon card, beside the map.
+  // The key sits in the Moon card, with the details.
+  await showMore(page);
   const legend = page.getByRole('list', { name: 'Map legend' });
   await expect(legend).toContainText('Moonset Thu 09:29, 313.1° NW');
   await expect(legend).toContainText('Moonrise Thu 17:14, 48.1° NE');
@@ -52,6 +56,7 @@ test('shows the observer, the Moon with its phase and where it sets and rises ne
 
 test('a rise later the same day needs no weekday', async ({ page }) => {
   await page.goto(`/?${PARIS}&t=2026-12-23T11:00:00Z`);
+  await showMore(page);
   const legend = page.getByRole('list', { name: 'Map legend' });
   await expect(legend).toContainText('Moonrise 15:56, 45.5° NE');
   await expect(legend).toContainText('Moonset Thu 09:29');
@@ -104,18 +109,17 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await expect(map.getByRole('img', { name: 'Observer' })).toBeVisible();
   const canvas = map.locator('canvas');
   const box = await boxOf(canvas);
-  // Upper right of the free map: clear of the card (left) and the verdict (top).
+  // Upper right of the map, clear of its buttons.
   await canvas.click({ position: { x: box.width / 2 + 220, y: box.height / 2 - 130 } });
   await expect(page).not.toHaveURL(/place=/);
   expect(await markerOffsetFromCentre(page)).toBeGreaterThan(100);
 
-  const panel = await openPill(page, 'Place');
+  const panel = await openPlace(page);
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
-  await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();
+  await panel.getByRole('button', { name: /^Paris\s*Île-de-France Region, France$/ }).click();
   await expect(placeName(page)).toHaveText('Paris, Île-de-France Region, France');
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
-  await page.keyboard.press('Escape');
 
   // Pan away by dragging the map, then pick the same place again: it recentres once more.
   const panFrom = await centreOf(canvas);
@@ -124,10 +128,10 @@ test('a place found by search recentres the map on it', async ({ page }) => {
   await page.mouse.move(panFrom.x + 350, panFrom.y - 20, { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => markerOffsetFromCentre(page)).toBeGreaterThan(100);
-  await openPill(page, 'Place');
+  await openPlace(page);
   await panel.getByRole('searchbox', { name: 'Find a place' }).fill('Paris');
   await panel.getByRole('button', { name: 'Search' }).click();
-  await panel.getByRole('button', { name: /^Paris\s+Île-de-France Region, France$/ }).click();
+  await panel.getByRole('button', { name: /^Paris\s*Île-de-France Region, France$/ }).click();
   await expect.poll(() => markerOffsetFromCentre(page), { timeout: 5_000 }).toBeLessThan(3);
 });
 
@@ -224,7 +228,7 @@ test('a map tile that fails to load gives a notice, not the whole-map failure', 
   await expect(map.getByText("The map couldn't be loaded. Everything else works.")).toHaveCount(0);
 });
 
-test('a map that cannot load says so, and the pills and the card still work', async ({
+test('a map that cannot load says so, and the rest still works', async ({
   page,
   allowConsoleError,
 }) => {
@@ -236,11 +240,13 @@ test('a map that cannot load says so, and the pills and the card still work', as
     mapRegion(page).getByText("The map couldn't be loaded. Everything else works."),
   ).toBeVisible();
   await expect(placeName(page)).toHaveText('Paris');
-  await expect(page.getByTestId('moon-glance')).toContainText('In the east');
-  const time = await openPill(page, 'Time');
-  await time.getByRole('slider', { name: 'Time on the timeline' }).focus();
-  await page.keyboard.press('End');
-  await expect(page).toHaveURL(/t=2026-12-23T22%3A59%3A00Z/);
+  // Nothing is loading any more.
+  await expect(page.locator('#loading-page')).toHaveCount(0);
+  await tape(page, 'Date').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/t=2026-12-24T20%3A00%3A00Z/);
+  await openInfo(page);
+  await expect(page.getByTestId('moon-glance')).toBeVisible();
 });
 
 // Nice, late evening: the Moon in the east, tomorrow's moonrise close to it on the map.
@@ -264,13 +270,12 @@ for (const [name, width, height] of [
       }
       await expect.poll(() => crowded(page)).toEqual([]);
       // The card takes most of the map: the place and the Moon stay in what is left.
-      await openMoonInfo(page);
+      await openInfo(page);
       await expect.poll(() => crowded(page)).toEqual([]);
       await expect(map.getByRole('img', { name: /^Moon: Moon/ })).toBeInViewport({ ratio: 1 });
       await expect(map.getByRole('img', { name: 'Observer' })).toBeInViewport({ ratio: 1 });
       // All day long.
-      const time = await openPill(page, 'Time');
-      const slider = time.getByRole('slider', { name: 'Time on the timeline' });
+      const slider = timeSlider(page);
       for (const share of [0.05, 0.3, 0.55, 0.8]) {
         await slider.fill(String(Math.round(1440 * share)));
         await expect.poll(() => crowded(page), `at ${String(share)} of the day`).toEqual([]);
@@ -281,7 +286,7 @@ for (const [name, width, height] of [
       await page.goto('/?lat=43.7102&lon=7.262&elev=10&place=Nice&t=2026-12-26T15:00:00Z');
       await expect(page.locator('[data-map-arrow]')).toBeVisible({ timeout: 10_000 });
       await expect.poll(() => crowded(page)).toEqual([]);
-      await openMoonInfo(page);
+      await openInfo(page);
       await expect.poll(() => crowded(page)).toEqual([]);
     });
 
@@ -290,11 +295,12 @@ for (const [name, width, height] of [
       const map = mapRegion(page);
       const place = map.getByRole('img', { name: 'Observer' });
       await expect(place).toBeVisible();
-      // Towards the bottom of the screen, or its left when the card stands there.
-      const [x, y] = width > height ? [90, 200] : [width / 2, height - 130];
+      // Where the card will be: at the bottom of the free map, or its right on a phone on its side.
+      const days = await boxOf(tape(page, 'Date'));
+      const [x, y] = width > height ? [width - 130, 150] : [width / 2, days.y - 24];
       await map.locator('canvas').tap({ position: { x, y } });
-      await expect(pill(page, 'Place')).not.toContainText('Nice');
-      await openMoonInfo(page);
+      await expect(placePill(page)).not.toContainText('Nice');
+      await openInfo(page);
       await expect.poll(() => crowded(page)).toEqual([]);
       await expect(place).toBeInViewport({ ratio: 1 });
     });
@@ -346,8 +352,8 @@ test('after a jump in time the Moon glides to its new direction', async ({ page 
   await page.goto(NICE_EVENING);
   const moon = mapRegion(page).getByRole('img', { name: /^Moon: Moon/ });
   await expect(moon).toBeVisible();
-  const time = await openPill(page, 'Time');
-  await time.getByRole('radio', { name: '6 hours' }).check({ force: true });
+  const card = await showMore(page);
+  await card.getByRole('radio', { name: '6 hours' }).check({ force: true });
   await expect.poll(() => crowded(page)).toEqual([]);
   // Where the Moon is on every frame of the next 700 ms, from the press on.
   const track = await page.evaluate<{ ms: number; x: number; y: number }[]>(`new Promise((done) => {
@@ -376,10 +382,10 @@ test('with reduced motion the Moon jumps', async ({ page }) => {
   await page.goto(NICE_EVENING);
   const moon = mapRegion(page).getByRole('img', { name: /^Moon: Moon/ });
   await expect(moon).toBeVisible();
-  const time = await openPill(page, 'Time');
+  const card = await openInfo(page);
   await expect.poll(() => crowded(page)).toEqual([]);
   const before = await boxOf(moon);
-  await time.getByRole('button', { name: 'Next day' }).click();
+  await card.getByRole('button', { name: 'Next day' }).click();
   await expect.poll(async () => Math.abs((await boxOf(moon)).x - before.x)).toBeGreaterThan(1);
   const there = await boxOf(moon);
   await page.waitForTimeout(300);
@@ -391,7 +397,7 @@ test('across the 180° meridian the Moon and the labels stay with the place', as
   const map = mapRegion(page);
   await expect(map.getByText(/^Moonrise /)).toBeVisible();
   const box = await boxOf(map.locator('canvas'));
-  const from = { x: box.x + box.width * 0.7, y: box.y + box.height * 0.75 };
+  const from = { x: box.x + box.width * 0.7, y: box.y + box.height * 0.6 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x - 100, from.y, { steps: 5 });
@@ -415,33 +421,6 @@ test('at the South Pole the Moon and its line are drawn from the edge of the map
     moon.y + moon.height / 2 - place.y - place.height / 2,
   );
   expect(apart).toBeGreaterThan(30);
-});
-
-/** Remembered choices, as Settings writes them. */
-const remember = (page: Page, key: string, value: string) =>
-  page.addInitScript(`localStorage.setItem('moon-map:${key}', '${value}')`);
-
-test('the Moon makes way for the verdict when it is switched on', async ({ page }) => {
-  await remember(page, 'verdict', 'off');
-  await page.setViewportSize({ width: 1024, height: 600 });
-  // The Moon due north, below the horizon: straight above the place on the map.
-  await page.goto(`/?${PARIS}&t=2026-12-23T11:25:00Z`);
-  const map = mapRegion(page);
-  const place = map.getByRole('img', { name: 'Observer' });
-  await expect(place).toBeVisible();
-  const { x, y } = await centreOf(place);
-  await page.mouse.move(x + 60, y + 60);
-  await page.mouse.down();
-  await page.mouse.move(x + 60, 60 + 190, { steps: 5 });
-  await page.waitForTimeout(100);
-  await page.mouse.up();
-  const moon = map.getByRole('img', { name: /^Moon: Moon/ });
-  await expect.poll(async () => (await centreOf(moon)).y).toBeLessThan(110);
-
-  const settings = await openSettings(page);
-  await settings.getByRole('switch', { name: 'Viewing verdict' }).check();
-  const verdict = await boxOf(page.locator('[data-arrow-moves="down"]'));
-  await expect.poll(async () => (await boxOf(moon)).y).toBeGreaterThan(verdict.y + verdict.height);
 });
 
 test.describe('once the summit arrow is gone', () => {

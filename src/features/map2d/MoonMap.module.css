@@ -32,6 +32,27 @@
   }
 }
 
+/* Behind the date and the time, under the credits: they have no box, so the map darkens there. */
+.shade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 260px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.5) 38%, rgb(0 0 0 / 0.88));
+  transition: opacity 200ms ease-out;
+  pointer-events: none;
+}
+
+.shade[data-on='false'] {
+  opacity: 0;
+}
+
+/* A phone held sideways. */
+@media (max-height: 499px) {
+  .shade {
+    height: 190px;
+  }
+}
+
 /* Observer: a bright ring that reads on dark tiles; drag to move. */
 .observer {
   display: block;
@@ -137,17 +158,19 @@
   font-weight: 400;
 }
 
-/* Messages over the map keep clear of the cards (--map-inset, --map-inset-bottom: the shell). */
+/* Messages over the map keep clear of the cards (--map-inset-right, --map-inset-bottom: the shell). */
 .failed {
   composes: message from './MapPanel.module.css';
   position: absolute;
   inset: 0;
-  padding-left: calc(var(--map-inset, 0px) + var(--space-3));
   background: var(--night);
   text-wrap: balance;
 }
 
 .notice {
+  /* Above the date and time as well: the credits under it are not. */
+  position: absolute;
+  bottom: calc(100% + max(0px, var(--map-pad-bottom, 0px) - var(--map-inset-bottom, 0px) - 40px));
   margin: 0;
   padding: var(--space-1) 12px;
   border-left: 3px solid var(--amber);
@@ -157,13 +180,13 @@
   pointer-events: auto;
 }
 
-/* Messages, and under them the credits: stacked, so that neither ever covers the other. */
+/* The credits, and above them messages: neither ever covers the other. */
 .bottom {
   position: absolute;
   z-index: 1;
-  right: max(var(--space-1), var(--safe-right));
+  right: max(calc(var(--map-inset-right, 0px) + var(--space-1)), var(--safe-right));
   bottom: max(var(--map-inset-bottom, 0px), var(--safe-bottom));
-  left: max(calc(var(--map-inset, 0px) + var(--space-1)), var(--safe-left));
+  left: max(var(--space-1), var(--safe-left));
   display: flex;
   flex-direction: column;
   align-items: flex-start;

@@ -4,7 +4,7 @@ import { roundObserver } from '../../app/urlState';
 import { OBSERVER_LIMITS, type Observer } from '../../core/types';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import controls from '../shared/controls.module.css';
-import { IconApply, IconElevation, IconPlace } from '../shared/icons';
+import { IconApply, IconCoordinates, IconElevation } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { TERMS } from '../shared/terms';
 import { IconButton, Term, Tip } from '../shared/Tip';
@@ -13,6 +13,8 @@ import styles from './CoordinatesForm.module.css';
 
 interface Props {
   elevation: ElevationProvider;
+  /** Another place was applied. */
+  onMoved: () => void;
 }
 
 interface FieldsProps extends Props {
@@ -51,7 +53,7 @@ const UNTOUCHED: Draft = { latitude: null, longitude: null, elevationM: null };
  * an elevation lookup landing while the user types doesn't wipe what they typed. The elevation
  * field shows and accepts the chosen unit; the store always keeps metres.
  */
-function CoordinateFields({ observer, elevation, units }: FieldsProps) {
+function CoordinateFields({ observer, elevation, units, onMoved }: FieldsProps) {
   const [draft, setDraft] = useState<Draft>(UNTOUCHED);
   const [error, setError] = useState('');
   const elevationStatus = useAppStore((s) => s.elevationStatus);
@@ -88,6 +90,7 @@ function CoordinateFields({ observer, elevation, units }: FieldsProps) {
     });
     setDraft(UNTOUCHED);
     if (!known) void lookUpElevation(elevation);
+    if (moved) onMoved();
   }
 
   const field = (key: keyof Draft, label: string, unit: string, tip?: string) => (
@@ -116,7 +119,7 @@ function CoordinateFields({ observer, elevation, units }: FieldsProps) {
   );
 
   return (
-    <form className={styles.form} onSubmit={apply} aria-label="Manual location">
+    <form className={styles.form} onSubmit={apply} aria-label="Coordinates">
       <div className={styles.grid}>
         {field('latitude', 'Latitude', '°')}
         {field('longitude', 'Longitude', '°')}
@@ -155,18 +158,24 @@ function CoordinateFields({ observer, elevation, units }: FieldsProps) {
 }
 
 /** Coordinates and elevation typed by hand, in a drawer closed by default. */
-export function CoordinatesForm({ elevation }: Props) {
+export function CoordinatesForm({ elevation, onMoved }: Props) {
   const observer = useAppStore((s) => s.observer);
   const units = useAppStore((s) => s.units);
   const key = `${observer.latitude},${observer.longitude},${units}`;
   return (
-    <details className={controls.drawer}>
+    <details className={styles.drawer}>
       <summary>
-        <IconPlace />
-        Manual location
+        <IconCoordinates />
+        Coordinates
       </summary>
-      <div className={controls.drawerBody}>
-        <CoordinateFields key={key} observer={observer} elevation={elevation} units={units} />
+      <div className={styles.body}>
+        <CoordinateFields
+          key={key}
+          observer={observer}
+          elevation={elevation}
+          units={units}
+          onMoved={onMoved}
+        />
       </div>
     </details>
   );

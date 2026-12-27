@@ -1,27 +1,18 @@
 import { useEffect } from 'react';
 import { createBackStack } from './backStack';
-import { hideMoonCard } from './moonCardFocus';
+import { closeCard } from './cards';
 import { useAppStore } from './store';
-import { useHasTouch, useIsCompact } from './useIsTabletUp';
-
-/** Settings and a pill's panel never show together; under them, on a phone, the Moon card. */
-function closeTop() {
-  const { settingsOpen, setSettingsOpen, openPanel, setOpenPanel } = useAppStore.getState();
-  if (settingsOpen) setSettingsOpen(false);
-  else if (openPanel !== null) setOpenPanel(null);
-  else hideMoonCard();
-}
+import { useHasTouch, useIsCompact } from './screen';
 
 /**
- * On a phone or a tablet, Back (the button or the swipe) closes what is open over the map, and
- * leaves the page only when nothing is. With a mouse, Back keeps its usual meaning.
+ * On a phone or a tablet, Back (the button or the swipe) closes the card open over the map, and
+ * leaves the page only when there is none. With a mouse, Back keeps its usual meaning.
  */
 export function useBackCloses(): void {
   const compact = useIsCompact();
   const touch = useHasTouch();
-  const cardOpen = useAppStore((s) => s.moonInfoOpen);
-  const panelOpen = useAppStore((s) => s.settingsOpen || s.openPanel !== null);
-  const open = compact || touch ? Number(compact && cardOpen) + Number(panelOpen) : 0;
+  const cardOpen = useAppStore((s) => s.openCard !== null);
+  const open = Number((compact || touch) && cardOpen);
 
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
@@ -39,4 +30,4 @@ export function useBackCloses(): void {
 }
 
 /** One for the page, like its history. */
-const backStack = createBackStack(window.history, closeTop);
+const backStack = createBackStack(window.history, closeCard);

@@ -8,6 +8,7 @@ import { showWhole, useCamera } from './camera';
 import { CloudLayer } from './CloudLayer';
 import { CompassBeam } from './CompassBeam';
 import { EventBuzz } from './EventBuzz';
+import { landLoadingPage } from './loadingPage';
 import { MapControls } from './MapControls';
 import { lineLengthKm } from './mapData';
 import { MapMarker } from './MapMarker';
@@ -33,6 +34,13 @@ export function MapScene({ map, elevation, weather, onCloudsFailed }: Props) {
   const observer = useAppStore((s) => s.observer);
   const { view, again } = useMapView(map);
   const { bounds } = view;
+  useEffect(
+    () =>
+      landLoadingPage(
+        () => map.getContainer().querySelector(`.${styles.phase}`)?.firstElementChild,
+      ),
+    [map],
+  );
   const lengthKm = useMemo(() => lineLengthKm(observer, bounds), [observer, bounds]);
 
   const [movingMoon, setMovingMoon] = useState(false);

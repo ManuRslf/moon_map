@@ -271,52 +271,73 @@ export function placeName(page: Page): Locator {
   return page.getByTestId('place-name');
 }
 
-export type PillName = 'Place' | 'Time';
-
-/** The place or time pill at the top left ("Place: Paris", "Time: Wed 23 Dec, 21:00"). */
-export function pill(page: Page, name: PillName): Locator {
-  return page.getByRole('button', { name: new RegExp(`^${name}:`) });
+/** The place at the top left of the map ("Place: Paris"). */
+export function placePill(page: Page): Locator {
+  return page.getByRole('button', { name: /^Place:/ });
 }
 
-/** The panel a pill opens. */
-export function pillPanel(page: Page, name: PillName): Locator {
-  return page.getByRole('dialog', { name, exact: true });
+/** The card the place grows into. */
+export function placeCard(page: Page): Locator {
+  return page.getByRole('dialog', { name: 'Place', exact: true });
 }
 
-/** Opens a pill's panel (unless already open) and returns it. */
-export async function openPill(page: Page, name: PillName): Promise<Locator> {
-  const button = pill(page, name);
-  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
-  const panel = pillPanel(page, name);
-  await expect(panel).toBeVisible();
-  return panel;
+/** Opens the place card, and returns it. */
+export async function openPlace(page: Page): Promise<Locator> {
+  await placePill(page).click();
+  await expect(placeCard(page)).toBeVisible();
+  return placeCard(page);
 }
 
-/** The Moon card: the glance, the map key and, after "Show more", the full details. */
+/** The date or the time at the bottom of the map: a tape under a mark. */
+export function tape(page: Page, name: 'Date' | 'Time'): Locator {
+  return page.getByRole('slider', { name, exact: true });
+}
+
+/** The Moon card: the verdict, the glance, the graph with its slider and, after "Show more", the rest. */
 export function moonCard(page: Page): Locator {
   return page.getByRole('region', { name: 'Moon', exact: true });
 }
 
-/** The button at the bottom right that shows the Moon card on a phone. */
+/** The slider in the Moon card that moves the time. */
+export function timeSlider(page: Page): Locator {
+  return moonCard(page).getByRole('slider', { name: 'Time on the timeline' });
+}
+
+/** The button at the bottom right that the Moon card grows out of. */
 export function moreInfo(page: Page): Locator {
   return page.getByRole('button', { name: 'More info' });
 }
 
-/** On a phone the Moon card waits behind "More info": shows it and returns it. */
-export async function openMoonInfo(page: Page): Promise<Locator> {
-  await moreInfo(page).click();
-  await expect(moonCard(page)).toBeVisible();
-  return moonCard(page);
+/** The Moon card waits behind "More info" (unless it is open already): shows it and returns it. */
+export async function openInfo(page: Page): Promise<Locator> {
+  const card = moonCard(page);
+  if (!(await card.isVisible())) await moreInfo(page).click();
+  await expect(card).toBeVisible();
+  return card;
 }
 
-/** Grows the Moon card into the full details. */
-export async function showMore(page: Page): Promise<void> {
-  await moonCard(page).getByRole('button', { name: 'Show more' }).click();
-  await expect(moonCard(page).getByRole('button', { name: 'Show less' })).toBeVisible();
+/** The Moon card with the full details, opened and grown if need be. */
+export async function showMore(page: Page): Promise<Locator> {
+  const card = await openInfo(page);
+  const more = card.getByRole('button', { name: /^Show (more|less)$/ });
+  if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
+  await expect(more).toHaveText('Show less');
+  return card;
+}
+
+/** What blurs the map and all that is on it while a card is open. */
+export function backdrop(page: Page): Locator {
+  return page.getByTestId('backdrop');
+}
+
+/** Closes the card that is open, from the keyboard. */
+export async function closeCard(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(backdrop(page)).toHaveAttribute('data-open', 'false');
 }
 
 /**
- * Opens a closed `<details>` by its summary: "Manual location" in the place panel, "About" in the
+ * Opens a closed `<details>` by its summary: "Coordinates" in the place card, "About" in the
  * Settings menu, or "More details" in the Moon card's details.
  */
 export async function openDrawer(page: Page, name: string): Promise<void> {
@@ -354,35 +375,34 @@ export async function centreOf(locator: Locator): Promise<{ x: number; y: number
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** How far the covers on one side reach into the page (hidden ones have no box). */
-async function coverEdge(page: Page, side: 'left' | 'top'): Promise<number> {
-  const covers = await page.locator(`[data-map-cover="${side}"]`).all();
-  const boxes = await Promise.all(covers.map((cover) => cover.boundingBox()));
-  return Math.max(
-    0,
-    ...boxes.map((b) => (b ? (side === 'left' ? b.x + b.width : b.y + b.height) : 0)),
+/** Where the covers on one side of the map leave off (hidden ones have no box). */
+async function coverEdge(page: Page, side: 'top' | 'right' | 'bottom'): Promise<number> {
+  const map = await boxOf(mapRegion(page).locator('canvas'));
+  const covers = await page.locator(`[data-map-cover="${side}"]:not([hidden])`).all();
+  const boxes = (await Promise.all(covers.map((cover) => cover.boundingBox()))).filter(
+    (box) => box !== null,
   );
+  return {
+    top: Math.max(map.y, ...boxes.map((b) => b.y + b.height)),
+    right: Math.min(map.x + map.width, ...boxes.map((b) => b.x)),
+    bottom: Math.min(map.y + map.height, ...boxes.map((b) => b.y)),
+  }[side];
 }
 
 /**
- * Pixel distance between the observer marker and the centre of the map's free part (from tablets
- * up): below the pills, right of the Moon card or the pill panel over it.
+ * Pixel distance between the observer marker and the centre of the map's free part: below the
+ * place, above the date and time, or beside or above the Moon card.
  */
 export async function markerOffsetFromCentre(page: Page): Promise<number> {
   const map = mapRegion(page);
-  const [marker, canvas, left, top] = await Promise.all([
+  const [marker, canvas, top, right, bottom] = await Promise.all([
     centreOf(map.getByRole('img', { name: 'Observer' })),
     boxOf(map.locator('canvas')),
-    coverEdge(page, 'left'),
     coverEdge(page, 'top'),
+    coverEdge(page, 'right'),
+    coverEdge(page, 'bottom'),
   ]);
-  const freeLeft = Math.max(canvas.x, left);
-  const freeTop = Math.max(canvas.y, top);
-  const centre = {
-    x: (freeLeft + canvas.x + canvas.width) / 2,
-    y: (freeTop + canvas.y + canvas.height) / 2,
-  };
-  return Math.hypot(marker.x - centre.x, marker.y - centre.y);
+  return Math.hypot(marker.x - (canvas.x + right) / 2, marker.y - (top + bottom) / 2);
 }
 
 /** The names of the things on the map that cover each other, or are cut by the screen's edge. */
@@ -400,16 +420,16 @@ export async function crowded(page: Page): Promise<string[]> {
   ];
   const arrow = page.locator('[data-map-arrow]');
   if ((await arrow.count()) > 0) things.push(['arrow', arrow]);
-  const card = moonCard(page);
-  if (await card.isVisible()) things.push(['card', card]);
+  things.push(['place button', placePill(page)], ['More info', moreInfo(page)]);
+  things.push(['card', moonCard(page)], ['date', tape(page, 'Date')], ['time', tape(page, 'Time')]);
   // A label without room waits unseen.
   const seen = (await Promise.all(things.map(([, thing]) => thing.isVisible()))).flatMap(
     (visible, i) => (visible ? [things[i]] : []),
   );
   const boxes = await Promise.all(
     seen.map(async (thing) => {
-      // Null for one that has just made way.
-      const box = await thing?.[1].boundingBox();
+      // None for one that has just made way: gone from the page, it would be waited for.
+      const box = await thing?.[1].boundingBox({ timeout: 1000 }).catch(() => null);
       return thing && box ? { name: thing[0], ...box } : null;
     }),
   );
@@ -486,16 +506,22 @@ export async function drawFinger(
     return;
   }
   const client = await page.context().newCDPSession(page);
-  const touch = (
+  // Each step says when it was: on a busy computer they arrive late, and a flick would look slow.
+  let at = Date.now();
+  const touch = async (
     type: 'touchStart' | 'touchMove' | 'touchEnd',
-    points: { x: number; y: number }[],
-  ) => client.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    touchPoints: { x: number; y: number }[],
+    thenMs: number,
+  ) => {
+    await client.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: at / 1000 });
+    at += thenMs;
+    await page.waitForTimeout(thenMs);
+  };
   for (const [k, point] of path.entries()) {
-    await touch(k === 0 ? 'touchStart' : 'touchMove', [point]);
-    await page.waitForTimeout(stepMs);
+    const last = k === path.length - 1;
+    await touch(k === 0 ? 'touchStart' : 'touchMove', [point], stepMs + (last ? restMs : 0));
   }
-  if (restMs > 0) await page.waitForTimeout(restMs);
-  await touch('touchEnd', []);
+  await touch('touchEnd', [], 0);
   await client.detach();
 }
 

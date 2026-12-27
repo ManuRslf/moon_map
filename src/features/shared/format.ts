@@ -199,8 +199,17 @@ export function formatShortDate(instant: Date, timeZone: string): string {
     .replace(',', '');
 }
 
+/** "Sun 27 Dec" in `timeZone`, with the year when it isn't the one of `now`. */
+export function formatDay(instant: Date, timeZone: string, now: Date): string {
+  const withYear = formatShortDate(instant, timeZone);
+  const year = withYear.slice(withYear.lastIndexOf(' '));
+  return formatShortDate(now, timeZone).endsWith(year)
+    ? withYear.slice(0, withYear.length - year.length)
+    : withYear;
+}
+
 /**
- * The time pill's text in `timeZone`: weekday "Wed" apart from moment "23 Dec, 21:00", so that a
+ * A moment in `timeZone`: weekday "Wed" apart from moment "23 Dec, 21:00", so that a
  * narrow screen can leave the weekday out.
  */
 export function formatPillTime(

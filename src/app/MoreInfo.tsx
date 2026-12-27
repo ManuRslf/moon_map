@@ -2,11 +2,11 @@ import { ComputeBoundary } from '../features/shared/ComputeBoundary';
 import { IconInfo } from '../features/shared/icons';
 import { useVerdict } from '../features/verdict/useVerdict';
 import { VerdictPicture } from '../features/verdict/VerdictPicture';
-import { showMoonCard } from './moonCardFocus';
+import { CARD_IDS, openInfo } from './cards';
 import styles from './MoreInfo.module.css';
-import { MOON_CARD_ID, MORE_INFO_ID } from './panels';
+import { Resting } from './Resting';
 import { useAppStore } from './store';
-import { useIsCompact } from './useIsTabletUp';
+import { useButtonSize } from './useButtonSize';
 
 const PLAIN = (
   <>
@@ -30,32 +30,35 @@ function WithVerdict() {
 }
 
 /**
- * On a phone, upright or sideways, the map comes alone: this button at the bottom right brings the
- * Moon card, with the verdict, and focus moves to it. It carries the verdict's picture, so the answer
- * is on the map already. Hidden while the card or a pill's panel is
- * shown. The map's credits leave it its corner (MapCredits.module.css).
+ * At the bottom right of the map, on every screen: grows into the Moon card, with the verdict and the
+ * graph of the day, and focus moves there. It carries the verdict's picture, so the answer is on
+ * the map already. The map's credits leave it its corner (MapCredits.module.css).
  */
 export function MoreInfo() {
-  const compact = useIsCompact();
-  const shown = useAppStore((s) => !s.moonInfoOpen && s.openPanel === null);
+  const open = useAppStore((s) => s.openCard === 'info');
   const showVerdict = useAppStore((s) => s.showVerdict);
-  const visible = compact && shown;
+  const size = useButtonSize('info');
   return (
     <button
-      id={MORE_INFO_ID}
+      ref={size}
+      id={CARD_IDS.info.button}
       type="button"
       className={styles.button}
-      hidden={!visible}
-      aria-controls={MOON_CARD_ID}
-      onClick={showMoonCard}
+      hidden={open}
+      aria-controls={CARD_IDS.info.card}
+      onClick={openInfo}
     >
-      {visible && showVerdict ? (
-        <ComputeBoundary fallback={PLAIN}>
-          <WithVerdict />
-        </ComputeBoundary>
-      ) : (
-        PLAIN
-      )}
+      <span className={styles.glass} />
+      {/* Its face stays while it fades out: the card grows from a button of this size. */}
+      <Resting shown={!open}>
+        {showVerdict ? (
+          <ComputeBoundary fallback={PLAIN}>
+            <WithVerdict />
+          </ComputeBoundary>
+        ) : (
+          PLAIN
+        )}
+      </Resting>
     </button>
   );
 }
