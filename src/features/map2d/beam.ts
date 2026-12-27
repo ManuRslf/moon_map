@@ -22,26 +22,3 @@ export function beamPolygon(
   }
   return [from, ...arc, from];
 }
-
-/** The GeoJSON we emit for the beam (one polygon). */
-export interface BeamFeatureCollection {
-  type: 'FeatureCollection';
-  features: {
-    type: 'Feature';
-    properties: { facing: boolean };
-    geometry: { type: 'Polygon'; coordinates: [number, number][][] };
-  }[];
-}
-
-export function toBeamCollection(ring: GeoPoint[], facing: boolean): BeamFeatureCollection {
-  return {
-    type: 'FeatureCollection',
-    features: [
-      {
-        type: 'Feature',
-        properties: { facing },
-        geometry: { type: 'Polygon', coordinates: [ring.map((p) => [p.longitude, p.latitude])] },
-      },
-    ],
-  };
-}

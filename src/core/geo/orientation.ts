@@ -38,15 +38,22 @@ function toEarth({ alphaDeg, betaDeg, gammaDeg }: DeviceAngles, [x, y, z]: Vec3)
 }
 
 const BACK: Vec3 = [0, 0, -1];
-const TOP: Vec3 = [0, 1, 0];
 
 /**
- * Where the phone points, as a heading: its back when held up (back within 45° of horizontal),
- * else the top edge (lying flat, face up or down).
+ * Where the phone points, as a heading: its back when held up (back within 45° of horizontal). Flat
+ * in the hand its back sees only the ground, so the top of the screen says it; raised to look at the
+ * sky overhead, the bottom of the screen does. The three agree where one takes over from another.
+ * `screenAngleDeg`: how far the page has turned on the screen (`screen.orientation.angle`).
  */
-export function pointingHeadingDeg(angles: DeviceAngles): number {
+export function pointingHeadingDeg(angles: DeviceAngles, screenAngleDeg = 0): number {
   const back = toEarth(angles, BACK);
   const useBack = Math.abs(back[2]) <= Math.sin(BACK_AXIS_MAX_TILT_DEG * DEG);
-  const [east, north] = useBack ? back : toEarth(angles, TOP);
+  const side = back[2] > 0 ? -1 : 1;
+  const forward: Vec3 = [
+    side * Math.sin(screenAngleDeg * DEG),
+    side * Math.cos(screenAngleDeg * DEG),
+    0,
+  ];
+  const [east, north] = useBack ? back : toEarth(angles, forward);
   return normalizeAngle(Math.atan2(east, north) / DEG);
 }

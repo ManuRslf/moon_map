@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { selectMapPadding, useAppStore } from '../../app/store';
 import { freeRect } from './freeRect';
+import { turnsWithPhone } from './followCompass';
 import { losesPlace } from './losesPlace';
 
 /** Room the Moon needs around the place to be dragged round it, px. */
@@ -48,14 +49,15 @@ export function useCamera(map: MapLibreMap): void {
   // shows, each in its own callback), so the padding settles on the next frame, once all have:
   // never an in-between padding to ease towards and back. A camera animation interrupts any
   // running one, so while the map moves (a recentre flight, a drag) the new padding waits for it
-  // to end. easeTo jumps when reduced motion is requested.
+  // to end; not for a turn with the phone, which may never end and picks up again by itself.
+  // easeTo jumps when reduced motion is requested.
   const padding = useAppStore(useShallow(selectMapPadding));
   useEffect(() => {
     const apply = () => {
       makeWay(map);
     };
     const frame = requestAnimationFrame(() => {
-      if (map.isMoving()) map.once('moveend', apply);
+      if (map.isMoving() && !turnsWithPhone(map)) map.once('moveend', apply);
       else apply();
     });
     return () => {

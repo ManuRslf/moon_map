@@ -3,11 +3,12 @@ import { useState, type RefObject } from 'react';
 import { useAppStore } from '../../app/store';
 import type { ElevationProvider } from '../../providers/elevation/ElevationProvider';
 import { CompassButton } from '../shared/CompassButton';
-import { IconGrab, IconLocate, IconMinus, IconNorth, IconPlus } from '../shared/icons';
+import { IconGrab, IconLocate, IconMinus, IconPlus } from '../shared/icons';
 import { lookUpElevation } from '../shared/lookUpElevation';
 import { IconButton } from '../shared/Tip';
 import { CompassStatus } from './CompassBeam';
 import styles from './MapControls.module.css';
+import { NorthMark } from './NorthMark';
 
 const LOCATING = 'Finding your location…';
 
@@ -27,9 +28,8 @@ interface Props {
 }
 
 /**
- * Zoom, "use my location", "move the Moon", the phone's compass and a north mark (the map is locked
- * north-up). 44 px targets. The location is asked for only on click, and becomes the observer like
- * any other place.
+ * Zoom, "use my location", "move the Moon", the phone's compass and a north mark. 44 px targets.
+ * The location is asked for only on click, and becomes the observer like any other place.
  */
 export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton }: Props) {
   const [status, setStatus] = useState('');
@@ -94,9 +94,7 @@ export function MapControls({ map, elevation, movingMoon, onMoveMoon, moonButton
       <div className={styles.group}>
         <CompassButton label="Use the compass" className={styles.button} />
       </div>
-      <span className={styles.north} role="img" aria-label="North is up">
-        <IconNorth />N
-      </span>
+      <NorthMark map={map} />
       <p className={styles.status} aria-live="polite">
         {status}
       </p>

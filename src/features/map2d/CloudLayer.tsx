@@ -10,6 +10,7 @@ import { createCloudCompute } from './cloudCompute';
 import { createCloudFader } from './cloudFader';
 import { createCloudEngine, type CloudImage } from './cloudEngine';
 import { cloudCorners, layerUnderNames } from './cloudLayerStyle';
+import { allRoundView } from './cloudView';
 
 /** Two layers taking turns, so that one hour can fade into the next. */
 const CLOUDS = ['clouds-0', 'clouds-1'] as const;
@@ -25,9 +26,19 @@ const FOLLOW_MS = 1200;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const fadeMs = () => (reducedMotion.matches ? 0 : FADE_MS);
 
-/** The whole canvas, under the panels too. */
-function viewOf(map: MapLibreMap): MapView {
+/** The part of the world to cloud and its size on the screen: the whole canvas, under the panels too. */
+function seen(map: MapLibreMap): { view: MapView; width: number; height: number } {
   const { clientWidth, clientHeight } = map.getCanvas();
+  if (useAppStore.getState().compass.status === 'on' || map.getBearing() !== 0) {
+    const { lat, lng } = map.getCenter();
+    const { view, side } = allRoundView(
+      toMercator({ latitude: lat, longitude: lng }),
+      map.project([lng, lat]),
+      { width: clientWidth, height: clientHeight },
+      map.getZoom(),
+    );
+    return { view, width: side, height: side };
+  }
   const at = (x: number, y: number) => {
     const { lng, lat } = map.unproject([x, y]);
     const latitude = Math.min(MERCATOR_MAX_LATITUDE, Math.max(-MERCATOR_MAX_LATITUDE, lat));
@@ -36,11 +47,15 @@ function viewOf(map: MapLibreMap): MapView {
   const northWest = at(0, 0);
   const southEast = at(clientWidth, clientHeight);
   return {
-    west: northWest.x,
-    north: northWest.y,
-    east: southEast.x,
-    south: southEast.y,
-    zoom: map.getZoom(),
+    view: {
+      west: northWest.x,
+      north: northWest.y,
+      east: southEast.x,
+      south: southEast.y,
+      zoom: map.getZoom(),
+    },
+    width: clientWidth,
+    height: clientHeight,
   };
 }
 
@@ -107,9 +122,9 @@ export function CloudLayer({
         return;
       }
       const { forecast, clouds } = weatherNow(place, instant);
-      const { clientWidth: width, clientHeight: height } = map.getCanvas();
+      const { view, width, height } = seen(map);
       const on = showClouds && (!forecast || clouds !== null) && width > 0 && height > 0;
-      engine.update({ on, view: viewOf(map), width, height, time: instant });
+      engine.update({ on, view, width, height, time: instant });
     };
     feed();
     let next: ReturnType<typeof setTimeout> | undefined;

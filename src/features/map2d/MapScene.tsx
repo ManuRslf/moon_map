@@ -60,9 +60,10 @@ export function MapScene({ map, elevation, weather, onCloudsFailed }: Props) {
 
   return (
     <>
+      {/* First, so that everything else lies over it. */}
+      <CompassBeam map={map} lengthKm={lengthKm} />
       <MoonLayer map={map} lengthKm={lengthKm} view={view} movingMoon={movingMoon} />
       <AlpsLayer map={map} view={view} onArrow={again} />
-      <CompassBeam map={map} lengthKm={lengthKm} />
       <MapMarker map={map} at={observer} onDragEnd={(at) => moveObserver(at, elevation)}>
         <span className={styles.observer} role="img" aria-label="Observer" />
       </MapMarker>

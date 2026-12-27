@@ -35,9 +35,9 @@
 }
 
 /*
- * Moonlight: when the Moon is up and lit, the side of every glass surface that faces it (the map
- * is north-up, so its azimuth is the on-screen direction) gets a 1.5 px edge and a faint wash.
- * --moon-light (0–1), --moon-az (its azimuth) and --moon-dx/--moon-dy (screen direction to the
+ * Moonlight: when the Moon is up and lit, the side of every glass surface that faces it on the
+ * map gets a 1.5 px edge and a faint wash. --moon-light (0–1), --moon-az (its direction from up on the
+ * screen) and --moon-dx/--moon-dy (screen direction to the
  * Moon) are set on the root by MoonLight. A gradient runs toward its angle, so it starts on the
  * Moon's side at azimuth + 180°. After the rules above, so the wash layers over every fill.
  */

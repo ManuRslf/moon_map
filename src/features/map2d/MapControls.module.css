@@ -37,7 +37,7 @@
   filter: none;
 }
 
-/* A small arrow over an N: not a button, the map is always north-up. */
+/* A small arrow over an N: not a button, nobody turns the map by hand. */
 .north {
   display: grid;
   place-content: center;

@@ -6,6 +6,18 @@ interface PermissionedOrientation {
   requestPermission?: () => Promise<string>;
 }
 
+/**
+ * How far the page has turned on the screen. The window's own angle first: every iPhone has it, and
+ * the screen's is counted from a landscape one where Safari's engine runs on a computer.
+ */
+function screenAngleDeg(): number {
+  const { screen, orientation } = globalThis as {
+    screen: { orientation?: { angle: number } };
+    orientation?: number;
+  };
+  return orientation ?? screen.orientation?.angle ?? 0;
+}
+
 function browserEnv(): CompassEnv {
   // Missing on pages that are not secure (plain http), whatever the DOM types say.
   const orientation = (globalThis as { DeviceOrientationEvent?: PermissionedOrientation })
@@ -15,6 +27,7 @@ function browserEnv(): CompassEnv {
     requestPermission: orientation?.requestPermission?.bind(orientation),
     now: () => new Date(),
     place: () => useAppStore.getState().observer,
+    screenAngleDeg,
     setTimeout: (run, ms) => window.setTimeout(run, ms),
     clearTimeout: (id) => {
       window.clearTimeout(id as number);

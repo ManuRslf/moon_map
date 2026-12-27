@@ -1,14 +1,14 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import {
   boxOf,
   centreOf,
+  crowded,
   ELEVATION_M,
   ELEVATION_URL,
   expect,
   MAP_STYLE_URL,
   mapRegion,
   markerOffsetFromCentre,
-  moonCard,
   openMoonInfo,
   openSettings,
   openPill,
@@ -246,54 +246,6 @@ test('a map that cannot load says so, and the pills and the card still work', as
 // Nice, late evening: the Moon in the east, tomorrow's moonrise close to it on the map.
 const NICE_EVENING = '/?lat=43.7102&lon=7.262&elev=10&place=Nice&t=2026-12-26T22:30:00Z';
 
-/** The names of the things on the map that cover each other, or are cut by the screen's edge. */
-async function crowded(page: Page): Promise<string[]> {
-  const map = mapRegion(page);
-  const things: [string, Locator][] = [
-    ['Moonrise', map.getByText(/^Moonrise /)],
-    ['Moonset', map.getByText(/^Moonset /)],
-    ['Moon', map.getByRole('img', { name: /^Moon: Moon/ })],
-    ['place', map.getByRole('img', { name: 'Observer' })],
-    ['north', map.getByRole('img', { name: 'North is up' })],
-    ...['Zoom in', 'Zoom out', 'Use my location', 'Move the Moon', 'Use the compass'].map(
-      (name): [string, Locator] => [name, map.getByRole('button', { name })],
-    ),
-  ];
-  const arrow = page.locator('[data-map-arrow]');
-  if ((await arrow.count()) > 0) things.push(['arrow', arrow]);
-  const card = moonCard(page);
-  if (await card.isVisible()) things.push(['card', card]);
-  // A label without room waits unseen.
-  const seen = (await Promise.all(things.map(([, thing]) => thing.isVisible()))).flatMap(
-    (visible, i) => (visible ? [things[i]] : []),
-  );
-  const boxes = await Promise.all(
-    seen.map(async (thing) => {
-      // Null for one that has just made way.
-      const box = await thing?.[1].boundingBox();
-      return thing && box ? { name: thing[0], ...box } : null;
-    }),
-  );
-  const { width = 0 } = page.viewportSize() ?? {};
-  const labels = ['Moonrise', 'Moonset', 'Moon', 'arrow'];
-  return boxes.flatMap((a, i) => {
-    if (!a) return [];
-    const cut = labels.includes(a.name) && (a.x < 0 || a.x + a.width > width);
-    const over = boxes
-      .slice(0, i)
-      .filter(
-        (b) =>
-          b &&
-          labels.some((name) => name === a.name || name === b.name) &&
-          a.x < b.x + b.width &&
-          b.x < a.x + a.width &&
-          a.y < b.y + b.height &&
-          b.y < a.y + a.height,
-      );
-    return [...(cut ? [`${a.name} is cut`] : []), ...over.map((b) => `${a.name} on ${b?.name}`)];
-  });
-}
-
 for (const [name, width, height] of [
   ['a phone', 390, 844],
   ['a small phone', 320, 568],
@@ -348,6 +300,30 @@ for (const [name, width, height] of [
     });
   });
 }
+
+test('below the horizon the Moon is an outline; its phase comes with moonrise', async ({
+  page,
+}) => {
+  // Moonrise is at 15:56.
+  await page.goto(`/?${PARIS}&t=2026-12-23T14:30:00Z`);
+  const map = mapRegion(page);
+  const OUTLINE = { name: /^Moon: Moon \d+\.\d° NE, below the horizon$/ };
+  const PHASE = { name: /^Moon: Moon \d+\.\d° NE, .+ lit$/ };
+  const outline = map.getByRole('img', OUTLINE);
+  const phase = map.getByRole('img', PHASE);
+  await expect(outline).toBeVisible();
+  await expect(phase).toHaveCount(0);
+
+  // The same while it is moved by hand.
+  await page.getByRole('button', { name: 'Move the Moon' }).click();
+  const handle = page.getByRole('slider', { name: 'Moon’s direction' });
+  await expect(handle.getByRole('img', OUTLINE)).toBeVisible();
+  await handle.press('PageUp');
+  await expect(handle.getByRole('img', PHASE)).toBeVisible();
+  await expect(outline).toHaveCount(0);
+  await handle.press('PageDown');
+  await expect(handle.getByRole('img', OUTLINE)).toBeVisible();
+});
 
 test('the Moon sits on its line: exactly in its direction from the place', async ({ page }) => {
   await page.goto(NICE_EVENING);

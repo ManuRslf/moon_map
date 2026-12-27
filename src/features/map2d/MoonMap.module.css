@@ -9,8 +9,8 @@
 }
 
 /*
- * Moonlight on the map: a soft glow coming in from the edge the Moon is on (the map is north-up,
- * so --moon-dx/--moon-dy, set by MoonLight, is its screen direction), as strong as --moon-light
+ * Moonlight on the map: a soft glow coming in from the edge the Moon is on (--moon-dx/--moon-dy,
+ * set by MoonLight, is its screen direction), as strong as --moon-light
  * (0 when the Moon is down or thin). Over the tiles; clicks pass through.
  */
 .moonlight {
@@ -55,12 +55,27 @@
   pointer-events: none;
 }
 
-/* From the place, out of the screen: the marker around it has no size, the line reaches over it. */
-.moonLine {
+/* From the place, out of the screen: the marker around it has no size, the drawing reaches over it. */
+.drawing {
   position: absolute;
   overflow: visible;
   width: 1px;
   height: 1px;
+  transform-origin: 0 0;
+}
+
+/* Where the phone points: a soft wedge, in the Moon's colour while it covers the Moon. */
+.beam {
+  fill: #9fb3d1;
+  fill-opacity: 0.24;
+}
+
+.beam[data-facing='true'] {
+  fill: var(--moonlight);
+  fill-opacity: 0.4;
+}
+
+.moonLine {
   fill: none;
   stroke-width: 3.5px;
   stroke-linecap: round;

@@ -20,8 +20,9 @@ export function MoonLight() {
     ? Math.round(moonGlowStrength(position.altitudeDeg, illumination.illuminatedFraction) * 100) /
       100
     : 0;
-  // The direction only shows while there is light.
-  const azimuthDeg = strength > 0 ? Math.round(position.azimuthDeg) : 0;
+  const mapBearing = useAppStore((s) => s.mapBearing);
+  // On the screen: a map turned with the phone turns the light too. It only shows while there is some.
+  const azimuthDeg = strength > 0 ? Math.round(position.azimuthDeg) - mapBearing : 0;
 
   const lit = useRef(false);
   useEffect(() => {
@@ -30,7 +31,7 @@ export function MoonLight() {
     const values = {
       '--moon-light': String(strength),
       '--moon-az': `${String(azimuthDeg)}deg`,
-      // On a north-up screen the Moon lies toward (sin az, −cos az), y pointing down.
+      // From up on the screen the Moon lies toward (sin az, −cos az), y pointing down.
       '--moon-dx': Math.sin(radians).toFixed(3),
       '--moon-dy': (-Math.cos(radians)).toFixed(3),
     };

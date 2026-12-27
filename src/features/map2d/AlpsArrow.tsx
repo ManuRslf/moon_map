@@ -177,7 +177,10 @@ export function AlpsArrow({
           Math.max(observer.latitude, summit.latitude),
         ],
       ],
-      { padding: { top: y, bottom: creditsM + y, left: x, right: x } },
+      {
+        padding: { top: y, bottom: creditsM + y, left: x, right: x },
+        bearing: map.getBearing(),
+      },
     );
   };
 

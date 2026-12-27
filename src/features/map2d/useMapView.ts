@@ -9,6 +9,8 @@ import type { ViewBounds } from './mapData';
 /** The map as it lies on the screen, at rest (canvas pixels). */
 export interface MapView {
   zoom: number;
+  /** The direction up on the screen, degrees: 0 unless the map turns with the phone. */
+  bearing: number;
   /** The part of the world the cards and panels leave in view. */
   bounds: ViewBounds;
   /** The part of the screen they leave free… */
@@ -37,21 +39,31 @@ function thingsOver(map: MapLibreMap): Rect[] {
 function projection(map: MapLibreMap): MapView['project'] {
   const centre = map.getCenter();
   const { x, y } = map.project(centre);
-  return flatProjection({ latitude: centre.lat, longitude: centre.lng }, { x, y }, map.getZoom());
+  return flatProjection(
+    { latitude: centre.lat, longitude: centre.lng },
+    { x, y },
+    map.getZoom(),
+    map.getBearing(),
+  );
 }
 
 function look(map: MapLibreMap): MapView {
   const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding();
   const { clientWidth, clientHeight } = map.getCanvas();
-  const northWest = map.unproject([left, top]);
-  const southEast = map.unproject([clientWidth - right, clientHeight - bottom]);
+  // All four corners: on a turned map any of them may be the northernmost.
+  const corners = [left, clientWidth - right].flatMap((x) =>
+    [top, clientHeight - bottom].map((y) => map.unproject([x, y])),
+  );
+  const latitudes = corners.map(({ lat }) => lat);
+  const longitudes = corners.map(({ lng }) => lng);
   return {
     zoom: map.getZoom(),
+    bearing: map.getBearing(),
     bounds: {
-      north: northWest.lat,
-      west: northWest.lng,
-      south: southEast.lat,
-      east: southEast.lng,
+      north: Math.max(...latitudes),
+      west: Math.min(...longitudes),
+      south: Math.min(...latitudes),
+      east: Math.max(...longitudes),
     },
     free: freeRect(map),
     over: thingsOver(map),

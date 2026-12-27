@@ -77,6 +77,7 @@ data), but not street addresses.
 
 On a phone, the map shows which way you point it, corrected for the local magnetic declination, and
 lights up when you face the Moon. The reading never leaves the phone.
+[Screenshot](screenshots/M5/)
 
 A street-level 3D view was built too, with terrain and buildings from Cesium, and taken out before it
 went online. Cesium's free plan would have covered about 1,300 openings a month for all visitors
@@ -119,6 +120,19 @@ size the shape of the Moon was lost.
 The pictures also showed two gaps in the rules. Fog wasn't looked at, and thin high clouds counted like
 thick ones. The verdict now names both, and the next good time waits for fog to lift. Rain, snow, storm
 and fog come from the weather code of the same forecast. [Screenshots](screenshots/pictures/)
+
+## 16. The map turns with you (27 December)
+
+With the compass on, the map now turns the way the phone points, so the Moon on the map and the Moon in
+the sky are on the same side. Turn until it is straight up on the screen, and look ahead. Everything on the
+map turns along: the lines, the clouds, the moonlight and the N that marks north. A finger on the map comes
+first, and north is up again once the compass is off.
+
+Building it brought an old mistake to light: raise the phone high, as one does for a high Moon, and
+the direction jumped to the opposite side. It holds now, in every way the tests can imitate.
+
+On the map, a Moon below the horizon is a dotted outline. Its lit shape comes back when it rises, also while
+you move the Moon by hand. [Screenshots](screenshots/compass/)
 
 ## Next
 

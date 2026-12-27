@@ -9,12 +9,9 @@ import type { WeatherProvider } from '../../providers/weather/WeatherProvider';
 import { MapCredits } from './MapCredits';
 import { MapScene } from './MapScene';
 import {
-  BEAM_LAYER,
-  BEAM_SOURCE,
   DEFAULT_ZOOM,
   DIRECTION_LAYERS,
   DIRECTIONS_SOURCE,
-  FIRST_LINE_LAYER,
   MAP_UNAVAILABLE,
   NOTHING,
   STYLE_URL,
@@ -65,8 +62,9 @@ export function MoonMap({ elevation, weather }: Props) {
         zoom: DEFAULT_ZOOM,
         // The app writes the credits itself (MapCredits): one line, the rest behind an "i".
         attributionControl: false,
-        // North-up and flat: label placement uses the axis-aligned view bounds, and azimuths
-        // read naturally.
+        // Flat, and north-up: azimuths read naturally. Only the compass turns it (followCompass),
+        // and near north it stays where the phone points.
+        bearingSnap: 0,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -106,12 +104,8 @@ export function MoonMap({ elevation, weather }: Props) {
     // The style is enough to draw on: the Moon and its lines don't wait for the map's tiles.
     map.once('style.load', () => {
       loaded = true;
-      for (const source of [DIRECTIONS_SOURCE, BEAM_SOURCE]) {
-        map.addSource(source, { type: 'geojson', data: NOTHING });
-      }
+      map.addSource(DIRECTIONS_SOURCE, { type: 'geojson', data: NOTHING });
       for (const layer of DIRECTION_LAYERS) map.addLayer(layer);
-      // The compass beam goes under the direction lines, so they stay on top.
-      map.addLayer(BEAM_LAYER, FIRST_LINE_LAYER);
       setState({ status: 'ready', map });
     });
     // Every tile in view is drawn: what is not needed at once may load now.

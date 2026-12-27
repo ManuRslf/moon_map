@@ -5,6 +5,7 @@ import { geodesicDestination } from '../../core/geo/geodesic';
 import { onMercatorMap } from '../../core/geo/mercator';
 import type { GeoPoint } from '../../core/types';
 import { formatPercent, phaseLabel } from '../shared/format';
+import { HiddenMoon } from '../shared/HiddenMoon';
 import { useMoonSky } from '../shared/moonSky';
 import { PhaseDisk } from '../shared/PhaseDisk';
 import { eventDirections, moonDirection, type Direction } from './directions';
@@ -154,17 +155,19 @@ export function MoonLayer({ map, lengthKm, view, movingMoon }: Props) {
   );
 
   const { illuminatedFraction, waxing, phaseName } = sky.illumination;
-  const disk = (
+  const disk = moon.aboveHorizon ? (
     <PhaseDisk
       illuminatedFraction={illuminatedFraction}
       waxing={waxing}
       southernHemisphere={observer.latitude < 0}
       label={`Moon: ${moon.label}, ${phaseLabel(phaseName)}, ${formatPercent(illuminatedFraction)} lit`}
     />
+  ) : (
+    <HiddenMoon label={`Moon: ${moon.label}, below the horizon`} />
   );
   return (
     <>
-      {/* First, so that every label lies over it. */}
+      {/* Before the labels, so that they lie over it. */}
       <MoonLine
         map={map}
         from={observer}

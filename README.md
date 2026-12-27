@@ -15,8 +15,8 @@ are likely to let you see it.
   Moon around your place to move through time.
 - **Honest clouds.** The map shows as much cloud as the forecast gives, hour by hour. You always see
   the chance and the range, never a single certain number. Past the end of the forecast, it says so.
-- **Where your phone points.** On a phone, the map shows the way you face, and lights up when you
-  face the Moon.
+- **Point your phone at the Moon.** Turn on the compass and the map turns with you. When the Moon is
+  straight up on the screen, it is right in front of you.
 - **The Moon over the Alps.** See which summits the Moon passes today from where you stand, with
   those hidden behind other mountains left out.
 - **Made for a phone in your hand.** The map fills the screen. Cards slide in and leave with a swipe,

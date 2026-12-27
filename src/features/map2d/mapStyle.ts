@@ -19,22 +19,10 @@ export const DIRECTION_COLORS: Record<DirectionKind, string> = {
 /** A source's data before there is any. */
 export const NOTHING = { type: 'FeatureCollection', features: [] } as const;
 
-/** Where the phone points: a soft wedge, in the Moon's colour while it covers the Moon. */
-export const BEAM_SOURCE = 'compass-beam';
-export const BEAM_LAYER: AddLayerObject = {
-  id: 'compass-beam',
-  type: 'fill',
-  source: BEAM_SOURCE,
-  paint: {
-    'fill-color': ['case', ['get', 'facing'], '#ece6d3', '#9fb3d1'],
-    'fill-opacity': ['case', ['get', 'facing'], 0.4, 0.24],
-  },
-};
-
 // Expressions are written inline in each layer so they type-check as MapLibre expressions.
 const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
-/** Under everything the app draws on the map but the clouds: heat and beam go below this one. */
+/** Under everything the app draws on the map but the clouds: the heat goes below this one. */
 export const FIRST_LINE_LAYER = 'directions-casing';
 
 /** Casing under every line for contrast with the map's own roads and names, then the lines. */

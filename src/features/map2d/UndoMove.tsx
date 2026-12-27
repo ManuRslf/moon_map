@@ -26,6 +26,7 @@ function Offer({ map, elevation }: Props) {
   const movedFrom = useAppStore((s) => s.movedFrom);
   const observer = useAppStore((s) => s.observer);
   const sky = useMoonSky();
+  const mapBearing = useAppStore((s) => s.mapBearing);
   const [held, setHeld] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -39,7 +40,7 @@ function Offer({ map, elevation }: Props) {
   }, [movedFrom, held]);
 
   // On the side of the place its lines leave free, unless the screen ends there.
-  const belowIsFreer = southIsFreer(directions(sky).map((line) => line.azimuthDeg));
+  const belowIsFreer = southIsFreer(directions(sky).map((line) => line.azimuthDeg - mapBearing));
   // Not a layout effect: the marker joins the page in its own effect, and has no size before.
   useEffect(() => {
     const place = () => {

@@ -14,7 +14,7 @@ const PLACE = { latitude: 46.2, longitude: 6.1 };
 const NOW = new Date('2026-12-21T20:00:00Z');
 const DECLINATION = magneticDeclinationDeg(PLACE, NOW);
 
-function harness(requestPermission?: () => Promise<string>) {
+function harness(requestPermission?: () => Promise<string>, screenAngleDeg = 0) {
   const target = new EventTarget();
   const timers = new Map<number, () => void>();
   let nextTimer = 1;
@@ -23,6 +23,7 @@ function harness(requestPermission?: () => Promise<string>) {
     requestPermission,
     now: () => NOW,
     place: () => PLACE,
+    screenAngleDeg: () => screenAngleDeg,
     setTimeout: (run) => {
       const id = nextTimer++;
       timers.set(id, run);
@@ -72,6 +73,13 @@ describe('startCompass', () => {
     expect(Math.abs(turnBetween(headingOf(h.last()), 90 + DECLINATION))).toBeLessThan(1e-9);
   });
 
+  it('goes by the top of the screen when the page has turned with the phone', () => {
+    const h = harness(undefined, 90);
+    // Flat, its own top edge toward magnetic west: up on the screen is magnetic north.
+    h.send('deviceorientationabsolute', { alpha: 90, beta: 0, gamma: 0, absolute: true });
+    expect(Math.abs(turnBetween(headingOf(h.last()), DECLINATION))).toBeLessThan(1e-9);
+  });
+
   it("uses Safari's compass heading, with its accuracy as the beam's half-width", () => {
     const h = harness();
     h.send('deviceorientation', {
@@ -84,6 +92,23 @@ describe('startCompass', () => {
     expect(Math.abs(turnBetween(headingOf(h.last()), 90 + DECLINATION))).toBeLessThan(1e-9);
     const state = h.last();
     expect(state?.status === 'on' && state.reading.halfWidthDeg).toBe(25);
+  });
+
+  it('trusts the turning of an iPhone, not its compass, once raised past upright', () => {
+    const h = harness();
+    const safari = (alpha: number, beta: number, webkitCompassHeading: number) =>
+      h.send('deviceorientation', { alpha, beta, gamma: 0, webkitCompassHeading });
+    // Leaning back in the hand, toward magnetic east; its alpha starts anywhere.
+    safari(200, 60, 90);
+    expect(Math.abs(turnBetween(headingOf(h.last()), 90 + DECLINATION))).toBeLessThan(1e-9);
+    // Raised to the Moon the top edge points back over the shoulder, and so may the compass.
+    safari(200, 125, 270);
+    expect(Math.abs(turnBetween(headingOf(h.last()), 90 + DECLINATION))).toBeLessThan(1e-9);
+    safari(170, 125, 300);
+    expect(Math.abs(turnBetween(headingOf(h.last()), 120 + DECLINATION))).toBeLessThan(1e-9);
+    // Lowered again, the compass has the last word.
+    safari(170, 60, 118);
+    expect(Math.abs(turnBetween(headingOf(h.last()), 118 + DECLINATION))).toBeLessThan(1e-9);
   });
 
   it('keeps the half-width at 10° or more', () => {

@@ -25,12 +25,21 @@ export interface Direction {
   label: string;
 }
 
+/**
+ * Whether the Moon is up: from the moonrise to the moonset the map names, so from the moment its
+ * upper edge shows, a few minutes before its middle does.
+ */
+function isUp({ next, position }: MoonSky): boolean {
+  const turn = next.find(({ kind }) => kind !== 'transit');
+  return turn ? turn.kind === 'set' : position.altitudeDeg > 0;
+}
+
 /** The Moon's direction now. */
-export function moonDirection({ position }: MoonSky): Direction {
-  const { azimuthDeg, altitudeDeg } = position;
+export function moonDirection(sky: MoonSky): Direction {
+  const { azimuthDeg } = sky.position;
   return {
     kind: 'moon',
-    aboveHorizon: altitudeDeg > 0,
+    aboveHorizon: isUp(sky),
     azimuthDeg,
     label: `Moon ${formatBearing(azimuthDeg)}`,
   };
@@ -69,7 +78,10 @@ export const directions = (sky: MoonSky): Direction[] => [
   ...eventDirections(sky),
 ];
 
-/** Whether lines in these directions leave more room just south of the place than just north. */
+/**
+ * Whether lines in these directions leave more room just south of the place than just north: below it
+ * and above, for directions on the screen.
+ */
 export function southIsFreer(azimuthsDeg: number[]): boolean {
   const room = (side: number) =>
     Math.min(...azimuthsDeg.map((azimuth) => Math.abs(turnBetween(side, azimuth))));

@@ -25,6 +25,8 @@ export interface CompassEnv {
   now: () => Date;
   /** The chosen place, for the magnetic declination. */
   place: () => GeoPoint;
+  /** How far the page has turned on the screen: 90 with the phone turned left, a quarter. */
+  screenAngleDeg: () => number;
   setTimeout: (run: () => void, ms: number) => unknown;
   clearTimeout: (id: unknown) => void;
 }
@@ -45,6 +47,12 @@ interface OrientationFields {
   webkitCompassAccuracy?: number;
 }
 
+/**
+ * Safari's compass heading is that of the phone's top edge. Tilted further than this, that edge points
+ * at the sky, then back over the shoulder.
+ */
+const TOP_EDGE_MAX_TILT_DEG = 80;
+
 const ABSOLUTE = 'deviceorientationabsolute';
 const ANY = 'deviceorientation';
 
@@ -60,6 +68,8 @@ export function startCompass(env: CompassEnv, onState: (state: CompassState) => 
   let gotAbsolute = false;
   let timer: unknown = null;
   let declination = { key: '', deg: 0 };
+  /** From Safari's own alpha, which starts anywhere but turns with the phone, to its compass. */
+  let alphaToNorth: number | null = null;
 
   function declinationAt(): number {
     const place = env.place();
@@ -78,11 +88,14 @@ export function startCompass(env: CompassEnv, onState: (state: CompassState) => 
       timer = null;
     }
     // A heading clockwise + declination is true; alpha runs counter-clockwise, so subtract.
-    const headingDeg = pointingHeadingDeg({
-      alphaDeg: normalizeAngle(alphaDeg - declinationAt()),
-      betaDeg: beta,
-      gammaDeg: gamma,
-    });
+    const headingDeg = pointingHeadingDeg(
+      {
+        alphaDeg: normalizeAngle(alphaDeg - declinationAt()),
+        betaDeg: beta,
+        gammaDeg: gamma,
+      },
+      env.screenAngleDeg(),
+    );
     const halfWidthDeg =
       accuracyDeg !== undefined && accuracyDeg > MIN_HALF_WIDTH_DEG
         ? accuracyDeg
@@ -97,13 +110,21 @@ export function startCompass(env: CompassEnv, onState: (state: CompassState) => 
     accept(fields, fields.alpha, undefined);
   }
 
+  /** The alpha for Safari's compass heading: held on to while the phone is raised past upright. */
+  function safariAlpha({ alpha, beta }: OrientationFields, compassHeadingDeg: number): number {
+    const byCompass = alphaFromCompassHeading(compassHeadingDeg);
+    if (typeof alpha !== 'number' || typeof beta !== 'number') return byCompass;
+    if (Math.abs(beta) < TOP_EDGE_MAX_TILT_DEG) alphaToNorth = byCompass - alpha;
+    return alphaToNorth === null ? byCompass : alpha + alphaToNorth;
+  }
+
   function onAny(event: Event) {
     if (gotAbsolute) return;
     const fields = event as OrientationFields;
     if (typeof fields.webkitCompassHeading === 'number' && fields.webkitCompassHeading >= 0) {
       accept(
         fields,
-        alphaFromCompassHeading(fields.webkitCompassHeading),
+        safariAlpha(fields, fields.webkitCompassHeading),
         fields.webkitCompassAccuracy,
       );
     } else if (fields.absolute === true && typeof fields.alpha === 'number') {

@@ -1,0 +1,13 @@
+/* As large as PhaseDisk. Dark inside, so that the line to it stops at its edge. */
+.moon {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  fill: rgb(15 20 35 / 0.94);
+  stroke: var(--moonlight);
+  /* 18 dots round the outline: 2π × 46 / 18 apart. */
+  stroke-dasharray: 0 16.06;
+  stroke-linecap: round;
+  stroke-width: 6.5;
+}

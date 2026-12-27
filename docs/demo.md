@@ -32,7 +32,8 @@ changed the look of earlier ones, so older screenshots show older versions. Link
    - The observer is the ring in the middle.
    - The **solid** line is the direction of the Moon now. It turns **dashed** when the Moon is
      below the horizon (try 12:00 the same day).
-   - The phase disk sits on that line.
+   - The Moon sits on that line, lit as it is at that moment. Below the horizon it is a dotted
+     outline instead: there is nothing to see yet.
    - The thin, labelled lines show where the Moon rises (blue) and sets (pink) that local day.
 2. **Move the observer**: click the map, or drag the ring. The heading switches to coordinates,
    the elevation is looked up again and the URL updates. The map stays where you put it. A place
@@ -66,7 +67,8 @@ Screenshots at 1440×900, 1024×768 and 390×844, settings open and collapsed:
 3. **Phone (< 768 px)**: a bar at the bottom keeps the place and time in view; **Settings** opens
    them in a bottom sheet (Esc, ✕ or a tap outside closes it). Cards in one column.
 4. **Map controls** (top right): zoom, **use my location** (asks for permission only when
-   pressed; the position is only used to set the place) and a north mark (the map is always north-up).
+   pressed; the position is only used to set the place) and a north mark (north is up,
+   unless the compass is on).
 5. **Units**: "km, m" or "mi, ft". Remembered on this device, not put in the link.
 6. **Not built yet**, shown honestly: the 3D view and the buildings layer (disabled, with the
    reason).
@@ -306,14 +308,18 @@ Screenshots, upright and sideways: [docs/screenshots/phone/](screenshots/phone/)
 
 ## Demo (M5: the phone's compass)
 
-Screenshot: [docs/screenshots/M5/](screenshots/M5/).
+Screenshots: [docs/screenshots/compass/](screenshots/compass/).
 
 1. Run `pnpm dev:phone` and open the `https://` address it prints on the phone (see the README).
 2. Tap the compass button on the map. The browser may ask for access to the motion sensors.
-3. Turn around. A beam shows the way the phone points, at least ±10° wide, corrected for magnetic
-   declination (World Magnetic Model 2025). It turns the Moon's colour, and the text says "Facing
-   the Moon", when the Moon is inside it.
-4. Tap the button again to turn it off. A device without a compass says so; computers without a
+3. Turn around. The map turns with you: what is ahead of you is up on the screen, and the N shows
+   where north went. A beam shows the way the phone points, at least ±10° wide, corrected for
+   magnetic declination (World Magnetic Model 2025).
+4. Turn until the Moon is straight up on the map. The beam takes the Moon's colour, the text says
+   "Facing the Moon", and the Moon is in front of you. Raise the phone towards it: the map holds its
+   direction.
+5. Drag or zoom the map: it waits for your finger, then turns with you again.
+6. Tap the button again to turn it off, and north comes back up. A device without a compass says so; computers without a
    touch screen don't show the button.
 
 ## Demo (easier every day)

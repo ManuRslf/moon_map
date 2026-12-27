@@ -40,6 +40,24 @@ describe('directions', () => {
     expect(noon.position.altitudeDeg).toBeLessThan(0);
     expect(directions(noon)[0]?.aboveHorizon).toBe(false);
   });
+
+  it.each([true, false])(
+    'it is up from the moonrise to the moonset named here, not from its middle on (refraction %s)',
+    (refraction) => {
+      const upAt = (instant: string) =>
+        directions(skyAt(PARIS, instant, 'Europe/Paris', refraction))[0]?.aboveHorizon;
+      // Moonrise 15:56, then Moonset 09:29.
+      expect(upAt('2026-12-23T14:55:00Z')).toBe(false);
+      expect(upAt('2026-12-23T14:57:00Z')).toBe(true);
+      expect(upAt('2026-12-24T08:28:00Z')).toBe(true);
+      expect(upAt('2026-12-24T08:30:00Z')).toBe(false);
+    },
+  );
+
+  it('the Moon up for days is up', () => {
+    const sky = skyAt(TROMSO, '2027-01-19T12:00:00Z', 'Europe/Oslo');
+    expect(directions(sky)[0]?.aboveHorizon).toBe(true);
+  });
 });
 
 describe('southIsFreer', () => {

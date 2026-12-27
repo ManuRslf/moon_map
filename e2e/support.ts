@@ -385,6 +385,54 @@ export async function markerOffsetFromCentre(page: Page): Promise<number> {
   return Math.hypot(marker.x - centre.x, marker.y - centre.y);
 }
 
+/** The names of the things on the map that cover each other, or are cut by the screen's edge. */
+export async function crowded(page: Page): Promise<string[]> {
+  const map = mapRegion(page);
+  const things: [string, Locator][] = [
+    ['Moonrise', map.getByText(/^Moonrise /)],
+    ['Moonset', map.getByText(/^Moonset /)],
+    ['Moon', map.getByRole('img', { name: /^Moon: Moon/ })],
+    ['place', map.getByRole('img', { name: 'Observer' })],
+    ['north', map.getByRole('img', { name: /^North/ })],
+    ...['Zoom in', 'Zoom out', 'Use my location', 'Move the Moon', 'Use the compass'].map(
+      (name): [string, Locator] => [name, map.getByRole('button', { name })],
+    ),
+  ];
+  const arrow = page.locator('[data-map-arrow]');
+  if ((await arrow.count()) > 0) things.push(['arrow', arrow]);
+  const card = moonCard(page);
+  if (await card.isVisible()) things.push(['card', card]);
+  // A label without room waits unseen.
+  const seen = (await Promise.all(things.map(([, thing]) => thing.isVisible()))).flatMap(
+    (visible, i) => (visible ? [things[i]] : []),
+  );
+  const boxes = await Promise.all(
+    seen.map(async (thing) => {
+      // Null for one that has just made way.
+      const box = await thing?.[1].boundingBox();
+      return thing && box ? { name: thing[0], ...box } : null;
+    }),
+  );
+  const { width = 0 } = page.viewportSize() ?? {};
+  const labels = ['Moonrise', 'Moonset', 'Moon', 'arrow'];
+  return boxes.flatMap((a, i) => {
+    if (!a) return [];
+    const cut = labels.includes(a.name) && (a.x < 0 || a.x + a.width > width);
+    const over = boxes
+      .slice(0, i)
+      .filter(
+        (b) =>
+          b &&
+          labels.some((name) => name === a.name || name === b.name) &&
+          a.x < b.x + b.width &&
+          b.x < a.x + a.width &&
+          a.y < b.y + b.height &&
+          b.y < a.y + a.height,
+      );
+    return [...(cut ? [`${a.name} is cut`] : []), ...over.map((b) => `${a.name} on ${b?.name}`)];
+  });
+}
+
 /**
  * A phone orientation event as Chrome sends it (absolute, alpha counter-clockwise from magnetic
  * north), or as Safari does (its own compass heading, clockwise). Default: held upright, so its

@@ -34,4 +34,15 @@ describe('flatProjection', () => {
     expect(y).toBe(project({ latitude: -85.05112877980659, longitude: 0 }).y);
     expect(y).toBeLessThan(400);
   });
+
+  it('turns with the map: the direction it faces is up', () => {
+    const north = flatProjection({ latitude: 46, longitude: 7 }, MIDDLE, 10);
+    const east = flatProjection({ latitude: 46, longitude: 7 }, MIDDLE, 10, 90);
+    const toTheEast = { latitude: 46, longitude: 7.1 };
+    const far = north(toTheEast).x - MIDDLE.x;
+    expect(east(toTheEast).x).toBeCloseTo(MIDDLE.x, 6);
+    expect(east(toTheEast).y).toBeCloseTo(MIDDLE.y - far, 6);
+    // And north is then on the left.
+    expect(east({ latitude: 46.1, longitude: 7 }).x).toBeLessThan(MIDDLE.x);
+  });
 });

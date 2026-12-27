@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { parseCloseness, type Closeness } from '../core/alps/alignment';
+import { normalizeAngle } from '../core/geo/angles';
 import type { Observer } from '../core/types';
 import type { AlpsState } from '../features/alps/alpsEngine';
 import type { CompassState } from '../features/shared/compassSensor';
@@ -89,6 +90,8 @@ export interface AppStore extends UrlState {
   moonInfoOpen: boolean;
   /** The phone's compass: off, waiting, a reading, or why there is none. Never remembered. */
   compass: CompassState;
+  /** The direction up on the map at rest, degrees: 0, unless it turns with the phone. */
+  mapBearing: number;
   /** The map has drawn its first view: the mountains wait for it. */
   mapDrawn: boolean;
   /** What covers the map's edges, by id (see mapCover.ts). */
@@ -128,6 +131,7 @@ export interface AppStore extends UrlState {
   setDetailsOpen: (open: boolean) => void;
   setMoonInfoOpen: (open: boolean) => void;
   setCompass: (compass: CompassState) => void;
+  setMapBearing: (bearingDeg: number) => void;
   setMapDrawn: () => void;
   /** Reports (or, with null, withdraws) what one element covers of the map. */
   setMapCover: (id: string, cover: MapCover | null) => void;
@@ -202,6 +206,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   detailsOpen: false,
   moonInfoOpen: false,
   compass: { status: 'off' },
+  mapBearing: 0,
   mapDrawn: false,
   mapCovers: {},
   setObserver: (observer, placeName, { elevationKnown = true, source = 'other' } = {}) => {
@@ -283,6 +288,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
   setMoonInfoOpen: (moonInfoOpen) => set({ moonInfoOpen }),
   setCompass: (compass) => set({ compass }),
+  setMapBearing: (bearingDeg) => set({ mapBearing: Math.round(normalizeAngle(bearingDeg)) % 360 }),
   setMapDrawn: () => set({ mapDrawn: true }),
   setMapCover: (id, cover) =>
     set((s) => {
