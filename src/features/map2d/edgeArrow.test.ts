@@ -109,7 +109,27 @@ describe('besidePlace', () => {
     expect(above).toEqual({ left: 192, top: 300 - PLACE_ROOM - size.height });
   });
 
-  it('gives way when there is room on neither', () => {
+  it('goes beside the place on a map too low for above and below, on the side it leans to', () => {
+    // A phone on its side, the sliders at the bottom.
+    const low = { left: 0, top: 220, right: 700, bottom: 380 };
+    expect(besidePlace({ left: 150, top: 290, ...size }, place, low)).toEqual({
+      left: 200 + PLACE_ROOM,
+      top: 290,
+    });
+    const middle = { x: 350, y: 300 };
+    expect(besidePlace({ left: 260, top: 290, ...size }, middle, low)).toEqual({
+      left: 350 - PLACE_ROOM - size.width,
+      top: 290,
+    });
+    // Buttons there: the other side.
+    const buttons = { left: 180, top: 220, right: 220, bottom: 380 };
+    expect(besidePlace({ left: 260, top: 290, ...size }, middle, low, [buttons])).toEqual({
+      left: 350 + PLACE_ROOM,
+      top: 290,
+    });
+  });
+
+  it('gives way when there is no room on any side', () => {
     const small = { ...MAP, top: 220, bottom: 380 };
     expect(besidePlace({ left: 150, top: 290, ...size }, place, small)).toBeNull();
   });

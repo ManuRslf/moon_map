@@ -35,34 +35,6 @@ export function shortWayRound(from: number, to: number, turn: number): number {
   return way > turn / 2 ? way - turn : way < -turn / 2 ? way + turn : way;
 }
 
-export interface Turn {
-  kind: 'rise' | 'set';
-  ms: number;
-}
-
-export interface Stretch {
-  from: number;
-  to: number;
-  up: boolean;
-}
-
-/** When the Moon is up and when it is down, from its rises and sets; `up` if there are none. */
-export function stretches(
-  turns: readonly Turn[],
-  from: number,
-  to: number,
-  up: boolean,
-): Stretch[] {
-  const inside = turns.filter(({ ms }) => ms > from && ms < to);
-  const edges = [from, ...inside.map(({ ms }) => ms), to];
-  const first = inside[0] ? inside[0].kind === 'set' : up;
-  return edges.slice(1).map((end, i) => ({
-    from: edges[i] ?? from,
-    to: end,
-    up: i === 0 ? first : inside[i - 1]?.kind === 'rise',
-  }));
-}
-
 export interface TapeClock {
   now: () => number;
   requestFrame: (run: () => void) => number;
@@ -73,8 +45,8 @@ export interface TapeOptions {
   /** One unit on the tape, px. */
   px: number;
   start: number;
-  /** The nearest value the tape may rest on. */
-  rest: (value: number) => number;
+  /** The nearest value the tape may rest on; `stepped` there by the keyboard, not let go near it. */
+  rest: (value: number, stepped: boolean) => number;
   /** The tape was moved here, by a finger or on its own way. */
   write: (value: number) => void;
   /** What stands under the mark now. */
@@ -147,8 +119,8 @@ export function createTape(
     frame = clock.requestFrame(step);
   }
 
-  function go(to: number) {
-    const target = rest(to);
+  function go(to: number, stepped = false) {
+    const target = rest(to, stepped);
     const way = Math.abs(target - at) * px;
     if (way < 1e-3) {
       stop();
@@ -188,10 +160,12 @@ export function createTape(
       return !moved;
     },
     /** To this value, or the nearest it may rest on. */
-    go,
+    go: (to: number) => {
+      go(to);
+    },
     /** So much further, counted from where it is already going. */
     step(by: number) {
-      go((goal ?? at) + by);
+      go((goal ?? at) + by, true);
     },
     /** A wheel turned so far, px: it stays where that leaves it until told to rest (`go`). */
     push(byPx: number) {

@@ -156,6 +156,20 @@ date and the time, so it now stands right above them, and its card spreads up fr
 card lost their box on every screen: only a soft dark glow stays behind the words. More info no longer moves
 a wide map, and as the time slides its words fade into the next ones while the card changes height gently.
 
+## 18. The sunset on the hours (28 December)
+
+A full Moon is best when it rises as the Sun sets, so the hours now show the sunset, in orange. The hours
+moved above the days and got a small sky: the Sun's path, warm until it sets, the Moon's path, solid while
+the Moon is up and dotted while it is down, and the Moon itself where it stands at that moment.
+
+Press "Sunset" and the time stays at the sunset. Slide the days and every evening comes at its own sunset,
+whichever Moon goes with it. Pull the hours a little and it stays as long before or after: "22 min after
+sunset". Pull them far, or press it again, and the time is free. Two layouts were drawn first; the one with
+the sky won.
+
+Sliding now makes a soft tick at every hour and every day, and a light vibration on phones that allow it.
+Both have a switch in the settings. [Screenshots](screenshots/tapes/)
+
 ## Next
 
 Photo planning: when will the Moon stand behind a landmark, or clear the ridge?

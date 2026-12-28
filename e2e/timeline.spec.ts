@@ -79,7 +79,8 @@ test('the phone buzzes as the slider passes a moonrise or a moonset, and only th
 }) => {
   await page.addInitScript(`
     window.buzzes = 0;
-    Object.defineProperty(navigator, 'vibrate', { value: () => { window.buzzes += 1; return true; } });
+    // 15 ms: longer than those of the quarters and the hours.
+    Object.defineProperty(navigator, 'vibrate', { value: (ms) => { if (ms === 15) window.buzzes += 1; return true; } });
   `);
   const buzzes = () => page.evaluate<number>('window.buzzes');
   await page.goto(SATURDAY);

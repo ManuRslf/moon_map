@@ -95,7 +95,7 @@ test('Escape closes a card and focus returns to its button; one card at a time',
   await expect(moreInfo(page)).toBeFocused();
 });
 
-test('from the skip link, Tab reaches the place, then the date and time, before the map', async ({
+test('from the skip link, Tab reaches the place, then the time and the date, before the map', async ({
   page,
 }) => {
   await page.goto(PARIS_NOON);
@@ -103,7 +103,7 @@ test('from the skip link, Tab reaches the place, then the date and time, before 
   await page.keyboard.press('Tab');
   await expect(placePill(page)).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(tape(page, 'Date')).toBeFocused();
+  await expect(tape(page, 'Time')).toBeFocused();
 });
 
 // A place chosen is flown to next, and beside More info a wide map has room: no reason to move.

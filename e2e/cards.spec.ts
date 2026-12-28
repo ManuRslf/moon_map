@@ -77,7 +77,7 @@ test('a tap beside a card closes it, and does nothing to the map', async ({ page
   await page.goto(EVENING);
   for (const open of [openPlace, openInfo, openSettings]) {
     const card = await open(page);
-    await page.mouse.click(620, 330);
+    await page.mouse.click(250, 330);
     await expect(card).toBeHidden();
     await page.waitForTimeout(350);
     await expect(page).toHaveURL(/place=Paris/);

@@ -48,6 +48,10 @@ const ALPS_CLOSENESS_KEY = 'moon-map:alps-closeness';
 /** The clouds on the map (default on). */
 const CLOUDS_KEY = 'moon-map:clouds';
 
+/** What is heard and felt as the time slides (both default to on). */
+const TICK_KEY = 'moon-map:tick';
+const VIBRATION_KEY = 'moon-map:vibration';
+
 /** What a map click or drag replaced, for "Undo": the place, and what was remembered. */
 interface MovedFrom {
   place: Place;
@@ -81,6 +85,10 @@ export interface AppStore extends UrlState {
   weather: WeatherState;
   /** The clouds are drawn on the map. */
   showClouds: boolean;
+  /** A soft tick is heard as the time slides. */
+  tickSound: boolean;
+  /** A light vibration is felt as the time slides, on phones that allow it. */
+  vibration: boolean;
   /** The card open over the map, one at a time; every visit starts without any. */
   openCard: CardName | null;
   /** The time is being moved inside an open card: the map behind it is sharp meanwhile. */
@@ -131,6 +139,8 @@ export interface AppStore extends UrlState {
   setAlps: (alps: AlpsState) => void;
   setWeather: (weather: WeatherState) => void;
   setShowClouds: (show: boolean) => void;
+  setTickSound: (on: boolean) => void;
+  setVibration: (on: boolean) => void;
   setOpenCard: (card: CardName | null) => void;
   setTimeHeld: (held: boolean) => void;
   setDetailsOpen: (open: boolean) => void;
@@ -207,6 +217,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   alps: { status: 'off' },
   weather: { status: 'loading' },
   showClouds: readStored(CLOUDS_KEY, parseOn),
+  tickSound: readStored(TICK_KEY, parseOn),
+  vibration: readStored(VIBRATION_KEY, parseOn),
   openCard: null,
   timeHeld: false,
   detailsOpen: false,
@@ -292,6 +304,14 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   setShowClouds: (showClouds) => {
     storeOn(CLOUDS_KEY, showClouds);
     set({ showClouds });
+  },
+  setTickSound: (tickSound) => {
+    storeOn(TICK_KEY, tickSound);
+    set({ tickSound });
+  },
+  setVibration: (vibration) => {
+    storeOn(VIBRATION_KEY, vibration);
+    set({ vibration });
   },
   setOpenCard: (openCard) => set({ openCard, timeHeld: false }),
   setTimeHeld: (timeHeld) => set({ timeHeld }),

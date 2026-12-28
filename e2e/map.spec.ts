@@ -296,8 +296,8 @@ for (const [name, width, height] of [
       const place = map.getByRole('img', { name: 'Observer' });
       await expect(place).toBeVisible();
       // Where the card will be: at the bottom of the free map, or its right on a phone on its side.
-      const days = await boxOf(tape(page, 'Date'));
-      const [x, y] = width > height ? [width - 130, 150] : [width / 2, days.y - 24];
+      const hours = await boxOf(tape(page, 'Time'));
+      const [x, y] = width > height ? [width - 130, 150] : [width / 2, hours.y - 24];
       await map.locator('canvas').tap({ position: { x, y } });
       await expect(placePill(page)).not.toContainText('Nice');
       await openInfo(page);

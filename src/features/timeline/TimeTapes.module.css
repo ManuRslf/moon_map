@@ -11,7 +11,14 @@
 .hours {
   position: relative;
   min-width: 0;
+}
+
+.days {
   height: var(--tape-height);
+}
+
+.hours {
+  height: var(--hours-height);
 }
 
 .box {
@@ -61,7 +68,8 @@
 }
 
 .hours .cell {
-  top: 6px;
+  top: 123px;
+  font-size: 0.9375rem;
 }
 
 .words {
@@ -81,8 +89,26 @@
 }
 
 .hours .words {
-  top: 3px;
-  font-size: 1.5rem;
+  top: 6px;
+  font-size: 1.875rem;
+}
+
+/* The time takes the sunset's colour while it is locked to it, and says so. */
+.lockWords {
+  position: absolute;
+  top: 35px;
+  right: 0;
+  left: 0;
+  color: var(--sunset);
+  font-size: 0.9375rem;
+  line-height: 20px;
+  text-align: center;
+  text-shadow: var(--halo);
+  pointer-events: none;
+}
+
+.tapes[data-locked='true'] .hours .words {
+  color: var(--sunset);
 }
 
 /* The browser's own field, a finger's size over the words: unseen until typed in. */
@@ -107,7 +133,7 @@
 }
 
 .hours .field {
-  top: -2px;
+  top: 0;
   width: 96px;
 }
 
@@ -115,49 +141,155 @@
   opacity: 1;
 }
 
+/* The Sun's and the Moon's paths over the hours. */
 .sky {
   position: absolute;
-  top: 42px;
+  top: 0;
   left: 0;
-  width: 100%;
-  height: 14px;
   overflow: visible;
 }
 
-.up,
-.down {
-  fill: none;
-  stroke: var(--moonlight);
-  stroke-width: 3px;
-}
-
-.down {
-  stroke-dasharray: 0 7;
+.sky path {
   stroke-linecap: round;
-  stroke-opacity: 0.75;
+  stroke-linejoin: round;
 }
 
-.rise,
-.set {
-  fill: var(--earthshine);
-  stroke: #05060a;
+.sunUp,
+.sunDown,
+.moonUp,
+.moonDown,
+.mark,
+.horizon {
+  fill: none;
+  stroke-width: 2.5px;
+}
+
+.sunUp {
+  stroke: var(--sunset);
+}
+
+.sunDown {
+  stroke: var(--sunset);
+  stroke-opacity: 0.24;
+}
+
+.moonUp {
+  stroke: var(--moonlight);
+}
+
+.moonDown {
+  stroke: var(--regolith);
   stroke-width: 2px;
+  stroke-dasharray: 0 6;
+  stroke-opacity: 0.55;
 }
 
-.set {
-  fill: var(--dusk);
+.horizon {
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1px;
 }
 
-.mark {
-  fill: var(--earthshine-strong);
+.pale {
+  stop-color: #f3dfb4;
+  stop-opacity: 0.12;
+}
+
+.warm {
+  stop-color: var(--sunset);
+  stop-opacity: 0.5;
+}
+
+.gone {
+  stop-color: var(--sunset);
+  stop-opacity: 0;
+}
+
+.sunset {
+  fill: var(--sunset);
   stroke: #05060a;
   stroke-width: 1.5px;
 }
 
-/* Beside the hours, which end before it. */
+.sunsetTime {
+  fill: var(--sunset);
+  font-size: 0.9375rem;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgb(0 0 0 / 0.75);
+  stroke-width: 3px;
+}
+
+.tapes[data-locked='true'] .sunsetTime[data-near='true'] {
+  opacity: 0;
+}
+
+.mark {
+  stroke: var(--earthshine-strong);
+  stroke-opacity: 0.75;
+  stroke-width: 2px;
+}
+
+.tapes[data-locked='true'] .mark {
+  stroke: var(--sunset);
+}
+
+/* The Moon now, on its path. */
+.moonNow {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+}
+
+.moonNow[data-down='true'] {
+  opacity: 0.55;
+}
+
+/* Left of the time: locks it to the sunset. */
+.lock {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sunset);
+  cursor: pointer;
+}
+
+.lock > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--control);
+  padding: 0 11px 0 8px;
+  border: 1px solid rgb(255 157 77 / 0.55);
+  border-radius: var(--radius-pill);
+  background: rgb(5 7 13 / 0.55);
+}
+
+.lock[aria-pressed='true'] > span {
+  border-color: var(--sunset);
+  background: var(--sunset);
+  color: #231204;
+  box-shadow: 0 0 18px rgb(255 157 77 / 0.45);
+}
+
+.lock:disabled {
+  color: var(--regolith);
+  cursor: default;
+}
+
+.lock:disabled > span {
+  border-color: var(--line);
+}
+
+/* Right of the time. */
 .now {
   position: absolute;
-  top: 4px;
+  top: 0;
   right: var(--space-1);
   min-width: 52px;
   height: var(--target);
@@ -172,23 +304,6 @@
 .now[hidden] {
   display: none;
   opacity: 0;
-}
-
-.tapes[data-away='true'] .hours .tape {
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 16%,
-    #000 calc(100% - 116px),
-    transparent calc(100% - 66px)
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 16%,
-    #000 calc(100% - 116px),
-    transparent calc(100% - 66px)
-  );
 }
 
 .note {
@@ -210,10 +325,44 @@
       display 180ms allow-discrete;
   }
 
+  .words,
+  .mark,
+  .sunsetTime,
+  .lock,
+  .lock > span {
+    transition: 220ms ease-out;
+    transition-property: color, stroke, opacity, background-color, border-color, box-shadow;
+  }
+
+  .lockWords:not(:empty) {
+    animation: arrive 220ms ease-out;
+  }
+
+  .tapes[data-locked='true'] .halo {
+    animation: ripple 700ms ease-out;
+  }
+
   @starting-style {
     .now:not([hidden]) {
       opacity: 0;
     }
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 1;
+    scale: 0.3;
+  }
+
+  50% {
+    scale: 1.8;
   }
 }
 
@@ -228,5 +377,6 @@
 @media (max-height: 499px) {
   .tapes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
   }
 }

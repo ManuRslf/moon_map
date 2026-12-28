@@ -1,4 +1,4 @@
-import { Body, Equator, Horizon } from 'astronomy-engine';
+import { Body, Equator, Horizon, SearchRiseSet } from 'astronomy-engine';
 import type { Observer } from '../types';
 import { toAstroObserver } from './moon';
 
@@ -15,10 +15,22 @@ export function sunAltitude(observer: Observer, instant: Date): number {
 /** The sky's brightness from the Sun's geometric altitude: sunrise/sunset and civil twilight. */
 export type Sky = 'day' | 'twilight' | 'night';
 /** Sunrise and sunset: the Sun's top edge on the horizon, with standard refraction. */
-const SUNRISE_ALTITUDE_DEG = -0.833;
+export const SUNRISE_ALTITUDE_DEG = -0.833;
 const CIVIL_TWILIGHT_DEG = -6;
 
 export function skyOf(sunAltitudeDeg: number): Sky {
   if (sunAltitudeDeg > SUNRISE_ALTITUDE_DEG) return 'day';
   return sunAltitudeDeg > CIVIL_TWILIGHT_DEG ? 'twilight' : 'night';
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The first sunset in `[start, end)`, the Sun's top edge on a sea-level horizon with standard
+ * refraction; null without one, as in the polar summer and winter.
+ */
+export function sunsetBetween(observer: Observer, start: Date, end: Date): Date | null {
+  const days = (end.getTime() - start.getTime()) / DAY_MS;
+  const found = SearchRiseSet(Body.Sun, toAstroObserver(observer), -1, start, days)?.date;
+  return found && found < end ? found : null;
 }

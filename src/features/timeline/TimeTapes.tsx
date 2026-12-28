@@ -1,18 +1,18 @@
 import { memo, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { useAppStore } from '../../app/store';
-import { moonEventsBetween } from '../../core/astro/moonEvents';
 import { moonIllumination } from '../../core/astro/phase';
-import { hourMarks, onDay } from '../../core/time/days';
+import { dayNumber, onDay } from '../../core/time/days';
 import { instantToWallTime, wallTimeToInstant, type WallTime } from '../../core/time/zone';
 import type { Observer } from '../../core/types';
 import { formatClock, formatDay, formatLocalDate, pad } from '../shared/format';
-import { memoizeLast } from '../shared/memoizeLast';
-import { useMoonSky } from '../shared/moonSky';
+import { sunsetChime } from '../shared/feel';
+import { IconSunset } from '../shared/icons';
 import { PhaseDisk } from '../shared/PhaseDisk';
 import { useNow } from '../shared/useNow';
 import { useTimeZone } from '../shared/useTimeZone';
-import { bend, stretches, unbend, type Tape, type Turn } from './tape';
+import { HoursSky } from './HoursSky';
+import { bend, unbend, type Tape } from './tape';
 import {
   createTimeTapes,
   DAY_PX,
@@ -21,20 +21,22 @@ import {
   HOUR_PX,
   LAST_DAY,
   STEP_MINUTES,
+  sunsetOn,
 } from './timeTapes';
 import styles from './TimeTapes.module.css';
 import { useElementWidth } from './useElementWidth';
 
-/** The words under the mark push the rest aside: from how near, and how far, px. */
+/** The date under the mark pushes the other days aside: from how near, and how far, px. */
 const DAY_BEND = [DAY_PX, 26] as const;
-const HOUR_BEND = [33, 22] as const;
+/** The time stands over the hours: they need not. */
+const NO_BEND = [1, 0] as const;
 /** The Moon of the day under the mark is so much larger. */
 const NEAR_SCALE = 1.35;
-/** The hours fade before they touch the time in the middle, px from it. */
-const HOUR_GONE = 45;
-const HOUR_FADE = 9;
 /** The Moon of a day is that of its evening. */
 const EVENING = { hour: 21, minute: 0 };
+/** The number of a day shows from so near the mark, days: from further when the date has its year. */
+const NUMBER_FROM = 0.55;
+const NUMBER_FROM_YEAR = 1.05;
 /** "Now" is offered once the time is this far from it. */
 const AWAY_MS = 2 * 60_000;
 /** A wheel at rest this long lets the tape rest too, ms. */
@@ -226,15 +228,17 @@ const DayMoon = memo(function DayMoon({
 /** The day of the month, by the number of the day. */
 const dateOf = (day: number) => new Date(day * 24 * HOUR_MS).getUTCDate();
 
-function DayCells({ at, width }: { at: number; width: number }) {
+function DayCells({ at, width, withYear }: { at: number; width: number; withYear: boolean }) {
   const observer = useAppStore((s) => s.observer);
   const timeZone = useTimeZone();
   const middle = Math.round(at);
   const reach = Math.ceil(width / 2 / DAY_PX);
+  const numberFrom = withYear ? NUMBER_FROM_YEAR : NUMBER_FROM;
   return Array.from({ length: 2 * reach + 1 }, (_, i) => {
     const day = middle + i - reach;
     const x = (day - at) * DAY_PX;
-    const far = Math.min(1, Math.abs(x) / DAY_PX);
+    const away = Math.abs(day - at);
+    const far = Math.min(1, away);
     return (
       <span
         key={day}
@@ -247,94 +251,23 @@ function DayCells({ at, width }: { at: number; width: number }) {
         >
           <DayMoon day={day} observer={observer} timeZone={timeZone} />
         </span>
-        <span style={{ opacity: clamp((far - 0.55) / 0.45, 0, 1).toFixed(2) }}>{dateOf(day)}</span>
+        <span style={{ opacity: clamp((away - numberFrom) / 0.45, 0, 1).toFixed(2) }}>
+          {dateOf(day)}
+        </span>
       </span>
     );
   });
 }
 
-/** The tape of hours is worked out in blocks this long, and this much further on both sides, hours. */
-const BLOCK_HOURS = 12;
-const BLOCK_MARGIN = 9;
-
-const blockAround = (hours: number) => {
-  const start = Math.floor(hours / BLOCK_HOURS) * BLOCK_HOURS;
-  return [start - BLOCK_MARGIN, start + BLOCK_HOURS + BLOCK_MARGIN] as const;
+const wordsOfLock = (minutes: number | null) => {
+  if (minutes === null) return 'No sunset this day';
+  if (minutes === 0) return 'Sunset';
+  return `${String(Math.abs(minutes))} min ${minutes < 0 ? 'before' : 'after'} sunset`;
 };
-const marksIn = memoizeLast((from: number, to: number, timeZone: string) =>
-  hourMarks(new Date(from * HOUR_MS), new Date(to * HOUR_MS), timeZone),
-);
-const turnsIn = memoizeLast(
-  (observer: Observer, from: number, to: number, refraction: boolean): Turn[] =>
-    moonEventsBetween(observer, new Date(from * HOUR_MS), new Date(to * HOUR_MS), {
-      refraction,
-    }).events.flatMap(({ kind, time }) =>
-      kind === 'transit' ? [] : [{ kind, ms: time.getTime() }],
-    ),
-);
 
-/** Dots this far apart, for a Moon that is down. */
-const DOT_PX = 7;
-
-function HourCells({ at, width }: { at: number; width: number }) {
-  const observer = useAppStore((s) => s.observer);
-  const refraction = useAppStore((s) => s.refraction);
-  const { timeZone, position } = useMoonSky();
-  const [from, to] = blockAround(at);
-  const middle = width / 2;
-  const flat = (ms: number) => (ms / HOUR_MS - at) * HOUR_PX;
-  const x = (ms: number) => middle + bend(flat(ms), ...HOUR_BEND);
-  const inView = (ms: number) => Math.abs(flat(ms)) < middle + HOUR_PX;
-  const turns = turnsIn(observer, from, to, refraction);
-  const edge = (value: number) => clamp(value, -20, width + 20);
-  return (
-    <>
-      {marksIn(from, to, timeZone).map(({ ms, hour }) =>
-        inView(ms) ? (
-          <span
-            key={ms}
-            className={styles.cell}
-            style={{
-              transform: `translateX(${px(x(ms))})`,
-              opacity: clamp((Math.abs(x(ms) - middle) - HOUR_GONE) / HOUR_FADE, 0, 1).toFixed(2),
-            }}
-          >
-            {pad(hour)}
-          </span>
-        ) : null,
-      )}
-      <svg className={styles.sky} aria-hidden="true">
-        {stretches(turns, from * HOUR_MS, to * HOUR_MS, position.altitudeDeg > 0).map((part) => {
-          const left = edge(x(part.from));
-          const right = edge(x(part.to));
-          if (right - left < 0.5) return null;
-          // The dots move with the tape, whichever part of it is in view.
-          const phase = (((left - flat(from * HOUR_MS)) % DOT_PX) + DOT_PX) % DOT_PX;
-          return (
-            <path
-              key={part.from}
-              className={part.up ? styles.up : styles.down}
-              d={`M${left.toFixed(1)} 7H${right.toFixed(1)}`}
-              strokeDashoffset={part.up ? undefined : phase.toFixed(1)}
-            />
-          );
-        })}
-        {turns.map(({ kind, ms }) =>
-          inView(ms) ? (
-            <circle
-              key={ms}
-              className={kind === 'rise' ? styles.rise : styles.set}
-              cx={x(ms).toFixed(1)}
-              cy={7}
-              r={4.5}
-            />
-          ) : null,
-        )}
-        <rect className={styles.mark} x={middle - 2} y={-2} width={4} height={18} rx={2} />
-      </svg>
-    </>
-  );
-}
+/** A date as the number of the day; not by Date.UTC alone, which takes the years 0 to 99 for 19xx. */
+const numberOfDate = (year: number, month: number, date: number) =>
+  new Date(0).setUTCFullYear(year, month - 1, date) / (24 * HOUR_MS);
 
 /** What was picked can't be had, or not just so; shown while the time it was about remains. */
 interface Note {
@@ -345,13 +278,13 @@ interface Note {
 /**
  * The date and the time as two endless tapes over the map: pull them, tap a day or an hour, or tap
  * the words in the middle for the browser's own picker. In the place's own time zone, never the
- * browser's. The days carry their Moon; the line under the hours is whole while the Moon is up and
- * dotted while it is down, with a dot in the map's colours where it rises and sets.
+ * browser's. Over the hours is the sky of the day with its sunset (HoursSky); the days carry their
+ * Moon. "Sunset" keeps the time at the sunset, or as long before or after it, while the days pass.
  */
 export function TimeTapes() {
   const [tapes] = useState(createTimeTapes);
   useEffect(() => tapes.start(), [tapes]);
-  const { day, hours } = useStore(tapes.at);
+  const { day, hours, lock, turning } = useStore(tapes.at);
   const [box, width] = useElementWidth<HTMLDivElement>();
   const [hourBox, hourWidth] = useElementWidth<HTMLDivElement>();
   const instant = useAppStore((s) => s.instant);
@@ -361,6 +294,11 @@ export function TimeTapes() {
 
   const wall = instantToWallTime(instant, timeZone);
   const clock = formatClock(instant, timeZone);
+  const today = dayNumber(instant, timeZone);
+  const withYear = wall.year !== instantToWallTime(now, timeZone).year;
+  const sunset = sunsetOn(today);
+  const locked = lock !== null;
+  const lockWords = locked ? wordsOfLock(sunset ? lock : null) : '';
   const away = Math.abs(instant.getTime() - now.getTime()) >= AWAY_MS;
 
   function pick(next: WallTime) {
@@ -378,7 +316,9 @@ export function TimeTapes() {
   function pickDate(value: string) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (match) {
-      pick({ ...wall, year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) });
+      const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
+      if (tapes.pickLocked(numberOfDate(year, month, date))) return;
+      pick({ ...wall, year, month, day: date });
     } else if (value) {
       // Browsers accept years up to 275760; an empty value is just a field being edited.
       setNote({ text: 'Pick a year up to 9999', instant });
@@ -391,10 +331,67 @@ export function TimeTapes() {
   }
 
   return (
-    <div role="group" className={styles.tapes} aria-label="Date and time" data-away={away}>
+    <div role="group" className={styles.tapes} aria-label="Date and time" data-locked={locked}>
       <p className={styles.note} aria-live="polite">
         {note?.instant === instant ? note.text : ''}
       </p>
+      <div ref={hourBox} className={styles.hours}>
+        <TapeBox
+          tape={tapes.hours}
+          label="Time"
+          className={styles.box}
+          unit={HOUR_PX}
+          room={NO_BEND}
+          steps={[STEP_MINUTES / 60, 1]}
+          value={{
+            now: wall.hour * 60 + wall.minute,
+            min: 0,
+            max: 24 * 60 - 1,
+            text: locked ? `${clock}, ${lockWords}` : clock,
+          }}
+          words={clock}
+          field={<Field type="time" label="Pick a time" value={clock} onChange={pickTime} />}
+        >
+          {hourWidth > 0 ? (
+            <HoursSky
+              at={hours}
+              day={turning ? day : today}
+              timeOn={tapes.timeOn}
+              width={hourWidth}
+            />
+          ) : null}
+        </TapeBox>
+        <span className={styles.lockWords} aria-hidden="true">
+          {lockWords}
+        </span>
+        <button
+          type="button"
+          className={styles.lock}
+          aria-pressed={locked}
+          disabled={!sunset && !locked}
+          onClick={() => {
+            if (locked) {
+              tapes.release();
+            } else {
+              tapes.lockToSunset();
+              sunsetChime();
+            }
+          }}
+        >
+          <span>
+            <IconSunset />
+            {sunset || locked ? 'Sunset' : 'No sunset'}
+          </span>
+        </button>
+        <button
+          type="button"
+          className={styles.now}
+          hidden={!away}
+          onClick={() => useAppStore.getState().setInstantToNow()}
+        >
+          Now
+        </button>
+      </div>
       <div ref={box} className={styles.days}>
         <TapeBox
           tape={tapes.days}
@@ -419,36 +416,8 @@ export function TimeTapes() {
             />
           }
         >
-          {width > 0 ? <DayCells at={day} width={width} /> : null}
+          {width > 0 ? <DayCells at={day} width={width} withYear={withYear} /> : null}
         </TapeBox>
-      </div>
-      <div ref={hourBox} className={styles.hours}>
-        <TapeBox
-          tape={tapes.hours}
-          label="Time"
-          className={styles.box}
-          unit={HOUR_PX}
-          room={HOUR_BEND}
-          steps={[STEP_MINUTES / 60, 1]}
-          value={{
-            now: wall.hour * 60 + wall.minute,
-            min: 0,
-            max: 24 * 60 - 1,
-            text: clock,
-          }}
-          words={clock}
-          field={<Field type="time" label="Pick a time" value={clock} onChange={pickTime} />}
-        >
-          {hourWidth > 0 ? <HourCells at={hours} width={hourWidth} /> : null}
-        </TapeBox>
-        <button
-          type="button"
-          className={styles.now}
-          hidden={!away}
-          onClick={() => useAppStore.getState().setInstantToNow()}
-        >
-          Now
-        </button>
       </div>
     </div>
   );

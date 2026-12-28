@@ -18,6 +18,7 @@ import { MinusIcon } from '@phosphor-icons/react/dist/csr/Minus';
 import { MountainsIcon } from '@phosphor-icons/react/dist/csr/Mountains';
 import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
 import { ShareNetworkIcon } from '@phosphor-icons/react/dist/csr/ShareNetwork';
+import { SunHorizonIcon } from '@phosphor-icons/react/dist/csr/SunHorizon';
 import { XIcon } from '@phosphor-icons/react/dist/csr/X';
 import type { IconProps } from '@phosphor-icons/react/dist/lib/types';
 
@@ -50,6 +51,7 @@ export const IconRecent = () => <ClockCounterClockwiseIcon {...ACTION} />;
 export const IconCoordinates = () => <GlobeSimpleIcon {...ACTION} />;
 export const IconShare = () => <ShareNetworkIcon {...ACTION} />;
 
+export const IconSunset = () => <SunHorizonIcon {...THING} />;
 export const IconPlace = () => <MapPinIcon {...THING} />;
 export const IconElevation = () => <MountainsIcon {...THING} />;
 export const IconNorth = () => <CaretUpIcon {...THING} />;

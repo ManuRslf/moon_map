@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bend, createTape, shortWayRound, stretches, unbend, type Tape } from './tape';
+import { bend, createTape, shortWayRound, unbend, type Tape } from './tape';
 
 describe('bend', () => {
   it('makes room for the words in the middle and leaves the rest evenly spaced', () => {
@@ -22,27 +22,6 @@ describe('shortWayRound', () => {
     expect(shortWayRound(1, 23, 24)).toBe(-2);
     expect(shortWayRound(10, 10 + 24 * 90, 24)).toBe(0);
     expect(Math.abs(shortWayRound(0, 12, 24))).toBe(12);
-  });
-});
-
-describe('stretches', () => {
-  const rise = { kind: 'rise' as const, ms: 100 };
-  const set = { kind: 'set' as const, ms: 300 };
-
-  it('is up between a rise and a set, and down around them', () => {
-    expect(stretches([rise, set], 0, 400, false)).toEqual([
-      { from: 0, to: 100, up: false },
-      { from: 100, to: 300, up: true },
-      { from: 300, to: 400, up: false },
-    ]);
-  });
-
-  it('is up before a set that comes first', () => {
-    expect(stretches([set], 200, 400, false)[0]).toEqual({ from: 200, to: 300, up: true });
-  });
-
-  it('is one stretch when nothing happens', () => {
-    expect(stretches([], 0, 400, true)).toEqual([{ from: 0, to: 400, up: true }]);
   });
 });
 

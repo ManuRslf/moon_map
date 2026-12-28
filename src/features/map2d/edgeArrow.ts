@@ -61,13 +61,14 @@ export function keepClear(
 export const PLACE_ROOM = 68;
 
 /**
- * Where the pill goes so the place, and the Moon beside it, keep their room: above or below, still
- * clear of `obstacles` there, or nowhere (null) on a map too small for them all.
+ * Where the pill goes so the place, and the Moon beside it, keep their room, still clear of
+ * `obstacles` there: above or below, else to the left or the right (a low map: a phone on its
+ * side), or nowhere (null) on a map too small for them all.
  */
 export function besidePlace(
   pill: { left: number; top: number; width: number; height: number },
   place: { x: number; y: number },
-  rect: { top: number; bottom: number },
+  rect: Rect,
   obstacles: readonly Rect[] = [],
 ): { left: number; top: number } | null {
   const { top, width, height } = pill;
@@ -87,5 +88,10 @@ export function besidePlace(
     })
     .filter((at) => at.top >= rect.top && at.top + height <= rect.bottom)
     .sort((a, b) => Math.abs(a.top - top) - Math.abs(b.top - top));
-  return nearest ?? null;
+  if (nearest) return nearest;
+  const [aside] = [place.x - PLACE_ROOM - width, place.x + PLACE_ROOM]
+    .map((left) => keepClear({ ...pill, left }, obstacles))
+    .filter(({ left }) => left >= rect.left && left + width <= rect.right && room(left) === 0)
+    .sort((a, b) => Math.abs(a.left - pill.left) - Math.abs(b.left - pill.left));
+  return aside ?? null;
 }

@@ -4,7 +4,7 @@
 the Moon's direction on the map, how high it stands, when it rises and sets, and whether the clouds
 are likely to let you see it.
 
-![Moon Map: the Moon's direction from Nice, with forecast clouds on the map, the days with their Moons and the hours at the bottom](docs/images/hero.png)
+![Moon Map: the full Moon rising over Nice as the Sun sets, with the time locked to the sunset and the days with their Moons at the bottom](docs/images/hero.png)
 
 ## What it does
 
@@ -13,6 +13,8 @@ are likely to let you see it.
   When it isn't, one tap takes you to the next good time.
 - **Time under your thumb.** The date and the hour lie on the map as two endless tapes: pull them,
   and everything follows. Every day shows its Moon.
+- **Lock it to the sunset.** The sunset is marked in orange over the hours. Hold on to it, slide the
+  days, and see which Moon comes with each sunset.
 - **The Moon on the map.** Lines show where it is now, where it rises and where it sets. Drag the
   Moon around your place to move through time.
 - **Honest clouds.** The map shows as much cloud as the forecast gives, hour by hour. You always see
@@ -31,7 +33,7 @@ are likely to let you see it.
 <table>
   <tr>
     <td width="72%"><img src="docs/images/alps.png" alt="From Geneva, the crescent Moon lines up with Mont Blanc; nearby summits glow gold on the map"></td>
-    <td width="28%" rowspan="2"><img src="docs/images/phone.png" alt="On a phone: the map alone, with the days and the hours to pull at the bottom"></td>
+    <td width="28%" rowspan="2"><img src="docs/images/phone.png" alt="On a phone: the map alone, with the hours, the sunset and the days to pull at the bottom"></td>
   </tr>
   <tr>
     <td><img src="docs/images/timeline.png" alt="More info: a picture that says whether it is a good time, and the Moon's height over the day with the range of forecast cloud behind it"></td>

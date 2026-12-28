@@ -1,4 +1,5 @@
 import { ComputeBoundary } from '../features/shared/ComputeBoundary';
+import { SlideTick } from '../features/timeline/SlideTick';
 import { TimeTapes } from '../features/timeline/TimeTapes';
 import { Resting } from './Resting';
 import { useIsCompact } from './screen';
@@ -16,6 +17,8 @@ export function TimeBar() {
   const cover = useMapCover('bottom', { floating: true, keepsRoom: !useIsCompact() });
   return (
     <div className={styles.bar} hidden={!shown}>
+      {/* For every way the time slides: the one in More info too. */}
+      <SlideTick />
       <div ref={cover} hidden={!shown} className={styles.tapes}>
         <Resting shown={shown}>
           <ComputeBoundary>

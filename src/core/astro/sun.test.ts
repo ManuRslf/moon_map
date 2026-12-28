@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { skyOf, sunAltitude } from './sun';
+import { skyOf, sunAltitude, sunsetBetween } from './sun';
 
 // Expected values come from geometry at the Sun's culminations, where the altitude barely changes
 // for minutes either side: upper 90° − |φ − δ|, lower φ + δ − 90°. Solstice declination ±23.436°.
@@ -42,5 +42,41 @@ describe('skyOf', () => {
     expect(skyOf(-5.9)).toBe('twilight');
     expect(skyOf(-6)).toBe('night');
     expect(skyOf(-30)).toBe('night');
+  });
+});
+
+describe('sunsetBetween', () => {
+  const day = (date: string) =>
+    [
+      new Date(`${date}T00:00:00Z`),
+      new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000),
+    ] as const;
+  const minutesOff = (found: Date | null, expected: string) =>
+    Math.abs((found?.getTime() ?? NaN) - Date.parse(expected)) / 60_000;
+
+  // Almanac times for London: 21:21 BST on the longest day, 15:53 GMT on the shortest.
+  it('finds the sunset of the almanac at Greenwich, to about a minute', () => {
+    expect(
+      minutesOff(sunsetBetween(GREENWICH, ...day('2026-06-21')), '2026-06-21T20:21:30Z'),
+    ).toBeLessThan(1.5);
+    expect(
+      minutesOff(sunsetBetween(GREENWICH, ...day('2026-12-21')), '2026-12-21T15:53:30Z'),
+    ).toBeLessThan(1.5);
+  });
+
+  it('is where the daylight of the sky ends', () => {
+    const found = sunsetBetween(GREENWICH, ...day('2026-03-20'))?.getTime() ?? NaN;
+    expect(skyOf(sunAltitude(GREENWICH, new Date(found - 60_000)))).toBe('day');
+    expect(skyOf(sunAltitude(GREENWICH, new Date(found + 60_000)))).toBe('twilight');
+  });
+
+  it('is none while the Sun stays up, or down, all day', () => {
+    expect(sunsetBetween(TROMSO, ...day('2026-06-20'))).toBeNull();
+    expect(sunsetBetween(TROMSO, ...day('2026-12-21'))).toBeNull();
+  });
+
+  it('is none in a stretch of the day without it', () => {
+    const [start] = day('2026-06-21');
+    expect(sunsetBetween(GREENWICH, start, new Date('2026-06-21T12:00:00Z'))).toBeNull();
   });
 });

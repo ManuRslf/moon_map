@@ -11,6 +11,7 @@
   --earthshine: #8fb8de; /* moonrise, links */
   --earthshine-strong: #b3d0ea; /* focus ring, hover */
   --dusk: #e0a5b4; /* moonset */
+  --sunset: #ff9d4d; /* the sunset, and the time locked to it */
   --amber: #e2c06b; /* notices, errors */
   --good: #7fd1a0; /* the ring of the verdict's picture: good, uncertain, poor */
   --unsure: #e2c06b;
@@ -47,7 +48,8 @@
   --space-6: 48px;
   --target: 44px; /* touch area */
   --control: 32px; /* a button's visible size */
-  --tape-height: 62px; /* the dates over the map, and the hours */
+  --tape-height: 66px; /* the dates over the map */
+  --hours-height: 148px; /* the hours over them, with the sky */
   --side-width: 23rem; /* a card, where the map shows beside it */
 
   /* How a card grows out of its button; the map makes way in as long (camera.ts). */

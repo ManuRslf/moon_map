@@ -3,6 +3,7 @@ import { AlpsOptions } from '../features/alps/AlpsOptions';
 import { About } from '../features/settings/About';
 import { ViewOptions } from '../features/settings/ViewOptions';
 import controls from '../features/shared/controls.module.css';
+import { canVibrate } from '../features/shared/feel';
 import { GlassPanel } from '../features/shared/GlassPanel';
 import { IconClose, IconSettings } from '../features/shared/icons';
 import { IconButton } from '../features/shared/Tip';
@@ -57,6 +58,8 @@ function Switch({
 function PanelOptions() {
   const showVerdict = useAppStore((s) => s.showVerdict);
   const moonlight = useAppStore((s) => s.moonlight);
+  const tickSound = useAppStore((s) => s.tickSound);
+  const vibration = useAppStore((s) => s.vibration);
   const store = useAppStore.getState;
   return (
     <>
@@ -77,6 +80,21 @@ function PanelOptions() {
           The map and the panel edges glow from the Moon’s direction, brighter when it is high and
           full.
         </p>
+      </fieldset>
+      <fieldset className={controls.group}>
+        <legend className={controls.groupTitle}>Sliding the time</legend>
+        <Switch
+          label="Tick sound"
+          checked={tickSound}
+          onChange={(on) => store().setTickSound(on)}
+        />
+        {canVibrate ? (
+          <Switch
+            label="Vibration"
+            checked={vibration}
+            onChange={(on) => store().setVibration(on)}
+          />
+        ) : null}
       </fieldset>
     </>
   );

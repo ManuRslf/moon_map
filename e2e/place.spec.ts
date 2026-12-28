@@ -118,7 +118,7 @@ for (const [name, width, height] of [
   ['an iPad', 820, 1180],
   ['an iPad on its side', 1180, 820],
 ] as const) {
-  test(`on ${name} the place is right above the date, and its card grows up from there`, async ({
+  test(`on ${name} the place is right above the time, and its card grows up from there`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -127,7 +127,7 @@ for (const [name, width, height] of [
     const date = await settled(tape(page, 'Date'));
     const time = await settled(tape(page, 'Time'));
     // One group, in the middle.
-    const gap = date.y - (pill.y + pill.height);
+    const gap = time.y - (pill.y + pill.height);
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThanOrEqual(12);
     const middle = ({ x, width: w }: { x: number; width: number }) => x + w / 2;

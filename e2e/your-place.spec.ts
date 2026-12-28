@@ -122,11 +122,11 @@ test('the offer to undo goes away by itself; the place stays moved', async ({ pa
 test('Undo keeps clear of the place, the date and the time', async ({ page }) => {
   await page.goto(EVENING);
   await expect(marker(page)).toBeVisible();
-  const days = await boxOf(tape(page, 'Date'));
+  const hours = await boxOf(tape(page, 'Time'));
   // Low on the map, and beside the place's button, which gets wider: it shows coordinates then.
-  await page.mouse.click(days.x + 30, days.y - 14);
+  await page.mouse.click(hours.x + 30, hours.y - 14);
   const { button } = await undoAndMarker(page);
-  expect(button.y + button.height).toBeLessThanOrEqual(days.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(hours.y);
   expect(gapBetween(button, await boxOf(placePill(page)))).toBeGreaterThan(0);
 });
 
@@ -143,7 +143,7 @@ test.describe('on a phone', () => {
     }) => {
       await page.goto(`/?lat=43.7&lon=7.27&elev=10&place=Nice&t=${t}`);
       await expect(marker(page)).toBeVisible();
-      await page.touchscreen.tap(140, 560);
+      await page.touchscreen.tap(140, 480);
       const { button, ring } = await undoAndMarker(page);
       expect(button.width).toBeGreaterThanOrEqual(44);
       expect(button.height).toBeGreaterThanOrEqual(32);
@@ -167,7 +167,7 @@ test.describe('on a phone', () => {
   test('Undo stays on the screen, clear of the date and time', async ({ page }) => {
     await page.goto(EVENING);
     await expect(marker(page)).toBeVisible();
-    const bottom = await boxOf(tape(page, 'Date'));
+    const bottom = await boxOf(tape(page, 'Time'));
     await page.touchscreen.tap(12, bottom.y - 20);
     const { button, ring } = await undoAndMarker(page);
     expect(button.x).toBeGreaterThanOrEqual(0);

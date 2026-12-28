@@ -115,13 +115,13 @@ test('the keyboard steps 10 minutes; Escape ends it and goes back to the button'
 test('a place out of view comes back, with the Moon beside it', async ({ page }) => {
   await page.goto(EVENING);
   await expect(observer(page)).toBeVisible();
-  await page.mouse.move(700, 500);
+  await page.mouse.move(700, 440);
   await page.mouse.down();
-  await page.mouse.move(700, 100, { steps: 5 });
+  await page.mouse.move(700, 40, { steps: 5 });
   await page.mouse.up();
-  await page.mouse.move(700, 500);
+  await page.mouse.move(700, 440);
   await page.mouse.down();
-  await page.mouse.move(700, 100, { steps: 5 });
+  await page.mouse.move(700, 40, { steps: 5 });
   await page.mouse.up();
   await expect(observer(page)).not.toBeInViewport();
   await toggle(page).click();

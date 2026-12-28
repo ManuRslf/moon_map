@@ -88,7 +88,7 @@
  */
 @media (min-width: 768px) and (min-height: 500px) {
   .mapRegion {
-    --place-bottom: calc(var(--tapes-bottom) + 2 * var(--tape-height) + 6px);
+    --place-bottom: calc(var(--tapes-bottom) + var(--tape-height) + var(--hours-height) + 6px);
     --place-card: 26rem;
   }
 

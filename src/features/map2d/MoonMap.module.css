@@ -36,8 +36,8 @@
 .shade {
   position: absolute;
   inset: auto 0 0;
-  height: 260px;
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.5) 38%, rgb(0 0 0 / 0.88));
+  height: 350px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.6) 32%, rgb(0 0 0 / 0.88));
   transition: opacity 200ms ease-out;
   pointer-events: none;
 }
@@ -49,7 +49,7 @@
 /* A phone held sideways. */
 @media (max-height: 499px) {
   .shade {
-    height: 190px;
+    height: 250px;
   }
 }
 

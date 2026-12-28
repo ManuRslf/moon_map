@@ -19,7 +19,7 @@ import {
 const SATURDAY = `/?${PARIS}&t=2026-03-28T12:00:00Z&refr=1`;
 /** A day and an hour on the tapes, px (timeTapes.ts). */
 const DAY_PX = 46;
-const HOUR_PX = 66;
+const HOUR_PX = 38;
 
 const shown = (page: Page) => Date.parse(new URL(page.url()).searchParams.get('t') ?? '');
 const now = (page: Page) =>
@@ -68,9 +68,9 @@ test('a tap on a day or an hour goes there', async ({ page }) => {
   const at = await centreOf(day);
   await page.mouse.click(at.x, at.y);
   await expect(page).toHaveURL(/t=2026-03-30T11%3A00%3A00Z/);
-  const hour = await centreOf(tape(page, 'Time').getByText('15', { exact: true }));
+  const hour = await centreOf(tape(page, 'Time').getByText('16', { exact: true }));
   await page.mouse.click(hour.x, hour.y);
-  await expect(page).toHaveURL(/t=2026-03-30T13%3A00%3A00Z/);
+  await expect(page).toHaveURL(/t=2026-03-30T14%3A00%3A00Z/);
 });
 
 test('the keyboard steps a day, a week, five minutes and an hour', async ({ page }) => {
@@ -179,4 +179,28 @@ test.describe('with a finger', () => {
     const place = new URL(page.url()).searchParams.get('place');
     expect(place).toBe('Paris');
   });
+});
+
+test('the date under the mark covers no other day’s number, with its year too', async ({
+  page,
+}) => {
+  for (const day of ['2026-12-23', '2031-09-24']) {
+    await page.goto(`/?lat=48.8566&lon=2.3522&elev=35&place=Paris&t=${day}T20:00:00Z`);
+    const days = tape(page, 'Date').locator('..');
+    await expect(days).toContainText(day.startsWith('2031') ? 'Wed 24 Sept 2031' : 'Wed 23 Dec');
+    const covered = () =>
+      page.evaluate<string[]>(`(() => {
+        const box = document.querySelector('[role="slider"][aria-label="Date"]').parentElement;
+        const words = box.querySelector(':scope > span').getBoundingClientRect();
+        return [...box.querySelectorAll('[role="slider"] span')]
+          .filter((e) => /^\\d+$/.test(e.textContent) && !e.childElementCount)
+          .filter((e) => getComputedStyle(e).opacity > 0.05)
+          .filter((e) => {
+            const { left, right } = e.getBoundingClientRect();
+            return left < words.right - 4 && right > words.left + 4;
+          })
+          .map((e) => e.textContent);
+      })()`);
+    await expect.poll(covered, day).toEqual([]);
+  }
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAppStore } from '../../app/store';
+import { buzz } from '../shared/feel';
 import { useMoonSky } from '../shared/moonSky';
 import { passedEvent } from '../shared/passedEvent';
 
@@ -20,7 +21,7 @@ export function EventBuzz() {
     const was = last.current;
     last.current = { next, observer, refraction, jumps };
     const slid = was.observer === observer && was.refraction === refraction && was.jumps === jumps;
-    if (slid && passedEvent(was.next, next) && 'vibrate' in navigator) navigator.vibrate(BUZZ_MS);
+    if (slid && passedEvent(was.next, next)) buzz(BUZZ_MS);
   }, [next, observer, refraction, jumps]);
   return null;
 }

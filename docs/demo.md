@@ -393,24 +393,30 @@ Screenshots (phone, sideways, computer): [docs/screenshots/tapes/](screenshots/t
 
 1. **The map alone.** Open the site: the map, the date and the time at the bottom, and the place right above
    them (at the top left on a phone). Nothing else, on a computer too.
-2. **Pull the days** under the mark: whole days, at the same local time, with the Moon of each evening.
-   A flick runs on. **Pull the hours** in steps of five minutes. The line under them is solid while the Moon
-   is up and dotted while it is down; a blue dot is moonrise, a pink one moonset.
+2. **Pull the hours** under the mark, in steps of five minutes. Behind them are the Sun's path, warm until it
+   sets, and the Moon's, solid while it is up and dotted while it is down. The orange dot is the sunset, and
+   near it the hours rest on it. **Pull the days** below: whole days, at the same local time, with the Moon
+   of each evening. A flick runs on.
 3. **Tap** a day or an hour to go there, or the words in the middle for the calendar and the clock. With the
    keyboard, arrows step a day or five minutes, Page Up and Down a week or an hour.
-4. **Now** appears two minutes away from the present, and takes you back.
-5. **Clock changes.** In Paris, pick 29 March 2026 and 02:30: "The clocks skip 02:30 that day". On
+4. **Sunset** holds the time at the sunset while you pull the days: in Paris 17:00 on 28 December, 21:58 on
+   21 June. Pull the hours to stay up to an hour and a half before or after it; further, or a second press,
+   lets go. In Tromsø in December it says "No sunset".
+5. **A soft tick** at every hour, quarter and day you slide past, and a light vibration on an Android phone
+   (iPhones don't let websites vibrate). Settings, **Sliding the time**, turns off either one.
+6. **Now** appears two minutes away from the present, and takes you back.
+7. **Clock changes.** In Paris, pick 29 March 2026 and 02:30: "The clocks skip 02:30 that day". On
    25 October it comes twice.
-6. **Press the place.** Its card spreads out of the name, without an edge. Search, take **Where I am**, one of the last places
+8. **Press the place.** Its card spreads out of the name, without an edge. Search, take **Where I am**, one of the last places
    you chose, or type **Coordinates**. The map flies there while a small Moon turns in the button: three
    seconds at most, to the other side of the world too (it was nine).
-7. **More info** grows out of its button the same way, with the verdict, the graph with the clouds, and
+9. **More info** grows out of its button the same way, with the verdict, the graph with the clouds, and
    the time slider. **Show more** has all the numbers. Beside it a wide map stays exactly where it is. As the
    time slides, the words fade into the next ones and the card never jumps.
-8. **The blur.** Behind an open card the map is a little blurred. Hold the time slider, or pull the graph:
-   it turns sharp until you let go. A tap beside the card closes it and never moves your place.
-9. **Loading.** On a slow connection, a Moon in pixels goes from dark to full and back, then flies to its
-   place on the map. With reduced motion switched on it stands still.
+10. **The blur.** Behind an open card the map is a little blurred. Hold the time slider, or pull the graph:
+    it turns sharp until you let go. A tap beside the card closes it and never moves your place.
+11. **Loading.** On a slow connection, a Moon in pixels goes from dark to full and back, then flies to its
+    place on the map. With reduced motion switched on it stands still.
 
 Measured on a simulated phone, processor slowed 4 times (7 times): cards and blur 54–60 (42–60) frames a
 second, the time slider with the map turning sharp 60 (50), the tapes 56–60 (50–59).
